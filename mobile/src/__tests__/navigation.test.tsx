@@ -74,7 +74,7 @@ describe('Create menu (§16.5)', () => {
 });
 
 describe("Home's top tabs (BR-BN-03)", () => {
-  it('opens on Posts; Stories, The Ocean and Shops say they are coming', async () => {
+  it('opens on Posts; The Ocean is live; Stories and Shops say they are coming', async () => {
     renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText('Your feed is empty')).toBeTruthy();
     expect(screen.getByTestId('home-posts').props.accessibilityState).toMatchObject({ selected: true });
@@ -82,7 +82,7 @@ describe("Home's top tabs (BR-BN-03)", () => {
     fireEvent.press(screen.getByTestId('home-stories'));
     expect(await screen.findByText(/gone after 24 hours/)).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-ocean'));
-    expect(await screen.findByText(/Short vertical videos/)).toBeTruthy();
+    expect(await screen.findByText('Nothing in the Ocean yet. Post a video')).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-shops'));
     expect(await screen.findByText(/approved sellers/)).toBeTruthy();
     expect(screen.queryByText('Your feed is empty')).toBeNull();

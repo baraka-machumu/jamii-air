@@ -1,12 +1,15 @@
 // Bottom bar (App Flow §16.1, BR-BN-02, Design Brief §15.4): Home · Udaku · + · Chat · Profile,
 // icons with labels; the active tab is terracotta with a tinted fill. The + is not a tab: it opens
 // the Create menu (§16.5). Tapping the active tab again scrolls it to the top (useScrollToTop).
+// While Home shows The Ocean the bar turns dark, so the video is not cut off by a cream strip
+// (Design Brief §15.4): white for the active tab, a warm grey for the rest.
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type Tabs from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
+import { useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
-import { maxFontScale, touchTarget } from '@/theme/tokens';
+import { maxFontScale, overlay, touchTarget } from '@/theme/tokens';
 import { openCreateMenu } from './CreateMenu';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -26,12 +29,13 @@ const CREATE_AFTER = 2;
 export function TabBar({ state, navigation, insets }: TabBarProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const ocean = useHomeSection((s) => s.section === 'ocean') && state.routes[state.index]?.name === 'index';
 
   const tabs = state.routes.map((route, index) => {
     const tab = TABS[route.name];
     if (!tab) return null;
     const focused = state.index === index;
-    const color = focused ? colors.primary : colors.textMuted;
+    const color = ocean ? (focused ? overlay.onScrim : overlay.onOceanMuted) : focused ? colors.primary : colors.textMuted;
     const label = t(tab.label);
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -47,7 +51,7 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
             <View style={[styles.avatarInner, { backgroundColor: focused ? colors.brand : colors.surfaceMuted }]} />
           </View>
         ) : (
-          <Icon name={tab.icon} color={color} filled={focused} fillColor={colors.primarySoft} />
+          <Icon name={tab.icon} color={color} filled={focused} fillColor={ocean ? overlay.onScrim : colors.primarySoft} />
         )}
         <Text color={color} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}
           style={[styles.label, focused && styles.labelOn]}>{label}</Text>
@@ -65,7 +69,10 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
   ));
 
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View testID="tab-bar" style={[styles.bar, {
+      backgroundColor: ocean ? overlay.ocean : colors.surface, borderTopColor: ocean ? overlay.ocean : colors.border,
+      paddingBottom: Math.max(insets.bottom, 8),
+    }]}>
       {tabs}
     </View>
   );

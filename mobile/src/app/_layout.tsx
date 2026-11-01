@@ -21,6 +21,7 @@ import { Toast } from '@/components/Toast';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { resetLikes } from '@/engagement/likes';
 import { resetSaves } from '@/engagement/saves';
+import { resetViews } from '@/engagement/views';
 import i18n, { resolveLanguage } from '@/i18n';
 import { rememberLink, usePendingLink } from '@/links/pendingLink';
 import { useActiveVideo } from '@/media/activeVideo';
@@ -76,6 +77,7 @@ export default function RootLayout() {
     useFollowStore.setState({ chosen: {}, pending: {} });
     resetLikes();
     resetSaves();
+    resetViews();
     useRecentSearches.getState().clear();
     usePosting.getState().discard();
     useHomeSection.setState({ section: 'posts' });

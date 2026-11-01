@@ -73,10 +73,17 @@
     "notifications": "Arifa",
     "notificationsUnread": "Arifa, {{count}} mpya"
   },
+  "ocean": {
+    "loadFailed": "Imeshindikana kupakia The Ocean",
+    "emptyTitle": "Bado hakuna kitu kwenye The Ocean. Weka video",
+    "postVideo": "Weka video",
+    "couldNotPlay": "Imeshindikana kucheza",
+    "views_one": "Mtazamo {{formatted}}",
+    "views_other": "Mitazamo {{formatted}}"
+  },
   "soon": {
     "title": "Inakuja hivi karibuni",
     "stories": "Hadithi za watu unaowafuata, zinapotea baada ya saa 24.",
-    "ocean": "Video fupi za wima kutoka kwa kila mtu, moja baada ya nyingine.",
     "shops": "Nunua kutoka kwa wauzaji walioidhinishwa na ulipe kwa pesa za simu.",
     "udaku": "Vyumba ambamo mwenyeji anaweka habari na wanachama wanajibu.",
     "chat": "Ujumbe wa moja kwa moja na watu unaowajua."

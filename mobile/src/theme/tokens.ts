@@ -79,6 +79,10 @@ export const overlay = {
   onScrim: '#FFFFFF',
   /** Behind a playing video, so letterbox bars are black rather than grey. */
   behindVideo: '#000000',
+  /** The Ocean's ground and its dark bottom bar (Design Brief §15.4), the same in both schemes. */
+  ocean: '#0B0A0D',
+  /** Inactive labels on the Ocean's bar: about 9 : 1 on `ocean`. */
+  onOceanMuted: '#B7AFA6',
 } as const;
 
 /** 4-pt grid; screen side padding is `md`. */

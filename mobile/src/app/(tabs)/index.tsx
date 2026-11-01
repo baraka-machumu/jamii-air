@@ -1,6 +1,8 @@
 // Home (App Flow §16.1): the Kidili wordmark with Search and the bell (Activity, with a dot while
-// anything is unread), then the top tabs Posts · Stories · The Ocean · Shops. Only Posts is built;
-// the other three say "Coming soon" until their stage (K2, K3, K6).
+// anything is unread), then the top tabs Posts · Stories · The Ocean · Shops. Posts and The Ocean are
+// built; Stories and Shops say "Coming soon" until their stage (K3, K6). The Ocean (§16.4) takes the
+// whole screen: no wordmark, the tabs in white over the video with Search beside them, a light
+// status bar, and a dark bottom bar (src/components/TabBar.tsx).
 //
 // Posts is the home feed (App Flow §5; BR-FD-01, 02, 07): you and the people you follow, newest first.
 // FlashList; each photo's space is reserved from its size (no jumps), blurhash until it loads.
@@ -9,10 +11,12 @@
 // refresh the cached feed stays with a "Couldn't refresh" toast. Your post being shared sits on top,
 // and when it goes up the feed returns to the top so the new photo is the one you are looking at.
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
-import { useRouter, useScrollToTop } from 'expo-router';
+import { useIsFocused, useRouter, useScrollToTop } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/errors';
 import { useUnreadCount } from '@/api/notifications';
 import { type Post, useFeed } from '@/api/posts';
@@ -20,6 +24,7 @@ import { Button } from '@/components/Button';
 import { ComingSoon } from '@/components/ComingSoon';
 import { Icon, type IconName } from '@/components/Icon';
 import { Wordmark } from '@/components/Logo';
+import { OceanFeed } from '@/components/OceanFeed';
 import { PostCard, PostSkeleton } from '@/components/PostCard';
 import { PostingCard } from '@/components/PostingCard';
 import { Screen } from '@/components/Screen';
@@ -30,26 +35,58 @@ import { useActiveVideo } from '@/media/activeVideo';
 import { usePublished } from '@/posting/published';
 import { type HomeSection, useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { overlay, touchTarget } from '@/theme/tokens';
 
-const SOON: Record<Exclude<HomeSection, 'posts'>, IconName> = { stories: 'story', ocean: 'ocean', shops: 'bag' };
+const SOON: Record<Exclude<HomeSection, 'posts' | 'ocean'>, IconName> = { stories: 'story', shops: 'bag' };
+
+const SECTIONS: HomeSection[] = ['posts', 'stories', 'ocean', 'shops'];
 
 export default function HomeTab() {
   const { t } = useTranslation();
   const { space } = useTheme();
   const section = useHomeSection((s) => s.section);
   const setSection = useHomeSection((s) => s.setSection);
-  const sections: HomeSection[] = ['posts', 'stories', 'ocean', 'shops'];
+  const options = SECTIONS.map((value) => ({ value, label: t(`home.${value}`) }));
+
+  if (section === 'ocean') {
+    return (
+      <View style={[styles.fill, { backgroundColor: overlay.ocean }]}>
+        <OceanStatusBar />
+        <OceanFeed header={<OceanHeader options={options} onChange={setSection} />} />
+      </View>
+    );
+  }
 
   return (
     <Screen padded={false}>
       <HomeHeader />
       <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>
-        <TopTabs label={t('home.sections')} value={section} onChange={setSection}
-          options={sections.map((value) => ({ value, label: t(`home.${value}`) }))} />
+        <TopTabs label={t('home.sections')} value={section} onChange={setSection} options={options} />
       </View>
       {section === 'posts' ? <PostsFeed /> : <ComingSoon icon={SOON[section]} body={t(`soon.${section}`)} />}
     </Screen>
+  );
+}
+
+/** Light icons over the dark Ocean, only while Home is the screen in front. */
+function OceanStatusBar() {
+  return useIsFocused() ? <StatusBar style="light" /> : null;
+}
+
+function OceanHeader({ options, onChange }: { options: { value: HomeSection; label: string }[]; onChange: (s: HomeSection) => void }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.oceanHeader, { paddingTop: insets.top }]} pointerEvents="box-none">
+      <View style={styles.fill}>
+        <TopTabs label={t('home.sections')} value="ocean" onChange={onChange} options={options} onMedia />
+      </View>
+      <Pressable onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel={t('tabs.search')}
+        hitSlop={4} testID="home-search" style={styles.headerButton}>
+        <Icon name="search" color={overlay.onScrim} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -167,6 +204,7 @@ function Separator() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  oceanHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 4 },
   headerActions: { flexDirection: 'row' },
   headerButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 10, right: 11, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },

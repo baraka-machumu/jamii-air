@@ -66,7 +66,7 @@ export class AdminDashboard {
 export class AdminReportItem {
   @ApiProperty() reportId!: string;
   @ApiProperty() status!: string;
-  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT'] }) targetType!: string;
+  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY'] }) targetType!: string;
   @ApiProperty() reason!: string;
   @ApiProperty(S) details!: string | null;
   @ApiProperty() createdAt!: string;
@@ -77,7 +77,8 @@ export class AdminReportItem {
   @ApiProperty() reportedUserStatus!: string;
   @ApiProperty(S) targetPostId!: string | null;
   @ApiProperty(S) targetCommentId!: string | null;
-  @ApiProperty({ ...S, description: 'Caption or comment excerpt' }) targetPreview!: string | null;
+  @ApiProperty(S) targetStoryId!: string | null;
+  @ApiProperty({ ...S, description: 'Caption, comment excerpt or story text' }) targetPreview!: string | null;
   @ApiProperty(S) targetThumbUrl!: string | null;
   @ApiProperty() openReportsOnTarget!: number;
 }
@@ -90,15 +91,20 @@ export class AdminReportPage {
 export class ReportTarget {
   @ApiPropertyOptional() postId?: string;
   @ApiPropertyOptional() commentId?: string;
+  @ApiPropertyOptional() storyId?: string;
   @ApiPropertyOptional() userId?: string;
   @ApiPropertyOptional() status?: string;
   @ApiPropertyOptional(S) caption?: string | null;
   @ApiPropertyOptional() body?: string;
+  @ApiPropertyOptional({ ...S, description: 'A story\'s text' }) text?: string | null;
+  @ApiPropertyOptional({ enum: ['IMAGE', 'VIDEO'], description: 'A story\'s media kind' }) kind?: string;
   @ApiPropertyOptional(S) bio?: string | null;
   @ApiPropertyOptional() postCount?: number;
   @ApiPropertyOptional(S) feedUrl?: string | null;
   @ApiPropertyOptional(S) thumbUrl?: string | null;
+  @ApiPropertyOptional({ ...S, description: 'A story video\'s 720p MP4' }) videoUrl?: string | null;
   @ApiPropertyOptional() createdAt?: string;
+  @ApiPropertyOptional({ ...S, description: 'When a story ends (or ended)' }) expiresAt?: string | null;
   @ApiPropertyOptional(S) hiddenAt?: string | null;
   @ApiPropertyOptional(S) deletedAt?: string | null;
 }
@@ -119,7 +125,7 @@ export class AdminReportDetail {
   @ApiProperty(S) reportedDisplayName!: string | null;
   @ApiProperty() reportedUserStatus!: string;
   @ApiProperty(S) reportedAvatarUrl!: string | null;
-  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, or user — including hidden or deleted content' }) target!: ReportTarget;
+  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content' }) target!: ReportTarget;
   @ApiProperty({ type: [ReportRef], nullable: true }) otherReports!: ReportRef[] | null;
   @ApiProperty({ type: [ModerationEntry], nullable: true }) userHistory!: ModerationEntry[] | null;
 }
@@ -223,6 +229,12 @@ export class PostState {
 export class CommentState {
   @ApiProperty() commentId!: string;
   @ApiProperty() hidden!: boolean;
+}
+
+/** BR-ST-08: a removed story is HIDDEN for every app user. */
+export class StoryState {
+  @ApiProperty() storyId!: string;
+  @ApiProperty({ enum: ['HIDDEN'] }) status!: string;
 }
 
 // ── Invites, audit, admins ────────────────────────────────────

@@ -8,7 +8,7 @@ import pg from 'pg';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { totpAt, totpStep } from '../src/infrastructure/crypto/totp.js';
-import { as, createApp, expectConforms, openApiDocument, publishPost, publishVideo, registerUser, uploadPhoto } from './support.js';
+import { as, createApp, expectConforms, mediaProcessor, openApiDocument, publishPost, publishVideo, registerUser, uploadPhoto } from './support.js';
 
 describe('API responses match the OpenAPI spec (e2e)', () => {
   let app: INestApplication<App>;
@@ -75,6 +75,15 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     const videoId = await publishVideo(app, me);
     ok('OceanPage', (await as(app, fan).get('/api/v1/ocean?limit=5').expect(200)).body);
     ok('ViewState', (await as(app, fan).post(`/api/v1/posts/${videoId}/view`).expect(200)).body);
+    const storyMedia = await uploadPhoto(app, me, 'STORY');
+    const story = (await as(app, me).post('/api/v1/stories').send({ mediaId: storyMedia, text: 'Habari' }).expect(201)).body;
+    ok('CreatedStory', story);
+    await (await mediaProcessor(app)).process(storyMedia);
+    ok('StoryTray', (await as(app, me).get('/api/v1/stories').expect(200)).body);
+    ok('StoryList', (await as(app, fan).get(`/api/v1/users/${me.id}/stories`).expect(200)).body);
+    ok('ViewState', (await as(app, fan).post(`/api/v1/stories/${story.id}/view`).expect(200)).body);
+    ok('LikeState', (await as(app, fan).put(`/api/v1/stories/${story.id}/like`).expect(200)).body);
+    ok('StoryViewerPage', (await as(app, me).get(`/api/v1/stories/${story.id}/viewers`).expect(200)).body);
 
     ok('NotificationPage', (await as(app, me).get('/api/v1/notifications').expect(200)).body);
     ok('UnreadCount', (await as(app, me).get('/api/v1/notifications/unread-count').expect(200)).body);

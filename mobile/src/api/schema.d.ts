@@ -711,6 +711,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Stories tab: you first, then people you follow with a story, unseen first (BR-ST-04) */
+        get: operations["StoriesController_tray"];
+        put?: never;
+        /** Post a story from an upload with purpose STORY; PROCESSING until its media is ready, then seen for 24 hours */
+        post: operations["StoriesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One person’s live stories, oldest first; empty when there are none you may see */
+        get: operations["StoriesController_ofUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** You saw this story: counts once per person, never for the author */
+        post: operations["StoriesController_view"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Like a story (idempotent; only the author sees it) */
+        put: operations["StoriesController_like"];
+        post?: never;
+        /** Unlike a story (idempotent) */
+        delete: operations["StoriesController_unlike"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{id}/viewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who has seen your story, latest first (the author only, BR-ST-06) */
+        get: operations["StoriesController_viewers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own story, at once for everyone (idempotent) */
+        delete: operations["StoriesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1035,6 +1139,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stories/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a story for every app user (BR-ST-08); it cannot be restored */
+        post: operations["AdminController_removeStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/invites": {
         parameters: {
             query?: never;
@@ -1326,12 +1447,12 @@ export interface components {
         };
         CreateUploadDto: {
             /**
-             * @description VIDEO is only ever a POST (BR-CT-07)
+             * @description VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR
              * @enum {string}
              */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR";
+            purpose: "POST" | "AVATAR" | "STORY";
             /**
              * @description Must match `kind`: images are JPEG/PNG/HEIC/WebP (the app sends JPEG after downscaling), video is MP4 or QuickTime
              * @enum {string}
@@ -1361,7 +1482,7 @@ export interface components {
             /** @enum {string} */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR";
+            purpose: "POST" | "AVATAR" | "STORY";
             /** @enum {string} */
             status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETED";
             /** @description Video only, once processed */
@@ -1637,8 +1758,8 @@ export interface components {
         };
         CreateReportDto: {
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT";
-            /** @description The user, post or comment id */
+            targetType: "USER" | "POST" | "COMMENT" | "STORY";
+            /** @description The user, post, comment or story id */
             targetId: string;
             /** @enum {string} */
             reason: "SPAM" | "NUDITY" | "HARASSMENT" | "HATE" | "VIOLENCE" | "FALSE_INFORMATION" | "OTHER";
@@ -1654,6 +1775,75 @@ export interface components {
         AccountDeletion: {
             /** @description Logging in before this cancels the deletion */
             deletionDueAt: string;
+        };
+        CreateStoryDto: {
+            /** @description An upload with purpose STORY: one photo, or one video of at most 60 s (BR-ST-01) */
+            mediaId: string;
+            /** @description A line of text shown on the story */
+            text?: string;
+        };
+        CreatedStory: {
+            id: string;
+            /**
+             * @description PROCESSING until its media is ready; it then shows for 24 hours. A replay returns where it is now
+             * @enum {string}
+             */
+            status: "PROCESSING" | "PUBLISHED" | "FAILED" | "HIDDEN" | "DELETED";
+        };
+        StoryTrayItem: {
+            author: components["schemas"]["PostAuthor"];
+            /** @description Your own row, always first */
+            isMe: boolean;
+            storyCount: number;
+            /** @description Stories you have not seen yet; 0 on your own row */
+            unseenCount: number;
+            latestAt: string | null;
+            /** @description Your own row only: a story of yours is still being processed */
+            processing: boolean;
+        };
+        StoryTray: {
+            items: components["schemas"]["StoryTrayItem"][];
+        };
+        StoryMedia: {
+            id: string;
+            /** @enum {string} */
+            kind: "IMAGE" | "VIDEO";
+            blurhash: string | null;
+            /** @description IMAGE: the full-screen image; VIDEO: the 720p MP4 */
+            url: string | null;
+            /** @description VIDEO: the still shown until it plays */
+            posterUrl: string | null;
+            durationMs: number | null;
+            width: number | null;
+            height: number | null;
+        };
+        Story: {
+            id: string;
+            text: string | null;
+            author: components["schemas"]["PostAuthor"];
+            media: components["schemas"]["StoryMedia"];
+            viewedByMe: boolean;
+            likedByMe: boolean;
+            /** @description Your own stories only (BR-ST-06) */
+            viewCount: number | null;
+            /** @description Your own stories only */
+            likeCount: number | null;
+            isMine: boolean;
+            createdAt: string;
+            expiresAt: string;
+        };
+        StoryList: {
+            /** @description Oldest first; empty when there are none you may see */
+            items: components["schemas"]["Story"][];
+        };
+        StoryViewer: {
+            user: components["schemas"]["PostAuthor"];
+            viewedAt: string;
+            liked: boolean;
+        };
+        StoryViewerPage: {
+            items: components["schemas"]["StoryViewer"][];
+            nextCursor: string | null;
         };
         AdminLoginDto: {
             email: string;
@@ -1713,7 +1903,7 @@ export interface components {
             reportId: string;
             status: string;
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY";
             reason: string;
             details: string | null;
             createdAt: string;
@@ -1724,7 +1914,8 @@ export interface components {
             reportedUserStatus: string;
             targetPostId: string | null;
             targetCommentId: string | null;
-            /** @description Caption or comment excerpt */
+            targetStoryId: string | null;
+            /** @description Caption, comment excerpt or story text */
             targetPreview: string | null;
             targetThumbUrl: string | null;
             openReportsOnTarget: number;
@@ -1736,15 +1927,27 @@ export interface components {
         ReportTarget: {
             postId?: string;
             commentId?: string;
+            storyId?: string;
             userId?: string;
             status?: string;
             caption?: string | null;
             body?: string;
+            /** @description A story's text */
+            text?: string | null;
+            /**
+             * @description A story's media kind
+             * @enum {string}
+             */
+            kind?: "IMAGE" | "VIDEO";
             bio?: string | null;
             postCount?: number;
             feedUrl?: string | null;
             thumbUrl?: string | null;
+            /** @description A story video's 720p MP4 */
+            videoUrl?: string | null;
             createdAt?: string;
+            /** @description When a story ends (or ended) */
+            expiresAt?: string | null;
             hiddenAt?: string | null;
             deletedAt?: string | null;
         };
@@ -1783,7 +1986,7 @@ export interface components {
             reportedDisplayName: string | null;
             reportedUserStatus: string;
             reportedAvatarUrl: string | null;
-            /** @description Post (with image), comment, or user — including hidden or deleted content */
+            /** @description Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content */
             target: components["schemas"]["ReportTarget"];
             otherReports: components["schemas"]["ReportRef"][] | null;
             userHistory: components["schemas"]["ModerationEntry"][] | null;
@@ -1918,6 +2121,11 @@ export interface components {
             commentId: string;
             hidden: boolean;
         };
+        StoryState: {
+            storyId: string;
+            /** @enum {string} */
+            status: "HIDDEN";
+        };
         InviteUse: {
             userId: string;
             username: string;
@@ -2037,7 +2245,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "NOT_FOUND" | "NOT_OWNER" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "NOT_FOUND" | "NOT_OWNER" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -3207,6 +3415,179 @@ export interface operations {
             };
         };
     };
+    StoriesController_tray: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryTray"];
+                };
+            };
+        };
+    };
+    StoriesController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe create: a repeat within 24 h returns the same story */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedStory"];
+                };
+            };
+        };
+    };
+    StoriesController_ofUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryList"];
+                };
+            };
+        };
+    };
+    StoriesController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewState"];
+                };
+            };
+        };
+    };
+    StoriesController_like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeState"];
+                };
+            };
+        };
+    };
+    StoriesController_unlike: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeState"];
+                };
+            };
+        };
+    };
+    StoriesController_viewers: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryViewerPage"];
+                };
+            };
+        };
+    };
+    StoriesController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -3371,7 +3752,7 @@ export interface operations {
                 limit?: number;
                 /** @description Comma-separated statuses; default OPEN,REVIEWING */
                 status?: string;
-                type?: "USER" | "POST" | "COMMENT";
+                type?: "USER" | "POST" | "COMMENT" | "STORY";
             };
             header?: never;
             path?: never;
@@ -3674,6 +4055,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommentState"];
+                };
+            };
+        };
+    };
+    AdminController_removeStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryState"];
                 };
             };
         };

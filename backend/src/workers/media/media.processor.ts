@@ -44,7 +44,7 @@ export class MediaProcessor {
       : this.processImageAsset(mediaId, prefix, asset.purpose);
   }
 
-  private async processImageAsset(mediaId: string, prefix: string, purpose: 'POST' | 'AVATAR'): Promise<ProcessResult> {
+  private async processImageAsset(mediaId: string, prefix: string, purpose: 'POST' | 'AVATAR' | 'STORY'): Promise<ProcessResult> {
     let image;
     try {
       image = await processImage(await this.storage.getBuffer(`${prefix}original`), purpose);

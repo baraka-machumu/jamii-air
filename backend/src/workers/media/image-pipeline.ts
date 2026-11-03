@@ -5,7 +5,7 @@
 import { encode } from 'blurhash';
 import sharp, { type Metadata } from 'sharp';
 
-export type Purpose = 'POST' | 'AVATAR';
+export type Purpose = 'POST' | 'AVATAR' | 'STORY';
 export type VariantName = 'THUMB' | 'FEED' | 'AVATAR_S' | 'AVATAR_M';
 
 export interface ProcessedVariant {
@@ -35,6 +35,7 @@ const MIN_SHORT_SIDE = 320;
 const FEED_MAX_WIDTH = 1080;
 const FEED_MIN_RATIO = 4 / 5; // portrait limit
 const FEED_MAX_RATIO = 1.91; // landscape limit
+const STORY_MIN_RATIO = 9 / 16; // a story's portrait limit
 const WEBP = { quality: 80, effort: 4 } as const;
 
 export async function processImage(input: Buffer, purpose: Purpose): Promise<ProcessedImage> {
@@ -61,9 +62,10 @@ export async function processImage(input: Buffer, purpose: Purpose): Promise<Pro
     throw new InvalidImageError(`image data is corrupt: ${(error as Error).message}`);
   }
 
-  const specs = purpose === 'POST'
-    ? [{ variant: 'THUMB' as const, ...square(320) }, { variant: 'FEED' as const, ...feedSize(width, height) }]
-    : [{ variant: 'AVATAR_S' as const, ...square(150) }, { variant: 'AVATAR_M' as const, ...square(320) }];
+  const specs = purpose === 'AVATAR'
+    ? [{ variant: 'AVATAR_S' as const, ...square(150) }, { variant: 'AVATAR_M' as const, ...square(320) }]
+    : [{ variant: 'THUMB' as const, ...square(320) },
+      { variant: 'FEED' as const, ...(purpose === 'STORY' ? storySize(width, height) : feedSize(width, height)) }];
 
   const variants: ProcessedVariant[] = [];
   for (const spec of specs) {
@@ -84,6 +86,16 @@ function square(side: number) {
 /** ≤ 1080 wide, aspect ratio clamped to 4:5 … 1.91:1 (MD-04); extra is cropped from the centre. */
 export function feedSize(width: number, height: number): { width: number; height: number } {
   const ratio = Math.min(Math.max(width / height, FEED_MIN_RATIO), FEED_MAX_RATIO);
+  const outWidth = Math.min(FEED_MAX_WIDTH, width);
+  return { width: outWidth, height: Math.round(outWidth / ratio) };
+}
+
+/**
+ * A story is seen full screen (BR-ST-05): ≤ 1080 wide, from 9:16 (a phone held upright) to 1.91:1,
+ * so a tall photo is not cut down to the feed's 4:5. Extra is cropped from the centre.
+ */
+export function storySize(width: number, height: number): { width: number; height: number } {
+  const ratio = Math.min(Math.max(width / height, STORY_MIN_RATIO), FEED_MAX_RATIO);
   const outWidth = Math.min(FEED_MAX_WIDTH, width);
   return { width: outWidth, height: Math.round(outWidth / ratio) };
 }

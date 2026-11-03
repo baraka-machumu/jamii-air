@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { feedSize, InvalidImageError, processImage } from './image-pipeline.js';
+import { feedSize, InvalidImageError, processImage, storySize } from './image-pipeline.js';
 
 /** A JPEG with EXIF orientation and GPS position, like a phone photo. */
 async function phonePhoto(width: number, height: number, orientation = 1): Promise<Buffer> {
@@ -57,5 +57,13 @@ describe('feedSize', () => {
     expect(feedSize(3000, 6000)).toEqual({ width: 1080, height: 1350 }); // too tall → 4:5
     expect(feedSize(4000, 1000)).toEqual({ width: 1080, height: 565 }); // too wide → 1.91:1
     expect(feedSize(640, 480)).toEqual({ width: 640, height: 480 }); // never upscaled
+  });
+});
+
+describe('storySize (BR-ST-05: full screen)', () => {
+  it('keeps a tall photo up to 9:16 instead of the feed 4:5', () => {
+    expect(storySize(1080, 1920)).toEqual({ width: 1080, height: 1920 });
+    expect(storySize(1000, 3000)).toEqual({ width: 1000, height: 1778 }); // taller than 9:16
+    expect(storySize(4000, 1000)).toEqual({ width: 1080, height: 565 }); // too wide, as the feed
   });
 });

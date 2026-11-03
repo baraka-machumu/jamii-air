@@ -18,7 +18,7 @@ export interface VariantRecord {
 export class MediaProcedures {
   constructor(private readonly db: ProcedureRunner) {}
 
-  async createUploadIntent(viewerId: string, kind: 'IMAGE' | 'VIDEO', purpose: 'POST' | 'AVATAR', mimeType: string, byteSize: number) {
+  async createUploadIntent(viewerId: string, kind: 'IMAGE' | 'VIDEO', purpose: 'POST' | 'AVATAR' | 'STORY', mimeType: string, byteSize: number) {
     const row = await this.db.one('fn_create_upload_intent', createUploadIntent(viewerId, kind, purpose, mimeType, byteSize));
     return { mediaId: row.media_id!, originalKey: row.original_key! };
   }

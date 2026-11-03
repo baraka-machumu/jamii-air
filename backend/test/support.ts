@@ -51,7 +51,7 @@ export function as(app: INestApplication<App>, user: TestUser) {
 }
 
 /** A real JPEG (1200 × 900) uploaded with a presigned PUT; returns its mediaId. */
-export async function uploadPhoto(app: INestApplication<App>, user: TestUser, purpose: 'POST' | 'AVATAR' = 'POST'): Promise<string> {
+export async function uploadPhoto(app: INestApplication<App>, user: TestUser, purpose: 'POST' | 'AVATAR' | 'STORY' = 'POST'): Promise<string> {
   const sharp = (await import('sharp')).default;
   const bytes = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#c73' } }).jpeg().toBuffer();
   const intent = (await as(app, user).post('/api/v1/media/uploads')

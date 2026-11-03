@@ -21,6 +21,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PostsModule } from './modules/posts/posts.module.js';
 import { SafetyModule } from './modules/safety/safety.module.js';
+import { StoriesModule } from './modules/stories/stories.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -50,6 +51,7 @@ import { UsersModule } from './modules/users/users.module.js';
     EngagementModule,
     NotificationsModule,
     SafetyModule,
+    StoriesModule,
     AdminModule,
     LinksModule,
   ],

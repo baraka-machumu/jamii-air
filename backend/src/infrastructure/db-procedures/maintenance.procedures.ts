@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { maintClaimObjectDeletions } from '../../generated/prisma/sql/maintClaimObjectDeletions.js';
 import { maintCleanupUploadIntents } from '../../generated/prisma/sql/maintCleanupUploadIntents.js';
 import { maintCompleteObjectDeletions } from '../../generated/prisma/sql/maintCompleteObjectDeletions.js';
+import { maintExpireStories } from '../../generated/prisma/sql/maintExpireStories.js';
 import { maintComputeDailyMetrics } from '../../generated/prisma/sql/maintComputeDailyMetrics.js';
 import { maintPurgeDeletedAccounts } from '../../generated/prisma/sql/maintPurgeDeletedAccounts.js';
 import { maintPurgeDeletedContent } from '../../generated/prisma/sql/maintPurgeDeletedContent.js';
@@ -39,6 +40,11 @@ export class MaintenanceProcedures {
   async completeObjectDeletions(ids: string[]): Promise<number> {
     if (ids.length === 0) return 0;
     return (await this.db.one('fn_maint_complete_object_deletions', maintCompleteObjectDeletions(JSON.stringify(ids)))).processed ?? 0;
+  }
+
+  /** Stories that ended over an hour ago (BR-ST-02): DELETED, media queued; reported ones wait. */
+  async expireStories(batch: number): Promise<number> {
+    return (await this.db.one('fn_maint_expire_stories', maintExpireStories(batch))).processed ?? 0;
   }
 
   async purgeDeletedContent(batch: number): Promise<number> {

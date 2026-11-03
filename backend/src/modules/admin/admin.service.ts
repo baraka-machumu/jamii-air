@@ -87,6 +87,10 @@ export class AdminService {
     return this.toPortal(await this.procedures.setCommentHidden(adminId, commentId, hidden, note, reportId ?? null));
   }
 
+  async removeStory(adminId: string, storyId: string, note: string, reportId?: string) {
+    return this.toPortal(await this.procedures.removeStory(adminId, storyId, note, reportId ?? null));
+  }
+
   async invites(adminId: string, cursor?: string, limit?: number) {
     const size = clampLimit(limit);
     const rows = await this.procedures.listInvites(adminId, decodeCursor(cursor), size);

@@ -22,6 +22,7 @@ export const MAINTENANCE_SCHEDULE: Record<MaintenanceTask, string> = {
   'purge-deleted-accounts': '30 3 * * *',
   'purge-expired-tokens': '0 4 * * *',
   'purge-old-notifications': '15 4 * * *',
+  'expire-stories': '*/15 * * * *',
 };
 
 @Injectable()

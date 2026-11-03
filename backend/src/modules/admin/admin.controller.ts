@@ -10,7 +10,7 @@ import {
 } from './admin.dto.js';
 import {
   AdminAccountList, AdminAccountState, AdminDashboard, AdminPost, AdminReportDetail, AdminReportPage, AdminUserDetail, AdminUserPage,
-  AuditPage, CommentState, CreatedInvite, InvitePage, PostState, ReportState, RevokedInvite, RevokedSessions, UserState,
+  AuditPage, CommentState, CreatedInvite, InvitePage, PostState, ReportState, RevokedInvite, RevokedSessions, StoryState, UserState,
 } from './admin.responses.js';
 import { AdminService } from './admin.service.js';
 
@@ -124,6 +124,14 @@ export class AdminController {
   @ApiResponse({ status: 200, type: CommentState })
   unhideComment(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
     return this.admin.setCommentHidden(a.id, id, false, dto.note, dto.reportId);
+  }
+
+  @Post('stories/:id/remove')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Remove a story for every app user (BR-ST-08); it cannot be restored' })
+  @ApiResponse({ status: 200, type: StoryState })
+  removeStory(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.removeStory(a.id, id, dto.note, dto.reportId);
   }
 
   @Get('invites')

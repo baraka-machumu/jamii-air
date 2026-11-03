@@ -11,6 +11,7 @@ export const MAX_BATCHES_PER_RUN = 200;
 export const MAINTENANCE_TASKS = [
   'cleanup-upload-intents', 'requeue-stuck-media', 'delete-objects', 'purge-deleted-content', 'purge-deleted-accounts',
   'purge-expired-tokens', 'purge-idempotency-keys', 'purge-old-notifications', 'reconcile-counters', 'compute-daily-metrics',
+  'expire-stories',
 ] as const;
 export type MaintenanceTask = (typeof MAINTENANCE_TASKS)[number];
 
@@ -48,6 +49,7 @@ export class MaintenanceProcessor {
       case 'purge-old-notifications': return this.drain(() => p.purgeOldNotifications(5000));
       case 'reconcile-counters': return this.reconcileCounters();
       case 'compute-daily-metrics': return p.computeDailyMetrics(previousEatDay(now));
+      case 'expire-stories': return this.drain(() => p.expireStories(500));
     }
   }
 

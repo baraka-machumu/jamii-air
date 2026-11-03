@@ -11,7 +11,7 @@ export const ADMIN_ROLES = ['SUPER_ADMIN', 'MODERATOR'] as const;
 export const ADMIN_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export const USER_STATUSES = ['ACTIVE', 'SUSPENDED', 'PENDING_DELETION'] as const;
 export const REPORT_STATUSES = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'] as const;
-export const REPORT_TYPES = ['USER', 'POST', 'COMMENT'] as const;
+export const REPORT_TYPES = ['USER', 'POST', 'COMMENT', 'STORY'] as const;
 
 // ── Auth ──────────────────────────────────────────────────────
 

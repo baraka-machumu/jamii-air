@@ -1,12 +1,12 @@
-// A profile screen's body: the header on top, then the posts grid (FlashList, 3 columns, more on
-// scroll). Pull to refresh reloads the profile and the grid together.
+// A profile screen's body: the header on top, then the posts mosaic (FlashList of mosaic rows, more
+// on scroll; src/components/PostGrid.tsx). Pull to refresh reloads the profile and the grid together.
 import { FlashList } from '@shopify/flash-list';
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 import { useGrid } from '@/api/posts';
 import { useTheme } from '@/theme/ThemeProvider';
-import { GRID_COLUMNS, GridThumb } from './PostGrid';
+import { GridRow, mosaicRows } from './PostGrid';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
 
@@ -22,14 +22,13 @@ export function ProfilePosts({ username, header, postCount, empty, refreshing, o
   const { t } = useTranslation();
   const { colors, space } = useTheme();
   const grid = useGrid(username);
-  const items = grid.data?.pages.flatMap((page) => page.items) ?? [];
+  const rows = useMemo(() => mosaicRows(grid.data?.pages.flatMap((page) => page.items) ?? []), [grid.data]);
 
   return (
     <FlashList
-      data={items}
-      numColumns={GRID_COLUMNS}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item, index }) => <GridThumb item={item} index={index} />}
+      data={rows}
+      keyExtractor={(row) => row.key}
+      renderItem={({ item }) => <GridRow row={item} />}
       ListHeaderComponent={<View style={{ paddingHorizontal: space.md, paddingBottom: space.md }}>{header}</View>}
       ListEmptyComponent={
         grid.isPending && postCount > 0 ? <Spinner style={{ marginTop: space.lg }} />

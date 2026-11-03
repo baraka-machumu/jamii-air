@@ -81,17 +81,19 @@ beforeEach(async () => {
 afterEach(() => alert.mockRestore());
 
 const juma = () => screen.getByLabelText('Post by juma');
+/** The like chip's count as a screen reader hears it ("13 likes"). */
+const likes = () => within(juma()).getByTestId('like-p1').props.accessibilityValue?.text as string | undefined;
 
 describe('Like (§7.1)', () => {
   it('fills the heart and counts at once, then sends one request after the debounce', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText(/Caption 1/);
     fireEvent.press(within(juma()).getByLabelText('Like'));
-    expect(await within(juma()).findByText('13 likes')).toBeTruthy();
+    await waitFor(() => expect(likes()).toBe('13 likes'));
     expect(within(juma()).getByLabelText('Unlike')).toBeTruthy();
     expect(sent('PUT', '/api/v1/posts/p1/like')).toHaveLength(0);
     await waitFor(() => expect(sent('PUT', '/api/v1/posts/p1/like')).toHaveLength(1));
-    expect(within(juma()).getByText('13 likes')).toBeTruthy();
+    expect(likes()).toBe('13 likes');
   });
 
   it('sends nothing when tapped twice quickly (the final state is the server state)', async () => {
@@ -101,7 +103,7 @@ describe('Like (§7.1)', () => {
     fireEvent.press(within(juma()).getByLabelText('Unlike'));
     await act(async () => { jest.advanceTimersByTime(500); });
     expect(requests.filter((r) => r.path.endsWith('/like'))).toHaveLength(0);
-    expect(within(juma()).getByText('12 likes')).toBeTruthy();
+    expect(likes()).toBe('12 likes');
   });
 
   it('puts the like back and says so when it fails', async () => {
@@ -110,7 +112,7 @@ describe('Like (§7.1)', () => {
     await screen.findByText(/Caption 1/);
     fireEvent.press(within(juma()).getByLabelText('Like'));
     expect(await screen.findByText("Couldn't like post")).toBeTruthy();
-    expect(within(juma()).getByText('12 likes')).toBeTruthy();
+    expect(likes()).toBe('12 likes');
     expect(within(juma()).getByLabelText('Like')).toBeTruthy();
   });
 
@@ -133,7 +135,7 @@ describe('Like (§7.1)', () => {
     await screen.findByText(/Caption 1/);
     fireEvent.press(screen.getByLabelText('Photo by juma'));
     fireEvent.press(screen.getByLabelText('Photo by juma'));
-    expect(within(juma()).getByText('13 likes')).toBeTruthy();
+    expect(likes()).toBe('13 likes');
     await waitFor(() => expect(sent('PUT', '/api/v1/posts/p1/like')).toHaveLength(1));
     expect(screen.queryByText('Post')).toBeNull();
 
@@ -187,10 +189,10 @@ describe('Comments (§7.2)', () => {
     expect(order()[0]).toEqual(expect.stringContaining('Nice photo'));
   });
 
-  it('opens from "View all N comments" too', async () => {
+  it('opens from the comment chip, which shows the count', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText(/Caption 1/);
-    fireEvent.press(within(juma()).getByText('View all 2 comments'));
+    fireEvent.press(within(within(juma()).getByLabelText('Comments')).getByText('2'));
     expect(await screen.findByText(/Comment 1/)).toBeTruthy();
   });
 
@@ -208,7 +210,7 @@ describe('Comments (§7.2)', () => {
     expect(posted[0]!.headers['idempotency-key']).toMatch(/^comment-/);
 
     fireEvent.press(screen.getByLabelText('Back'));
-    expect(await screen.findByText('View all 3 comments')).toBeTruthy();
+    await waitFor(() => expect(within(within(juma()).getByLabelText('Comments')).getByText('3')).toBeTruthy());
   });
 
   it('marks a failed comment "Not sent" and retries it with the same key', async () => {

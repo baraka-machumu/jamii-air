@@ -1,5 +1,6 @@
-// Home (App Flow §16.1): the Kidili wordmark with Search and the bell (Activity, with a dot while
-// anything is unread), then the top tabs Posts · Stories · The Ocean · Shops. Posts and The Ocean are
+// Home (App Flow §16.1) in Baraza (Design Brief §16.5): a small KIDILI over a greeting for the time of
+// day ("Habari za jioni, Amina"), Search and the bell (Activity, with a dot while anything is
+// unread) as squircle tiles, then the section pills Posts · Stories · The Ocean · Shops. Posts and The Ocean are
 // built; Stories and Shops say "Coming soon" until their stage (K3, K6). The Ocean (§16.4) takes the
 // whole screen: no wordmark, the tabs in white over the video with Search beside them, a light
 // status bar, and a dark bottom bar (src/components/TabBar.tsx). Tapping Home again or Android Back
@@ -19,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/errors';
+import { useMe } from '@/api/me';
 import { useUnreadCount } from '@/api/notifications';
 import { type Post, useFeed } from '@/api/posts';
 import { Button } from '@/components/Button';
@@ -36,7 +38,7 @@ import { useActiveVideo } from '@/media/activeVideo';
 import { usePublished } from '@/posting/published';
 import { type HomeSection, useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlay, touchTarget } from '@/theme/tokens';
+import { maxFontScale, overlay, squircle, touchTarget } from '@/theme/tokens';
 
 const SOON: Record<Exclude<HomeSection, 'posts' | 'ocean'>, IconName> = { stories: 'story', shops: 'bag' };
 
@@ -95,10 +97,19 @@ function OceanHeader({ options, onChange }: { options: { value: HomeSection; lab
       </View>
       <Pressable onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel={t('tabs.search')}
         hitSlop={4} testID="home-search" style={styles.headerButton}>
-        <Icon name="search" color={overlay.onScrim} />
+        <View style={[styles.tile, { backgroundColor: overlay.glass }]}>
+          <Icon name="search" size={20} color={overlay.onScrim} />
+        </View>
       </Pressable>
     </View>
   );
+}
+
+/** "Good evening, Amina" by the phone's clock: morning until 12, afternoon until 17. */
+export function greetingKey(hour: number): 'home.greetMorning' | 'home.greetAfternoon' | 'home.greetEvening' {
+  if (hour < 12) return 'home.greetMorning';
+  if (hour < 17) return 'home.greetAfternoon';
+  return 'home.greetEvening';
 }
 
 function HomeHeader() {
@@ -106,16 +117,26 @@ function HomeHeader() {
   const router = useRouter();
   const { colors, space } = useTheme();
   const unread = useUnreadCount(true).data ?? 0;
+  const me = useMe().data;
+  const name = (me?.displayName || me?.username || '').trim().split(/\s+/)[0] ?? '';
+  const key = greetingKey(new Date().getHours());
   const button = (icon: IconName, label: string, onPress: () => void, dot = false) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
       testID={`home-${icon}`} style={styles.headerButton}>
-      <Icon name={icon} color={colors.text} />
-      {dot && <View testID="bell-dot" style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.bg }]} />}
+      <View style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
+        <Icon name={icon} size={20} color={colors.text} />
+      </View>
+      {dot && <View testID="bell-dot" style={[styles.dot, { backgroundColor: colors.brand, borderColor: colors.surface }]} />}
     </Pressable>
   );
   return (
-    <View style={[styles.header, { paddingLeft: space.md, paddingRight: space.xs }]}>
-      <Wordmark color={colors.brand} ink={colors.onBrand} />
+    <View style={[styles.header, { paddingLeft: space.md, paddingRight: space.sm }]}>
+      <View style={styles.greeting}>
+        <Wordmark size={13} color={colors.brand} ink={colors.onBrand} />
+        <Text variant="heading" numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>
+          {name ? t(key, { name }) : t(`${key}Alone`)}
+        </Text>
+      </View>
       <View style={styles.headerActions}>
         {button('search', t('tabs.search'), () => router.push('/search'))}
         {button('bell', unread > 0 ? t('home.notificationsUnread', { count: unread }) : t('home.notifications'),
@@ -214,11 +235,13 @@ function Separator() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, paddingTop: 6, gap: 8 },
+  greeting: { flex: 1, gap: 2 },
+  tile: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
   oceanHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 4 },
-  headerActions: { flexDirection: 'row' },
+  headerActions: { flexDirection: 'row', gap: 8 },
   headerButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 10, right: 11, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
+  dot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'stretch', gap: 12 },
   textCenter: { textAlign: 'center' },
 });

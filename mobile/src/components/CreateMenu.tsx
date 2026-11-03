@@ -1,32 +1,24 @@
-// The Create menu behind the bottom bar's + (App Flow §16.5, BR-BN-02): Post, Story, Ocean video,
-// Udaku update, Sell a product. Each item switches on in its stage (Plan K1.3 → K2–K6); until then
-// it shows "Coming soon" and does nothing. Ocean video (K2) is New post for a video only: every
-// video post is in The Ocean (ADR-016).
+// The Create menu behind the dock's + (App Flow §16.5, BR-BN-02) as Baraza's tiles (Design Brief
+// §16.9): "Share something", then Post (terracotta) and Ocean video (deep water) as the two big
+// tiles, Story and Udaku update below them, Sell a product as a wide row. Each item switches on in
+// its stage (Plan K1.3 → K2–K6); until then its tile is faded, says "Coming soon" and does nothing.
+// Ocean video (K2) is New post for a video only: every video post is in The Ocean (ADR-016).
 import { type Href, useRouter } from 'expo-router';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { maxFontScale, overlay, radius, squircle, touchTarget } from '@/theme/tokens';
 import { Icon, type IconName } from './Icon';
 import { closeSheet, openSheet } from './Sheet';
 import { Text } from './Text';
 
-interface Item {
-  key: 'post' | 'story' | 'ocean' | 'udaku' | 'sell';
-  icon: IconName;
-  tone: 'primary' | 'brand';
-  /** Where it goes; none while its stage is not built. */
-  href?: Href;
-}
+type Key = 'post' | 'story' | 'ocean' | 'udaku' | 'sell';
 
-const ITEMS: Item[] = [
-  { key: 'post', icon: 'image', tone: 'primary', href: '/create' },
-  { key: 'story', icon: 'story', tone: 'brand' },
-  { key: 'ocean', icon: 'ocean', tone: 'brand', href: { pathname: '/create', params: { kind: 'video' } } },
-  { key: 'udaku', icon: 'udaku', tone: 'primary' },
-  { key: 'sell', icon: 'tag', tone: 'primary' },
-];
+/** Where each item goes; none while its stage is not built. */
+const HREF: Partial<Record<Key, Href>> = {
+  post: '/create',
+  ocean: { pathname: '/create', params: { kind: 'video' } },
+};
 
 export function openCreateMenu(): void {
   openSheet(<CreateMenu />);
@@ -36,46 +28,66 @@ function CreateMenu() {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
   return (
-    <View accessibilityViewIsModal style={{ paddingBottom: space.xs }}>
-      <Text variant="title" accessibilityRole="header" style={[styles.title, { marginBottom: space.xs }]}>{t('createMenu.title')}</Text>
-      {ITEMS.map((item) => <Row key={item.key} item={item} t={t} />)}
-      <Pressable onPress={closeSheet} accessibilityRole="button" accessibilityLabel={t('common.cancel')}
-        style={({ pressed }) => [styles.cancel, { borderColor: colors.border, marginTop: space.sm, opacity: pressed ? 0.7 : 1 }]}>
-        <Text variant="button">{t('common.cancel')}</Text>
-      </Pressable>
+    <View accessibilityViewIsModal style={{ paddingBottom: space.xs, gap: 10 }}>
+      <View style={styles.top}>
+        <Text variant="heading" accessibilityRole="header">{t('createMenu.title')}</Text>
+        <Pressable onPress={closeSheet} accessibilityRole="button" accessibilityLabel={t('common.close')}
+          style={[styles.close, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Icon name="close" size={18} color={colors.text} />
+        </Pressable>
+      </View>
+      <View style={styles.grid}>
+        <Tile k="post" icon="image" big bg={colors.primary} fg={colors.onPrimary} iconBg="rgba(255,255,255,0.2)" />
+        <Tile k="ocean" icon="ocean" big bg={overlay.oceanTile} fg={overlay.onScrim} iconBg={overlay.glass} />
+      </View>
+      <View style={styles.grid}>
+        <Tile k="story" icon="story" bg={colors.brandSoft} fg={colors.text} iconColor={colors.brand} />
+        <Tile k="udaku" icon="udaku" bg={colors.accentSoft} fg={colors.text} iconColor={colors.accent} />
+      </View>
+      <Tile k="sell" icon="tag" wide bg={colors.surface} fg={colors.text} iconColor={colors.primary} border={colors.border} />
     </View>
   );
 }
 
-function Row({ item, t }: { item: Item; t: TFunction }) {
-  const { colors, radius } = useTheme();
+function Tile({ k, icon, bg, fg, iconColor, iconBg, border, big = false, wide = false }: {
+  k: Key; icon: IconName; bg: string; fg: string; iconColor?: string; iconBg?: string; border?: string; big?: boolean; wide?: boolean;
+}) {
+  const { t } = useTranslation();
   const router = useRouter();
-  const { href } = item;
-  const label = t(`createMenu.${item.key}`);
-  const body = href ? t(`createMenu.${item.key}Body`) : t('createMenu.soon');
-  const tint = item.tone === 'brand' ? { bg: colors.brandSoft, fg: colors.brand } : { bg: colors.primarySoft, fg: colors.primary };
+  const href = HREF[k];
+  const label = t(`createMenu.${k}`);
+  const body = href ? t(`createMenu.${k}Body`) : t('createMenu.soon');
+  const glyph = (
+    <View style={[styles.glyph, iconBg ? { backgroundColor: iconBg } : null]}>
+      <Icon name={icon} size={22} color={iconColor ?? fg} />
+    </View>
+  );
   return (
     <Pressable
       disabled={!href}
       onPress={() => { if (!href) return; closeSheet(); router.push(href); }}
       accessibilityRole="button" accessibilityLabel={`${label}, ${body}`} accessibilityState={{ disabled: !href }}
-      testID={`create-${item.key}`}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
-      <View style={[styles.tile, { backgroundColor: tint.bg, borderRadius: radius.md, opacity: href ? 1 : 0.6 }]}>
-        <Icon name={item.icon} color={tint.fg} />
-      </View>
-      <View style={styles.text}>
-        <Text variant="bodyStrong" color={href ? colors.text : colors.textMuted}>{label}</Text>
-        <Text variant="caption" muted>{body}</Text>
+      testID={`create-${k}`}
+      style={({ pressed }) => [
+        wide ? styles.wide : [styles.tile, { height: big ? 150 : 120 }],
+        { backgroundColor: bg, borderColor: border ?? bg, opacity: pressed ? 0.8 : href ? 1 : 0.72 },
+      ]}>
+      {glyph}
+      <View style={wide ? styles.flex : null}>
+        <Text variant={big ? 'title' : 'bodyStrong'} color={fg} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}>{label}</Text>
+        <Text variant="caption" color={fg} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={2} style={styles.body}>{body}</Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, lineHeight: 28 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 6 },
-  tile: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 2 },
-  cancel: { minHeight: touchTarget + 6, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 },
+  close: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, borderRadius: radius.card, borderWidth: 1, padding: 16, justifyContent: 'space-between' },
+  wide: { minHeight: 64, borderRadius: 20, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  glyph: { width: 44, height: 44, borderRadius: squircle(44), alignItems: 'center', justifyContent: 'center' },
+  body: { marginTop: 1 },
 });

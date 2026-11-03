@@ -65,11 +65,13 @@ beforeEach(async () => {
 afterEach(() => alert.mockRestore());
 
 describe('Home feed (§5)', () => {
-  it('shows each post: author, likes, caption, comments link and time', async () => {
+  it('shows each post: author, time, caption, and the like and comment chips with their counts', async () => {
     renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText(/Caption 1/)).toBeTruthy();
-    expect(screen.getAllByText('12 likes').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('View all 3 comments').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('like-p1').props.accessibilityValue).toEqual({ text: '12 likes' });
+    expect(screen.getByTestId('like-p1-count').props.children).toBe('12');
+    expect(within(screen.getByLabelText('Post by amina')).getByLabelText('Comments')).toBeTruthy();
+    expect(within(within(screen.getByLabelText('Post by amina')).getByLabelText('Comments')).getByText('3')).toBeTruthy();
     expect(screen.getAllByText('2 h').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Post by amina')).toBeTruthy();
   });

@@ -71,7 +71,13 @@
     "ocean": "The Ocean",
     "shops": "Maduka",
     "notifications": "Arifa",
-    "notificationsUnread": "Arifa, {{count}} mpya"
+    "notificationsUnread": "Arifa, {{count}} mpya",
+    "greetMorning": "Habari za asubuhi, {{name}}",
+    "greetAfternoon": "Habari za mchana, {{name}}",
+    "greetEvening": "Habari za jioni, {{name}}",
+    "greetMorningAlone": "Habari za asubuhi",
+    "greetAfternoonAlone": "Habari za mchana",
+    "greetEveningAlone": "Habari za jioni"
   },
   "ocean": {
     "loadFailed": "Imeshindikana kupakia The Ocean",
@@ -89,7 +95,7 @@
     "chat": "Ujumbe wa moja kwa moja na watu unaowajua."
   },
   "createMenu": {
-    "title": "Unda",
+    "title": "Shiriki kitu",
     "post": "Chapisho",
     "postBody": "Picha au video kwa Nyumbani",
     "story": "Hadithi",
@@ -367,6 +373,7 @@
   },
   "comments": {
     "title": "Maoni",
+    "you": "Wewe",
     "placeholder": "Andika maoni…",
     "send": "Tuma",
     "sending": "Inatuma…",

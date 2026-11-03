@@ -31,11 +31,12 @@ import { formatRelative } from '@/i18n/time';
 import { openReport } from '@/safety/report';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { bubble, touchTarget } from '@/theme/tokens';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Caption } from './Caption';
 import { CommentThread, REPLY_INDENT } from './CommentThread';
+import { Icon } from './Icon';
 import { type SheetAction, showActions } from './Sheet';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
@@ -160,11 +161,11 @@ export function CommentsPanel({ postId: id }: { postId: string }) {
         renderItem={({ item }) => (item.kind === 'comment'
           ? (
             <View>
-              <CommentRow comment={item.comment}
+              <CommentRow comment={item.comment} mine={mine(item.comment)}
                 onLongPress={item.comment.canDelete || !mine(item.comment) ? () => options(item.comment) : undefined}
                 onReply={() => startReply({ id: item.comment.id, username: item.comment.author.username })} />
               <CommentThread comment={item.comment} renderReply={(reply, parentId) => (
-                <CommentRow comment={reply}
+                <CommentRow comment={reply} mine={mine(reply)} reply
                   onLongPress={reply.canDelete || !mine(reply) ? () => options(reply, parentId) : undefined}
                   // One level only: replying from a reply answers the comment above it (BR-FD-09).
                   onReply={() => startReply({ id: parentId, username: reply.author.username })} />
@@ -236,9 +237,12 @@ export function CommentsPanel({ postId: id }: { postId: string }) {
                 </Text>
               )}
             </View>
+            {/* Send is a terracotta bubble with an arrow (Baraza §16.7), sand until there is something to send. */}
             <Pressable onPress={submit} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel={t('comments.send')}
               accessibilityState={{ disabled: !draft.trim() }} style={styles.send}>
-              <Text variant="button" color={draft.trim() ? colors.brand : colors.textMuted}>{t('comments.send')}</Text>
+              <View style={[styles.sendBubble, bubble(44, 'bottomRight'), { backgroundColor: draft.trim() ? colors.primary : colors.surfaceMuted }]}>
+                <Icon name="send" size={20} color={draft.trim() ? colors.onPrimary : colors.textMuted} strokeWidth={2.4} />
+              </View>
             </Pressable>
           </>
         )}
@@ -247,46 +251,64 @@ export function CommentsPanel({ postId: id }: { postId: string }) {
   );
 }
 
-const CommentRow = memo(function CommentRow({ comment, onLongPress, onReply }: {
+/**
+ * One comment as a chat bubble (Baraza, Design Brief §16.7): someone else's on the left with their
+ * avatar and name, white with a hairline (a reply: sand, smaller); yours on the right in purple, as
+ * in Chat. Time and Reply sit under the bubble.
+ */
+const CommentRow = memo(function CommentRow({ comment, mine, reply = false, onLongPress, onReply }: {
   comment: Comment | Reply;
+  mine: boolean;
+  reply?: boolean;
   onLongPress?: () => void;
   onReply?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { space } = useTheme();
+  const { colors, space } = useTheme();
+  const bubble = mine
+    ? { backgroundColor: colors.brand, borderBottomRightRadius: 6 }
+    : reply
+      ? { backgroundColor: colors.surfaceMuted, borderBottomLeftRadius: 6 }
+      : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderBottomLeftRadius: 6 };
   return (
-    <Pressable onLongPress={onLongPress} delayLongPress={350}
-      accessibilityActions={onLongPress ? [{ name: 'longpress' }] : undefined}
-      onAccessibilityAction={onLongPress}
-      style={[styles.row, { paddingHorizontal: space.md }]}>
-      <Avatar uri={comment.author.avatarUrl} name={comment.author.displayName || comment.author.username} size={32} />
-      <View style={styles.fill}>
-        {/* A comment's own hashtags are tappable too, like a caption's (BR-FD-10). */}
-        <Caption caption={comment.body} username={comment.author.username} />
-        <View style={styles.meta}>
-          <Text variant="caption" muted>{formatRelative(comment.createdAt, i18n.language)}</Text>
+    <View style={[styles.row, mine && styles.rowMine, { paddingLeft: reply ? 0 : space.md, paddingRight: space.md }]}>
+      {mine ? null : <Avatar uri={comment.author.avatarUrl} name={comment.author.displayName || comment.author.username} size={reply ? 26 : 32} />}
+      <View style={[styles.bubbleColumn, mine && styles.bubbleColumnMine]}>
+        <Pressable onLongPress={onLongPress} delayLongPress={350}
+          accessibilityActions={onLongPress ? [{ name: 'longpress' }] : undefined}
+          onAccessibilityAction={onLongPress}
+          style={[styles.bubble, bubble]}>
+          {mine ? null : <Text variant="bodyStrong" style={styles.author}>{comment.author.username}</Text>}
+          {/* A comment's own hashtags are tappable too, like a caption's (BR-FD-10). */}
+          <Caption caption={comment.body} ink={mine ? colors.onBrand : undefined} />
+        </Pressable>
+        <View style={[styles.meta, mine && styles.metaMine]}>
+          <Text variant="caption" muted>
+            {mine ? `${t('comments.you')} · ` : ''}{formatRelative(comment.createdAt, i18n.language)}
+          </Text>
           {onReply ? (
             <Pressable onPress={onReply} accessibilityRole="button" hitSlop={6}>
-              <Text variant="caption" muted>{t('comments.reply')}</Text>
+              <Text variant="caption" color={colors.brand}>{t('comments.reply')}</Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 });
 
+/** Your comment before the server has it: your purple bubble, faded, then "Sending…" or "Not sent". */
 function PendingRow({ pending, onRetry }: { pending: Pending; onRetry: () => void }) {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
-  const user = useSession((s) => s.user);
   const failed = pending.state === 'failed';
   return (
     <Pressable onPress={failed ? onRetry : undefined} disabled={!failed} accessibilityRole={failed ? 'button' : undefined}
-      style={[styles.row, { paddingHorizontal: space.md, opacity: failed ? 1 : 0.6 }]}>
-      <Avatar name={user?.username ?? ''} size={32} />
-      <View style={styles.fill}>
-        <Text><Text variant="bodyStrong">{user?.username} </Text>{pending.body}</Text>
+      style={[styles.row, styles.rowMine, { paddingHorizontal: space.md, opacity: failed ? 1 : 0.6 }]}>
+      <View style={[styles.bubbleColumn, styles.bubbleColumnMine]}>
+        <View style={[styles.bubble, { backgroundColor: colors.brand, borderBottomRightRadius: 6 }]}>
+          <Text color={colors.onBrand}>{pending.body}</Text>
+        </View>
         <Text variant="caption" color={failed ? colors.danger : colors.textMuted}>
           {failed ? t('comments.notSent') : t('comments.sending')}
         </Text>
@@ -299,12 +321,19 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', gap: 12 },
   textCenter: { textAlign: 'center' },
-  row: { flexDirection: 'row', gap: 10, paddingVertical: 8, alignItems: 'flex-start' },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: 6, alignItems: 'flex-end' },
+  rowMine: { justifyContent: 'flex-end' },
+  bubbleColumn: { maxWidth: '80%', gap: 4, alignItems: 'flex-start' },
+  bubbleColumnMine: { alignItems: 'flex-end' },
+  bubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
+  author: { marginBottom: 1 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 4 },
+  metaMine: { justifyContent: 'flex-end' },
   pinned: { borderBottomWidth: StyleSheet.hairlineWidth, paddingBottom: 12 },
   inputBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   replyBar: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6 },
   input: { minHeight: 42, maxHeight: 120, borderRadius: 21, borderWidth: 1, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 15 },
   counter: { alignSelf: 'flex-end', marginTop: 2, marginRight: 4 },
   send: { minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center', alignItems: 'center' },
+  sendBubble: { alignItems: 'center', justifyContent: 'center' },
 });

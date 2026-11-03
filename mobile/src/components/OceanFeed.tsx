@@ -10,8 +10,9 @@
 // - Preloading (BR-OC-05): only the next video ever gets a player, on any network, so mobile data
 //   is never spent more than one video ahead. Further pages show their poster.
 // - After 2 s of play a view is recorded, once per video per session (src/engagement/views.ts).
-// - Rail: author with + to follow, like, comment, save, share, ⋯ (Report, Copy link, Block…). Bottom
-//   left: author, caption with hashtags, views. Comments open as a sheet over the video, which
+// - Baraza (Design Brief §16.6): the rail is one glass capsule — like, comment, save, share, ⋯
+//   (Report, Copy link, Block…). Bottom left: a glass pill with the author and a terracotta Follow,
+//   the caption with hashtags, and the views as a glass chip. Comments open as a sheet over the video, which
 //   plays on above it (src/components/CommentsSheet.tsx).
 // - States: loading → dark skeleton; nothing yet → "Post a video"; a video that fails → its poster
 //   with "Couldn't play · Retry"; the list fails → Try again.
@@ -37,7 +38,7 @@ import { useActiveVideo } from '@/media/activeVideo';
 import { useFollowStatus, useFollowToggle } from '@/people/follow';
 import { usePostMenu } from '@/posting/usePostMenu';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlay, touchTarget } from '@/theme/tokens';
+import { maxFontScale, overlay, touchTarget } from '@/theme/tokens';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Caption } from './Caption';
@@ -228,17 +229,17 @@ const OceanItem = memo(function OceanItem({ post, width, height, mode, muted, on
         </View>
       ) : null}
 
-      <View style={[styles.meta, { left: space.md, bottom: space.lg }]} pointerEvents="box-none">
-        <Pressable onPress={toProfile} accessibilityRole="button" accessibilityLabel={post.author.username} hitSlop={6}
-          style={styles.metaAuthor}>
-          <Text variant="bodyStrong" color={overlay.onScrim} style={styles.shadow} numberOfLines={1}>{post.author.username}</Text>
-        </Pressable>
+      <View style={[styles.meta, { left: space.sm, bottom: space.lg }]} pointerEvents="box-none">
+        <AuthorPill post={post} onProfile={toProfile} />
         {post.caption ? (
           <Caption caption={post.caption} onMedia numberOfLines={expanded ? undefined : 2} onPress={() => setExpanded((on) => !on)} />
         ) : null}
-        <Text variant="caption" color={overlay.onScrim} style={styles.shadow}>
-          {t('ocean.views', { count: post.viewCount, formatted: formatCount(post.viewCount, i18n.language) })}
-        </Text>
+        <View style={[styles.viewsChip, { backgroundColor: overlay.glass }]}>
+          <Icon name="ocean" size={14} color={overlay.onScrim} />
+          <Text variant="caption" color={overlay.onScrim}>
+            {t('ocean.views', { count: post.viewCount, formatted: formatCount(post.viewCount, i18n.language) })}
+          </Text>
+        </View>
       </View>
 
       <Rail post={post} />
@@ -310,22 +311,18 @@ function OceanPlayer({ postId, url, playing, muted, fit, onFirstFrame, onRelease
 
 function Rail({ post }: { post: OceanPost }) {
   const { t, i18n } = useTranslation();
-  const router = useRouter();
   const { colors } = useTheme();
   const like = useLikeState(post);
   const toggleLike = useLikeToggle();
   const saved = useSavedState(post);
   const toggleSave = useSaveToggle();
-  const toggleFollow = useFollowToggle(t);
   const follow = useFollowStatus(post.author.id, post.followingAuthor ? 'following' : 'none');
   const openMenu = usePostMenu();
-  const author = post.author;
-  const toProfile = () => router.push({ pathname: '/u/[username]', params: { username: author.username } });
 
   const button = (icon: IconName, label: string, onPress: () => void, count?: number, extra?: { filled?: boolean; color?: string; testID?: string; selected?: boolean }) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={extra?.testID}
       accessibilityState={extra?.selected === undefined ? undefined : { selected: extra.selected }} style={styles.railButton}>
-      <Icon name={icon} size={30} color={extra?.color ?? overlay.onScrim} filled={extra?.filled} />
+      <Icon name={icon} size={26} color={extra?.color ?? overlay.onScrim} filled={extra?.filled} />
       {count !== undefined && count > 0 ? (
         <Text variant="caption" color={overlay.onScrim} style={[styles.shadow, styles.railCount]}>{formatCount(count, i18n.language)}</Text>
       ) : null}
@@ -333,20 +330,7 @@ function Rail({ post }: { post: OceanPost }) {
   );
 
   return (
-    <View style={styles.rail} pointerEvents="box-none">
-      <View style={styles.railAuthor}>
-        <Pressable onPress={toProfile} accessibilityRole="button" accessibilityLabel={author.username}
-          style={[styles.railAvatar, { borderColor: overlay.onScrim }]}>
-          <Avatar uri={author.avatarUrl} name={author.displayName || author.username} size={42} />
-        </Pressable>
-        {!post.isMine && follow === 'none' ? (
-          <Pressable onPress={() => toggleFollow(author, 'none')} accessibilityRole="button" hitSlop={10}
-            accessibilityLabel={t('people.followUser', { username: author.username })}
-            style={[styles.followBadge, { backgroundColor: colors.primary }]}>
-            <Icon name="plus" size={14} color={colors.onPrimary} strokeWidth={3} />
-          </Pressable>
-        ) : null}
-      </View>
+    <View style={[styles.rail, { backgroundColor: overlay.glassDark }]} pointerEvents="box-none">
       {button('heart', like.liked ? t('feed.unlike') : t('feed.like'), () => toggleLike(post), like.count,
         { filled: like.liked, color: like.liked ? colors.like : undefined, selected: like.liked })}
       {button('comment', t('comments.title'), () => openComments(post.id), post.commentCount)}
@@ -354,6 +338,30 @@ function Rail({ post }: { post: OceanPost }) {
         { filled: saved, selected: saved, testID: `save-${post.id}` })}
       {button('share', t('share.share'), () => void sharePost(post, t))}
       {button('more', t('feed.moreOptions'), () => openMenu(post, follow === 'following'))}
+    </View>
+  );
+}
+
+/** The author in a glass pill, with Follow when you do not follow them yet (not on your own). */
+function AuthorPill({ post, onProfile }: { post: OceanPost; onProfile: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const toggleFollow = useFollowToggle(t);
+  const follow = useFollowStatus(post.author.id, post.followingAuthor ? 'following' : 'none');
+  const author = post.author;
+  return (
+    <View style={[styles.authorPill, { backgroundColor: overlay.glassDark }]}>
+      <Pressable onPress={onProfile} accessibilityRole="button" accessibilityLabel={author.username} hitSlop={4} style={styles.authorHit}>
+        <Avatar uri={author.avatarUrl} name={author.displayName || author.username} size={34} />
+        <Text variant="bodyStrong" color={overlay.onScrim} numberOfLines={1} style={styles.authorName}>{author.username}</Text>
+      </Pressable>
+      {!post.isMine && follow === 'none' ? (
+        <Pressable onPress={() => toggleFollow(author, 'none')} accessibilityRole="button" hitSlop={8}
+          accessibilityLabel={t('people.followUser', { username: author.username })}
+          style={[styles.followChip, { backgroundColor: colors.primary }]}>
+          <Text variant="chip" color={colors.onPrimary} maxFontSizeMultiplier={maxFontScale.compact}>{t('people.follow')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -389,13 +397,14 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center' },
   failed: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 12 },
   retry: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16 },
-  meta: { position: 'absolute', right: 84, gap: 6 },
-  metaAuthor: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
-  rail: { position: 'absolute', right: 8, bottom: 20, alignItems: 'center', gap: 10 },
-  railAuthor: { width: 52, height: 60, alignItems: 'center' },
-  railAvatar: { borderWidth: 2, borderRadius: 24, overflow: 'hidden' },
-  followBadge: { position: 'absolute', bottom: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  railButton: { minWidth: touchTarget + 4, minHeight: touchTarget, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  meta: { position: 'absolute', right: 84, gap: 8 },
+  authorPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, padding: 5, paddingRight: 6, borderRadius: 999, maxWidth: '100%' },
+  authorHit: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touchTarget - 8, flexShrink: 1 },
+  authorName: { flexShrink: 1, marginRight: 4 },
+  followChip: { minHeight: 32, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  viewsChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 26, paddingHorizontal: 10, borderRadius: 999 },
+  rail: { position: 'absolute', right: 10, bottom: 24, width: 60, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 30 },
+  railButton: { minWidth: touchTarget + 4, minHeight: touchTarget + 4, alignItems: 'center', justifyContent: 'center', gap: 2 },
   railCount: { fontWeight: '600' },
   progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255, 255, 255, 0.25)' },
   progress: { height: 3, backgroundColor: overlay.onScrim },

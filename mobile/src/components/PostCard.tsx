@@ -1,9 +1,10 @@
-// The post card (App Flow §5; Design Brief §6 Content): avatar + username → profile · ⋯ · the
-// media (full-bleed, its aspect ratio reserved, blurhash until loaded; double-tap likes) · ❤️ 💬 ↗ … 🔖 ·
-// likes · caption (2 lines, "more", hashtags tappable) · "View all N comments" · time. A single tap
-// opens the post once the double-tap window has passed. Memoised: the feed re-renders a card only
-// when its post changes, and the like and save states come from per-post store entries
-// (src/engagement/likes.ts, saves.ts). Save (BR-FD-13) sits at the right of the actions.
+// The post card in Baraza (App Flow §5; Design Brief §16.5): a white card with 24 px corners. Avatar,
+// name and "@username · time" → profile · ⋯ · then the caption first, as somebody speaking (3
+// lines, "more", hashtags tappable) · the media inset with 18 px corners (its aspect ratio reserved,
+// blurhash until loaded; double-tap likes) · chips: like and comments with their counts, share, and
+// save at the right (BR-FD-13). A single tap opens the post once the double-tap window has passed.
+// Memoised: the feed re-renders a card only when its post changes, and the like and save states
+// come from per-post store entries (src/engagement/likes.ts, saves.ts).
 //
 // The media may be one photo, a carousel of up to ten (BR-CT-09) or a video (BR-CT-07); PostMedia
 // handles all three. Double-tap-to-like is kept for photos only: on a video the second tap would
@@ -21,7 +22,7 @@ import { sharePost } from '@/engagement/share';
 import { useIsFollowing } from '@/people/follow';
 import { usePostMenu } from '@/posting/usePostMenu';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { maxFontScale, touchTarget } from '@/theme/tokens';
 import { Avatar } from './Avatar';
 import { Caption } from './Caption';
 import { Icon } from './Icon';
@@ -31,6 +32,10 @@ import { Text } from './Text';
 
 /** Two taps on the photo closer than this are a double-tap (like). */
 export const DOUBLE_TAP_MS = 250;
+
+/** The card's side margin; the media is the screen less this and the card's padding, both sides. */
+export const CARD_MARGIN = 12;
+const CARD_PAD = 14;
 
 export { feedAspect } from './PostMedia';
 
@@ -43,8 +48,9 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { colors, space } = useTheme();
+  const { colors, radius } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
+  const mediaWidth = screenWidth - 2 * (CARD_MARGIN + CARD_PAD);
   const openMenu = usePostMenu({ onDeleted });
   const [expanded, setExpanded] = useState(false);
   const following = useIsFollowing(post.author.id, followsAuthor);
@@ -77,13 +83,28 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
     if (onOpen) singleTap.current = setTimeout(() => onOpen(post), DOUBLE_TAP_MS);
   };
 
+  const chip = (icon: 'comment' | 'share' | 'bookmark', label: string, onPress: () => void, extra: { count?: number; selected?: boolean; testID?: string } = {}) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} testID={extra.testID}
+      accessibilityState={extra.selected === undefined ? undefined : { selected: extra.selected }} style={styles.action}>
+      <View style={[styles.chip, { backgroundColor: colors.surfaceMuted }]}>
+        <Icon name={icon} size={19} color={colors.text} filled={extra.selected} />
+        {extra.count ? <Text variant="chip" maxFontSizeMultiplier={maxFontScale.compact}>{formatCount(extra.count, i18n.language)}</Text> : null}
+      </View>
+    </Pressable>
+  );
+
   return (
     <View accessibilityLabel={t('feed.postBy', { username: author.username })}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, paddingBottom: space.sm }]}>
-      <View style={[styles.header, { paddingLeft: space.sm, paddingRight: space.xs }]}>
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, padding: CARD_PAD }]}>
+      <View style={styles.header}>
         <Pressable onPress={toProfile} accessibilityRole="button" accessibilityLabel={author.username} style={styles.author}>
-          <Avatar uri={author.avatarUrl} name={author.displayName || author.username} size={40} />
-          <Text variant="bodyStrong" numberOfLines={1} style={styles.flex}>{author.username}</Text>
+          <Avatar uri={author.avatarUrl} name={author.displayName || author.username} size={42} />
+          <View style={styles.flex}>
+            <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>{author.displayName || author.username}</Text>
+            <Text variant="caption" muted numberOfLines={1}>
+              {author.displayName ? `@${author.username} · ` : ''}{formatRelative(post.createdAt, i18n.language)}
+            </Text>
+          </View>
         </Pressable>
         <Pressable onPress={() => openMenu(post, following)} accessibilityRole="button" accessibilityLabel={t('feed.moreOptions')}
           hitSlop={8} style={styles.more}>
@@ -91,44 +112,27 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
         </Pressable>
       </View>
 
-      <View>
-        <PostMedia post={post} width={screenWidth} onPress={doubleTapToLike ? onPhotoPress : onOpen && published ? () => onOpen(post) : undefined}
+      {/* The caption comes first, as somebody speaking; the media is what they are showing you. */}
+      {post.caption ? (
+        <Caption caption={post.caption} onUsernamePress={toProfile}
+          numberOfLines={expanded ? undefined : 3} onPress={() => setExpanded(true)} />
+      ) : null}
+
+      <View style={[styles.media, { borderRadius: radius.media }]}>
+        <PostMedia post={post} width={mediaWidth} onPress={doubleTapToLike ? onPhotoPress : onOpen && published ? () => onOpen(post) : undefined}
           disabled={!onOpen && !published} />
         <HeartBurst ref={burst} />
       </View>
 
       {published && (
-        <View style={[styles.actions, { paddingHorizontal: space.xs }]}>
-          <LikeButton liked={like.liked} onPress={() => toggleLike(post)} />
-          <Pressable onPress={toComments} accessibilityRole="button" accessibilityLabel={t('comments.title')} hitSlop={4} style={styles.action}>
-            <Icon name="comment" size={26} color={colors.text} />
-          </Pressable>
-          <Pressable onPress={() => void sharePost(post, t)} accessibilityRole="button" accessibilityLabel={t('share.share')} hitSlop={4} style={styles.action}>
-            <Icon name="share" size={26} color={colors.text} />
-          </Pressable>
+        <View style={styles.actions}>
+          <LikeButton liked={like.liked} count={like.count} onPress={() => toggleLike(post)} testID={`like-${post.id}`} />
+          {chip('comment', t('comments.title'), toComments, { count: post.commentCount })}
+          {chip('share', t('share.share'), () => void sharePost(post, t))}
           <View style={styles.flex} />
-          <Pressable onPress={() => toggleSave(post)} accessibilityRole="button" accessibilityLabel={t(saved ? 'saved.unsave' : 'saved.save')}
-            accessibilityState={{ selected: saved }} hitSlop={4} testID={`save-${post.id}`} style={styles.action}>
-            <Icon name="bookmark" size={26} color={colors.text} filled={saved} />
-          </Pressable>
+          {chip('bookmark', t(saved ? 'saved.unsave' : 'saved.save'), () => toggleSave(post), { selected: saved, testID: `save-${post.id}` })}
         </View>
       )}
-
-      <View style={{ paddingHorizontal: 14, paddingTop: published ? 0 : space.xs, gap: 4 }}>
-        {like.count > 0 && (
-          <Text variant="bodyStrong">{t('feed.likes', { count: like.count, formatted: formatCount(like.count, i18n.language) })}</Text>
-        )}
-        {post.caption ? (
-          <Caption caption={post.caption} username={author.username} onUsernamePress={toProfile}
-            numberOfLines={expanded ? undefined : 2} onPress={() => setExpanded(true)} />
-        ) : null}
-        {post.commentCount > 0 && (
-          <Text muted onPress={toComments}>
-            {t('feed.viewComments', { count: post.commentCount, formatted: formatCount(post.commentCount, i18n.language) })}
-          </Text>
-        )}
-        <Text variant="caption" muted>{formatRelative(post.createdAt, i18n.language)}</Text>
-      </View>
     </View>
   );
 }
@@ -137,33 +141,34 @@ export const PostCard = memo(PostCardView, (a, b) => a.post === b.post && a.onOp
 
 /** First-load placeholder (App Flow §5: 3 skeleton cards). */
 export function PostSkeleton() {
-  const { colors, space } = useTheme();
+  const { colors, radius } = useTheme();
   const block = { backgroundColor: colors.surfaceMuted };
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, marginBottom: 10 }]}>
-      <View style={[styles.header, { paddingHorizontal: space.sm }]}>
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, padding: CARD_PAD }]}>
+      <View style={styles.header}>
         <View style={[block, styles.skeletonAvatar]} />
         <View style={[block, styles.skeletonLine, { width: 120 }]} />
       </View>
-      <View style={[block, { width: '100%', aspectRatio: 1 }]} />
-      <View style={{ padding: space.md, gap: 8 }}>
-        <View style={[block, styles.skeletonLine, { width: '40%' }]} />
-        <View style={[block, styles.skeletonLine, { width: '80%' }]} />
-      </View>
+      <View style={[block, styles.skeletonLine, { width: '80%' }]} />
+      <View style={[block, { width: '100%', aspectRatio: 1, borderRadius: radius.media }]} />
+      <View style={[block, styles.skeletonLine, { width: '40%', height: 28, borderRadius: 14 }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  /** Kidili card chrome (Design Brief §15.4): white, hairlines above and below; the photo keeps no radius. */
-  card: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 8 },
+  /** Baraza card (Design Brief §16.5): white, a hairline all round, 24 px corners, 12 px from the edges. */
+  card: { marginHorizontal: CARD_MARGIN, marginBottom: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 24, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: touchTarget },
-  actions: { flexDirection: 'row', alignItems: 'center' },
-  action: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 16 },
+  media: { overflow: 'hidden' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -4, marginBottom: -6 },
+  action: { minWidth: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  chip: { minWidth: 40, height: 40, borderRadius: 999, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   more: { width: touchTarget, height: touchTarget, alignItems: 'flex-end', justifyContent: 'center' },
-  skeletonAvatar: { width: 40, height: 40, borderRadius: 20 },
+  skeletonAvatar: { width: 42, height: 42, borderRadius: 14 },
   skeletonLine: { height: 12, borderRadius: 6 },
 });

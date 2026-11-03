@@ -1,5 +1,5 @@
 import { buildTheme, resolveScheme } from './ThemeProvider';
-import { type ColorScheme, palettes } from './tokens';
+import { avatarTones, type ColorScheme, palettes } from './tokens';
 
 // WCAG 2.1 relative luminance and contrast ratio.
 function luminance(hex: string): number {
@@ -37,6 +37,12 @@ describe.each<ColorScheme>(['light', 'dark'])('%s palette', (scheme) => {
     ['danger on bg', c.danger, c.bg],
     ['danger on surface', c.danger, c.surface],
     ['success on bg', c.success, c.bg],
+    ['text on the liked chip', c.text, c.likeSoft],
+    ['text on the accent-soft tile', c.text, c.accentSoft],
+    ['muted text on the accent-soft tile', c.textMuted, c.accentSoft],
+    ['muted text on the brand-soft tile', c.textMuted, c.brandSoft],
+    ['muted text on the liked chip', c.textMuted, c.likeSoft],
+    ...avatarTones[scheme].map((tone, i) => [`avatar initial on tone ${i + 1}`, tone.fg, tone.bg] as [string, string, string]),
   ])('%s meets WCAG AA (4.5 : 1)', (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
@@ -47,6 +53,8 @@ describe.each<ColorScheme>(['light', 'dark'])('%s palette', (scheme) => {
     ['brand icon on brand-soft tile', c.brand, c.brandSoft],
     ['centre + disc on surface', c.primary, c.surface],
     ['story ring on bg', c.brand, c.bg],
+    ['liked heart on the liked chip', c.like, c.likeSoft],
+    ['accent icon on accent-soft tile', c.accent, c.accentSoft],
   ])('%s meets 3 : 1', (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
   });

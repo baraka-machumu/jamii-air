@@ -1,5 +1,6 @@
-// My profile (App Flow §8.3, §16.10): photo, counts, name, @username, bio; Edit profile and Share
-// profile side by side; + (the Create menu) and ☰ (the profile menu: Saved, Settings) in the header.
+// My profile (App Flow §8.3, §16.10) in Baraza (Design Brief §16.8): the purple cover with + (the
+// Create menu) and ☰ (the profile menu: Saved, Settings) on it as glass tiles; photo, name, @username,
+// bio, the counts; Edit profile and Share profile side by side.
 // The counts open the follower lists; below, the posts grid (with processing / failed posts).
 // A private account with people waiting shows "Follow requests · n" under Edit profile (§8.5).
 import { useRouter } from 'expo-router';
@@ -19,7 +20,7 @@ import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
 import { shareLink } from '@/engagement/share';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { overlay, squircle, touchTarget } from '@/theme/tokens';
 
 export default function MyProfile() {
   const { t } = useTranslation();
@@ -29,15 +30,16 @@ export default function MyProfile() {
   // The share link lives on the public profile, not on /me.
   const shareUrl = useProfile(me.data?.username ?? '').data?.shareUrl;
 
-  const settings = (
+  // On the cover they are glass tiles with white icons; while the profile loads there is no cover yet.
+  const settings = (onCover: boolean) => (
     <View style={styles.actions}>
       <Pressable onPress={openCreateMenu} accessibilityRole="button" accessibilityLabel={t('tabs.create')} testID="profile-create"
-        hitSlop={4} style={styles.icon}>
-        <Icon name="create" color={colors.text} />
+        hitSlop={4} style={[styles.icon, onCover && { backgroundColor: overlay.glass }]}>
+        <Icon name="plus" size={22} color={onCover ? overlay.onScrim : colors.text} />
       </Pressable>
       <Pressable onPress={openProfileMenu} accessibilityRole="button" accessibilityLabel={t('profile.menu')} testID="profile-menu"
-        hitSlop={4} style={styles.icon}>
-        <Icon name="menu" color={colors.text} />
+        hitSlop={4} style={[styles.icon, onCover && { backgroundColor: overlay.glass }]}>
+        <Icon name="menu" size={22} color={onCover ? overlay.onScrim : colors.text} />
       </Pressable>
     </View>
   );
@@ -45,7 +47,7 @@ export default function MyProfile() {
   if (!me.data) {
     return (
       <Screen>
-        <View style={styles.top}><View style={styles.flex} />{settings}</View>
+        <View style={styles.top}><View style={styles.flex} />{settings(false)}</View>
         <View style={styles.center}>
           {me.isError ? (
             <>
@@ -64,17 +66,13 @@ export default function MyProfile() {
 
   return (
     <Screen padded={false}>
-      <View style={[styles.top, { paddingHorizontal: space.md }]}>
-        <Text variant="title" numberOfLines={1} style={styles.flex} accessibilityRole="header">{user.username}</Text>
-        {settings}
-      </View>
       <ProfilePosts username={user.username} postCount={user.postCount} refreshing={me.isRefetching}
         onRefresh={() => void me.refetch()}
         header={
           <>
-            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} />
+            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} actions={settings(true)} />
             <View style={[styles.buttons, { marginTop: space.md }]}>
-              <Button kind="soft" label={t('profile.edit')} onPress={() => router.push('/edit-profile')} style={styles.tile} />
+              <Button kind="secondary" label={t('profile.edit')} onPress={() => router.push('/edit-profile')} style={styles.tile} />
               <Button kind="soft" label={t('share.shareProfile')} disabled={!shareUrl} style={styles.tile}
                 onPress={() => { if (shareUrl) void shareLink(t('share.profile', { username: user.username, url: shareUrl })); }} />
             </View>
@@ -97,10 +95,10 @@ export default function MyProfile() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   flex: { flex: 1 },
-  actions: { flexDirection: 'row', marginRight: -10 },
-  icon: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
+  actions: { flexDirection: 'row', gap: 8 },
+  icon: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: 8 },
-  tile: { flex: 1, minHeight: 40, borderRadius: 10, paddingHorizontal: 8 },
+  tile: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
   center: { flex: 1, justifyContent: 'center', gap: 16 },
   textCenter: { textAlign: 'center' },
 });

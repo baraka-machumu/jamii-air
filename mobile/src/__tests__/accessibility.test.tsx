@@ -142,11 +142,11 @@ describe('every tab stays visible against the background', () => {
     expect(ringColor()).toBe(palettes.light.textMuted);
   });
 
-  it('turns the ring terracotta when Profile is the open tab, like the other tabs', async () => {
+  it('turns the ring purple when Profile is the open tab, like the other tabs', async () => {
     await signIn();
     renderRouter(routes, { initialUrl: '/profile' });
     await waitFor(() => expect(screen.getByTestId('tab-profile')).toBeTruthy());
 
-    expect(ringColor()).toBe(palettes.light.primary);
+    expect(ringColor()).toBe(palettes.light.brand);
   });
 });

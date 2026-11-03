@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -332,3 +332,101 @@ on `primarySoft` or `surfaceMuted` (4.3 and 4.4 : 1): there it is an icon, and l
 orders), My orders and order detail, Story camera and text tool, the room host's composer and
 poll, Saved, the admin Products / Orders & payouts / Udaku rooms pages, and the dark variants.
 Each is drawn on the same canvas as the first task of its stage.
+
+## 16. Baraza — the Kidili design language (2026-11-03)
+
+The owner asked for a look that does not read as a copy of Instagram. **Baraza** (the stone bench
+outside a Swahili home, where people sit and talk) was drawn on a
+**[design canvas](https://claude.ai/artifact/XA7mCCDjN12vwXoLVfcHut)** and approved on 2026-11-03.
+It keeps the §15.3 palette and every flow; it changes shape, type and structure. Where it differs
+from §1–§15, §16 wins. Built in stage **B** (Plan §4, tracker `backlog/kidili.md`), mobile only.
+
+### 16.1 Idea
+
+Every post is somebody talking to you. Kidili's mark is a speech bubble, so the app is built from
+bubbles, soft tiles and pills rather than a photo grid with bare icons.
+
+### 16.2 Colour in use (tokens unchanged, new tints)
+
+- **Purple** (`brand`) is identity: the open section pill, the open tab, your own comment bubbles,
+  links and hashtags. **Terracotta** (`primary`) is action: the + bubble, Follow, Send. **Teal**
+  (`accent`) is live and Udaku.
+- New tokens: `likeSoft` (`#FCE7EC` / `#3A1E27`, behind a liked heart), `accentSoft` (`#DCEFEC` /
+  `#143A37`), `overlay.glass` and `glassDark` (chips and the rail over video), `overlay.dockOcean`
+  (the dock on the Ocean), `overlay.oceanTile` (`#173A44`).
+- **Initials avatars** take one of four tones chosen from the name (`avatarTones`), so people are
+  told apart at a glance. Every pair is checked in `tokens.test.ts` (AA text, 3 : 1 icons).
+
+### 16.3 Shape and type
+
+- **Squircle** (`squircle(size)` = 34 % radius) for avatars, icon buttons, Back, Search and the bell.
+  Circles are kept only for pills.
+- **The + bubble** (`bubble(size)`): round with one tight corner, the speech-bubble mark. Used for
+  the dock's + and the comment Send (tail to the right).
+- Radii: cards **24**, media inside a card **18**, tiles **16–24**, pills full.
+- **Nunito speaks, the system font reads:** Nunito 900 for greetings and big titles (`heading`,
+  `display`), 800 for names, titles and buttons (`title`, `bodyStrong`, `button`), 700 for chips
+  (`chip`); captions and comments stay in the system font. Nunito 700 is now bundled too.
+- **The kanga band** (`KangaBand`): the patterned border of a kanga, diamonds in terracotta and dots
+  in cream. At most once per screen: the profile cover.
+
+### 16.4 Navigation
+
+- **Floating dock** (`TabBar`): a white capsule 64 px tall, 16 px from the sides, lifted by a soft
+  shadow over the cream ground. The open tab grows a lilac pill with its name in purple; the others
+  are icons (their names are their screen-reader labels). The + bubble sits in the middle. On the
+  Ocean the dock is ink on black.
+- **Section pills** (`TopTabs`): the open section is a filled purple pill, the others white with a
+  hairline; over video they are glass, the open one white. They scroll sideways if they outgrow
+  the screen.
+
+### 16.5 Home and the post card
+
+- Header: a small KIDILI over a greeting for the time of day — "Habari za jioni, Amina" / "Good
+  evening, Amina" (first word of the display name, else the username) — and Search and the bell as
+  squircle tiles; the bell's dot is purple.
+- **Post card** (`PostCard`): white, 24 px corners, 12 px from the screen edges, 14 px inside. Avatar,
+  name, "@username · time", ⋯; then **the caption first**, as somebody speaking (3 lines, "more");
+  then the media inset with 18 px corners; then **chips**: Like with its count (sand, soft red once
+  liked), Comments with its count, Share (the system share mark), and Save at the right. "N likes"
+  and "View all N comments" are gone: the counts are on the chips, and the Like chip's screen-reader
+  value says "12 likes".
+- Not built: the one-comment preview under the card drawn on the canvas — the feed does not carry a
+  comment, and adding one is an API change for later.
+
+### 16.6 The Ocean
+
+The rail is one glass capsule (like, comments, save, share, ⋯). The author sits bottom left in a
+glass pill with a terracotta **Follow** (gone once followed, never on your own video); the views
+are a glass chip with the waves icon. The section pills are glass; the dock is ink.
+
+### 16.7 Comments as a conversation
+
+Comments are chat bubbles (`CommentsPanel`): someone else's on the left with avatar and name, white
+with a hairline and a tight bottom-left corner; **yours on the right in purple** with white text,
+"You · time" under it, as Chat will be. Replies are smaller sand bubbles along a thread line from
+the comment's avatar. Unsent comments are your faded bubble with "Sending…" / "Not sent". Send is a
+terracotta bubble with an arrow, sand until there is text.
+
+### 16.8 Profile
+
+A purple **cover** with two soft circles and the kanga band along its foot; on My profile, + and ☰
+sit on it as glass tiles. The squircle photo (88 px, cream ring) overlaps it; then name in Nunito
+900, @username, bio, and **posts · followers · following as three small cards**. Edit profile
+(outline) and Share profile (sand) side by side. The posts are a **mosaic** (`PostGrid`): rows of
+three rounded tiles, every other row a feature row with one big tile beside two small, the big one
+alternating sides; Saved and hashtag grids use it too.
+
+### 16.9 Create
+
+The Create sheet says "Share something" with ✕, then **tiles**: Post (terracotta) and Ocean video
+(deep water) large, Story (lilac) and Udaku update (teal) below, Sell a product as a wide row.
+Items not built yet are faded and say "Coming soon".
+
+### 16.10 Not changed
+
+The palette, every flow and every screen's content; the photo crop and the Ocean player; the admin
+portal (it has its own look, §13 and §15.2). Screens not on the canvas (Settings, Edit profile,
+Search, Activity, auth) pick up the new type, avatars, back button and buttons through the shared
+components and get a closer pass when next touched.
+

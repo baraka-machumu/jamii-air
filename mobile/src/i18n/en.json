@@ -71,7 +71,13 @@
     "ocean": "The Ocean",
     "shops": "Shops",
     "notifications": "Notifications",
-    "notificationsUnread": "Notifications, {{count}} new"
+    "notificationsUnread": "Notifications, {{count}} new",
+    "greetMorning": "Good morning, {{name}}",
+    "greetAfternoon": "Good afternoon, {{name}}",
+    "greetEvening": "Good evening, {{name}}",
+    "greetMorningAlone": "Good morning",
+    "greetAfternoonAlone": "Good afternoon",
+    "greetEveningAlone": "Good evening"
   },
   "ocean": {
     "loadFailed": "Couldn't load The Ocean",
@@ -89,7 +95,7 @@
     "chat": "One-to-one messages with the people you know."
   },
   "createMenu": {
-    "title": "Create",
+    "title": "Share something",
     "post": "Post",
     "postBody": "Photos or a video for your Home feed",
     "story": "Story",
@@ -367,6 +373,7 @@
   },
   "comments": {
     "title": "Comments",
+    "you": "You",
     "placeholder": "Add a comment…",
     "send": "Post",
     "sending": "Sending…",

@@ -1,6 +1,7 @@
 // The replies under one comment (BR-FD-08). Collapsed to a "View N replies" line, because a long
 // thread would otherwise push every other comment off the screen; opening it loads the thread,
-// oldest first, and pages as it is scrolled.
+// oldest first, and pages as it is scrolled. A line runs down from the comment's avatar along them
+// (Baraza, Design Brief §16.7).
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -10,8 +11,8 @@ import { formatCount } from '@/i18n/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from './Text';
 
-/** How far a reply is indented from its parent comment. */
-export const REPLY_INDENT = 42;
+/** How far a reply is indented from its parent comment: the thread line sits under its avatar. */
+export const REPLY_INDENT = 30;
 
 export function CommentThread({ comment, renderReply }: {
   comment: Comment;
@@ -29,7 +30,7 @@ export function CommentThread({ comment, renderReply }: {
   if (count === 0 && !open) return null;
 
   return (
-    <View style={{ paddingLeft: REPLY_INDENT, gap: space.xxs }}>
+    <View style={[styles.thread, { marginLeft: space.md + 15, borderLeftColor: colors.border, gap: space.xxs }]}>
       {open ? loaded.map((reply) => <View key={reply.id}>{renderReply(reply, comment.id)}</View>) : null}
 
       {open && replies.isError && loaded.length === 0 ? (
@@ -52,6 +53,7 @@ export function CommentThread({ comment, renderReply }: {
 }
 
 const styles = StyleSheet.create({
-  toggle: { paddingVertical: 6 },
+  thread: { borderLeftWidth: 2, paddingLeft: REPLY_INDENT - 17 },
+  toggle: { paddingVertical: 6, paddingLeft: 16 },
   spinner: { alignSelf: 'flex-start', paddingVertical: 6 },
 });

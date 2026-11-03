@@ -2,7 +2,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { type ThemePref, useSettings } from '@/stores/settings';
-import { type ColorScheme, overlay, type Palette, palettes, radius, space, type } from './tokens';
+import { avatarTones, type ColorScheme, overlay, type Palette, palettes, radius, space, type } from './tokens';
 
 export interface Theme {
   scheme: ColorScheme;
@@ -12,6 +12,7 @@ export interface Theme {
   space: typeof space;
   radius: typeof radius;
   type: typeof type;
+  avatarTones: { bg: string; fg: string }[];
 }
 
 export function resolveScheme(pref: ThemePref, system: string | null | undefined): ColorScheme {
@@ -20,7 +21,7 @@ export function resolveScheme(pref: ThemePref, system: string | null | undefined
 }
 
 export function buildTheme(scheme: ColorScheme): Theme {
-  return { scheme, colors: palettes[scheme], overlay, space, radius, type };
+  return { scheme, colors: palettes[scheme], overlay, space, radius, type, avatarTones: avatarTones[scheme] };
 }
 
 const ThemeContext = createContext<Theme>(buildTheme('light'));

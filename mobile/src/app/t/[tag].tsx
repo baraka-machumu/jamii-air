@@ -6,10 +6,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
-import { type GridItem, useTagPosts } from '@/api/posts';
+import { useTagPosts } from '@/api/posts';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
-import { GRID_COLUMNS, GridThumb } from '@/components/PostGrid';
+import { GridRow, type MosaicRow, mosaicRows } from '@/components/PostGrid';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
@@ -49,10 +49,9 @@ export default function TagScreen() {
     body = (
       <FlashList
         testID="tag-posts"
-        data={items}
-        numColumns={GRID_COLUMNS}
-        keyExtractor={(item: GridItem) => item.id}
-        renderItem={({ item, index }) => <GridThumb item={item} index={index} />}
+        data={mosaicRows(items)}
+        keyExtractor={(row: MosaicRow) => row.key}
+        renderItem={({ item }) => <GridRow row={item} />}
         ListFooterComponent={posts.isFetchingNextPage
           ? <ActivityIndicator style={{ padding: space.md }} color={colors.textMuted} />
           : null}

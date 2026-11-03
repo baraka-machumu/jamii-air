@@ -3,7 +3,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, touchTarget } from '@/theme/tokens';
 import { Text } from './Text';
 
-/** `brand` is the purple Follow (Design Brief §15.4); `soft` the flat tile buttons on a profile. */
+/** `brand` is the purple Follow (Design Brief §15.4); `soft` the sand pill of Baraza (§16.3). */
 export type ButtonKind = 'primary' | 'brand' | 'soft' | 'secondary' | 'tertiary' | 'destructive';
 
 export interface ButtonProps extends Omit<PressableProps, 'children'> {
@@ -19,7 +19,7 @@ export function Button({ label, kind = 'primary', loading, disabled, style, ...r
   const look = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     brand: { bg: colors.brand, fg: colors.onBrand, border: colors.brand },
-    soft: { bg: colors.border, fg: colors.text, border: colors.border },
+    soft: { bg: colors.surfaceMuted, fg: colors.text, border: colors.surfaceMuted },
     secondary: { bg: 'transparent', fg: colors.text, border: colors.border },
     tertiary: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
     destructive: { bg: colors.danger, fg: colors.onPrimary, border: colors.danger },

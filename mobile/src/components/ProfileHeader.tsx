@@ -1,12 +1,23 @@
+// Profile top in Baraza (App Flow §8.2–8.3; Design Brief §16.8): a purple cover edged with the
+// kanga band, the squircle photo overlapping it, name and @username, bio, then posts · followers ·
+// following as three small cards (the last two open the lists when allowed). `actions` sit on the
+// cover's top right (My profile: + and ☰).
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { formatCount } from '@/i18n/format';
 import { useTheme } from '@/theme/ThemeProvider';
+import { squircle } from '@/theme/tokens';
 import { Avatar } from './Avatar';
+import { KangaBand } from './KangaBand';
 import { Text } from './Text';
 
-/** Profile top (App Flow §8.2–8.3): photo, posts · followers · following, name, bio. */
-export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, photo }: {
+const COVER = 132;
+const PHOTO = 88;
+const RING = 4;
+
+export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, photo, actions }: {
   user: { username: string; displayName: string | null; bio: string | null; avatarUrl: string | null; avatarLargeUrl: string | null; postCount: number; followerCount: number; followingCount: number };
   /** Shown instead of user.followerCount (an optimistic follow moves it). */
   followerCount?: number;
@@ -14,35 +25,55 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
   onFollowing?: () => void;
   /** A local photo shown until the uploaded one is ready. */
   photo?: string | null;
+  actions?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
-  const { space } = useTheme();
+  const { colors, space } = useTheme();
 
   const count = (value: number, label: string, onPress?: () => void) => (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${value} ${label}`} style={styles.count}>
-      <Text variant="bodyStrong">{formatCount(value, i18n.language)}</Text>
-      <Text variant="caption" muted>{label}</Text>
+      accessibilityLabel={`${value} ${label}`}
+      style={[styles.count, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text variant="title">{formatCount(value, i18n.language)}</Text>
+      <Text variant="caption" muted numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 
   return (
     <View>
-      <View style={[styles.row, { marginTop: space.sm }]}>
-        <Avatar uri={photo ?? user.avatarLargeUrl ?? user.avatarUrl} name={user.displayName || user.username} />
+      <View style={[styles.cover, { marginHorizontal: -space.md, backgroundColor: colors.brand }]}>
+        <Svg width="100%" height={COVER} style={StyleSheet.absoluteFill} accessible={false}>
+          <Circle cx="86%" cy={24} r={78} fill="rgba(255,255,255,0.08)" />
+          <Circle cx="8%" cy={COVER} r={58} fill="rgba(0,0,0,0.10)" />
+        </Svg>
+        {actions ? <View style={[styles.actions, { right: space.sm }]}>{actions}</View> : null}
+        <View style={styles.band}><KangaBand diamond={colors.primary} dot={colors.bg} /></View>
+      </View>
+
+      <View style={[styles.photo, { backgroundColor: colors.bg, borderRadius: squircle(PHOTO + 2 * RING) }]}>
+        <Avatar uri={photo ?? user.avatarLargeUrl ?? user.avatarUrl} name={user.displayName || user.username} size={PHOTO} />
+      </View>
+
+      <View style={{ marginTop: space.xs, gap: 2 }}>
+        <Text variant="heading" numberOfLines={2}>{user.displayName || user.username}</Text>
+        <Text muted>@{user.username}</Text>
+      </View>
+      {user.bio ? <Text style={{ marginTop: space.xs }}>{user.bio}</Text> : null}
+
+      <View style={[styles.counts, { marginTop: space.sm }]}>
         {count(user.postCount, t('profile.posts'))}
         {count(followerCount ?? user.followerCount, t('profile.followers'), onFollowers)}
         {count(user.followingCount, t('profile.following'), onFollowing)}
-      </View>
-      <View style={{ marginTop: space.sm, gap: 2 }}>
-        {user.displayName ? <Text variant="bodyStrong">{user.displayName}</Text> : null}
-        {user.bio ? <Text>{user.bio}</Text> : null}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  count: { flex: 1, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
+  cover: { height: COVER, overflow: 'hidden' },
+  actions: { position: 'absolute', top: 10, flexDirection: 'row', gap: 8 },
+  band: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  photo: { alignSelf: 'flex-start', marginTop: -(PHOTO / 2), padding: RING },
+  counts: { flexDirection: 'row', gap: 8 },
+  count: { flex: 1, minHeight: 56, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 8, justifyContent: 'center' },
 });

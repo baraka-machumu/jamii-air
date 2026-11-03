@@ -5,11 +5,11 @@ import { FlashList } from '@shopify/flash-list';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
-import { type GridItem, useSaved } from '@/api/posts';
+import { useSaved } from '@/api/posts';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
 import { Icon } from '@/components/Icon';
-import { GRID_COLUMNS, GridThumb } from '@/components/PostGrid';
+import { GridRow, type MosaicRow, mosaicRows } from '@/components/PostGrid';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
@@ -46,10 +46,9 @@ export default function SavedScreen() {
     body = (
       <FlashList
         testID="saved-posts"
-        data={items}
-        numColumns={GRID_COLUMNS}
-        keyExtractor={(item: GridItem) => item.id}
-        renderItem={({ item, index }) => <GridThumb item={item} index={index} />}
+        data={mosaicRows(items)}
+        keyExtractor={(row: MosaicRow) => row.key}
+        renderItem={({ item }) => <GridRow row={item} />}
         ListFooterComponent={saved.isFetchingNextPage
           ? <ActivityIndicator style={{ padding: space.md }} color={colors.textMuted} />
           : null}

@@ -16,6 +16,7 @@ import { flush, track } from '@/analytics';
 import { createQueryClient } from '@/api/queryClient';
 import { useUpdateRequired } from '@/app-version/required';
 import { restoreSession } from '@/auth/session';
+import { closeComments, CommentsSheetHost } from '@/components/CommentsSheet';
 import { closeSheet, SheetHost } from '@/components/Sheet';
 import { Toast } from '@/components/Toast';
 import { UpdateRequired } from '@/components/UpdateRequired';
@@ -73,6 +74,7 @@ export default function RootLayout() {
     if (status !== 'signedOut') return;
     queryClient.clear();
     closeSheet();
+    closeComments();
     // Another account may sign in on this phone next: forget this one's follows and searches.
     useFollowStore.setState({ chosen: {}, pending: {} });
     resetLikes();
@@ -145,6 +147,8 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      {/* Under the bottom sheet, so a comment's menu and Report open over the comments. */}
+      <CommentsSheetHost />
       <SheetHost />
       <Toast />
     </>

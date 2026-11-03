@@ -2,7 +2,7 @@
 // full screen at a time, everyone's public videos and those of the people you follow, newest first.
 //
 // - The video on screen plays on arrival and loops; it pauses when swiped away, when Home loses
-//   focus (a profile or the comments opened over it) and when the app leaves the foreground. It
+//   focus (a profile or a post opened over it) and when the app leaves the foreground. It
 //   goes through the app-wide one-video rule (src/media/activeVideo.ts), so a feed video and an
 //   Ocean video never play together, and backgrounding releases the player as it does in the feed.
 // - A tap toggles the sound for the whole Ocean. Sound starts on: opening the Ocean is choosing to
@@ -11,8 +11,8 @@
 //   is never spent more than one video ahead. Further pages show their poster.
 // - After 2 s of play a view is recorded, once per video per session (src/engagement/views.ts).
 // - Rail: author with + to follow, like, comment, save, share, ⋯ (Report, Copy link, Block…). Bottom
-//   left: author, caption with hashtags, views. Comments open the comments screen and the video
-//   pauses until you come back.
+//   left: author, caption with hashtags, views. Comments open as a sheet over the video, which
+//   plays on above it (src/components/CommentsSheet.tsx).
 // - States: loading → dark skeleton; nothing yet → "Post a video"; a video that fails → its poster
 //   with "Couldn't play · Retry"; the list fails → Try again.
 import { useQueryClient } from '@tanstack/react-query';
@@ -41,6 +41,7 @@ import { overlay, touchTarget } from '@/theme/tokens';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Caption } from './Caption';
+import { openComments } from './CommentsSheet';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -348,7 +349,7 @@ function Rail({ post }: { post: OceanPost }) {
       </View>
       {button('heart', like.liked ? t('feed.unlike') : t('feed.like'), () => toggleLike(post), like.count,
         { filled: like.liked, color: like.liked ? colors.like : undefined, selected: like.liked })}
-      {button('comment', t('comments.title'), () => router.push({ pathname: '/p/[id]/comments', params: { id: post.id } }), post.commentCount)}
+      {button('comment', t('comments.title'), () => openComments(post.id), post.commentCount)}
       {button('bookmark', t(saved ? 'saved.unsave' : 'saved.save'), () => toggleSave(post), undefined,
         { filled: saved, selected: saved, testID: `save-${post.id}` })}
       {button('share', t('share.share'), () => void sharePost(post, t))}

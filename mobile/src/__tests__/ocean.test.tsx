@@ -1,10 +1,11 @@
 // Kidili K2.3 against a stubbed API: The Ocean on Home (App Flow §16.4; BR-OC-01…05). One video
 // plays and only the next one is held ready; swiping moves both on; 2 s of play is one view; a tap
-// toggles the sound; the rail follows, likes, saves and opens the comments; the states.
+// toggles the sound; the rail follows, likes, saves and opens the comments sheet (K2.3b); the states.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useVideoPlayer } from 'expo-video';
 import { renderRouter } from 'expo-router/testing-library';
 import { tokenStore } from '@/auth/tokenStore';
+import { closeComments } from '@/components/CommentsSheet';
 import { closeSheet } from '@/components/Sheet';
 import { hideToast } from '@/components/Toast';
 import { resetLikes } from '@/engagement/likes';
@@ -94,6 +95,7 @@ beforeEach(async () => {
   resetViews();
   hideToast();
   closeSheet();
+  closeComments();
 });
 
 describe('The Ocean (§16.4)', () => {
@@ -160,7 +162,7 @@ describe('The Ocean (§16.4)', () => {
     expect(players().get('http://media/1.mp4')!.muted).toBe(false);
   });
 
-  it('follows from the +, likes and saves from the rail, and opens the comments', async () => {
+  it('follows from the +, likes and saves from the rail', async () => {
     await openOcean();
     fireEvent.press(screen.getByRole('button', { name: 'Follow diver1' }));
     await waitFor(() => expect(sent('PUT', '/api/v1/users/id-1/follow')).toHaveLength(1));
@@ -173,10 +175,33 @@ describe('The Ocean (§16.4)', () => {
     fireEvent.press(screen.getByTestId('save-v1'));
     await waitFor(() => expect(sent('PUT', '/api/v1/posts/v1/save')).toHaveLength(1));
 
+  });
+
+  it('opens the comments as a sheet over the video, which plays on (§16.4 step 5)', async () => {
+    api(undefined, (req) => (req.path === '/api/v1/posts/v1/comments'
+      ? json(200, { items: [{
+        id: 'c1', body: 'Nice wave', author: { id: 'id-9', username: 'juma', displayName: null, avatarUrl: null },
+        canDelete: false, replyCount: 0, createdAt: new Date().toISOString(),
+      }], nextCursor: null })
+      : undefined));
+    await openOcean();
     fireEvent.press(page('v1').getByRole('button', { name: 'Comments' }));
-    expect(await screen.findByText('No comments yet')).toBeTruthy();
-    // Home lost focus: the video stopped.
-    expect(useActiveVideo.getState().playing).toBeNull();
+
+    const sheet = within(await screen.findByTestId('comments-sheet'));
+    expect(await sheet.findByText('Nice wave', { exact: false })).toBeTruthy();
+    expect(sheet.getByLabelText('Add a comment…')).toBeTruthy();
+    // No screen was opened: Home keeps focus and the video keeps playing.
+    expect(useActiveVideo.getState().playing).toMatchObject({ key: 'ocean', postId: 'v1' });
+
+    // A comment's menu opens over the comments, and leaves them there when cancelled.
+    fireEvent(sheet.getByText('Nice wave', { exact: false }), 'longPress');
+    const menu = within(await screen.findByTestId('sheet'));
+    fireEvent.press(menu.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByTestId('comments-sheet')).toBeTruthy();
+
+    fireEvent.press(sheet.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('comments-sheet')).toBeNull();
+    expect(useActiveVideo.getState().playing).toMatchObject({ postId: 'v1' });
   });
 
   it('shows no + on your own video or on someone you follow', async () => {

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -577,8 +577,11 @@ no requirement covers a place on a post (and BR-CT-06 strips photo locations) �
   count, comments with their count, save (no count: saves are private, BR-FD-13), share, and ⋯ with
   the post menu (Report, Copy link, Unfollow, Block; Delete on your own). Bottom left: author,
   caption (2 lines, tap for more, hashtags in bold white), "N views", and a thin progress line.
-- **Comments (step 5) open the comments screen**, and the video pauses until you come back; the
-  sheet over the video is a follow-up ([tracker](backlog/kidili.md) K2.3b).
+- **Comments (step 5) open as a sheet** over the lower 70% of the screen (K2.3b, 2026-11-03) and
+  the video **plays on** above it. The sheet is the comments screen's content (§7.2: pinned caption,
+  newest first, replies, the input) under a "Comments" title with ✕. A long-press on a comment
+  opens its menu (Report, Delete) over the sheet, and Cancel goes back to the comments with the
+  draft kept. Back, a tap above the sheet, ✕, or any screen opened from it (a #tag) close it.
 - Not built yet: the spinning disc and "Original sound" (there is no sound feature in BRS §6.3),
   and the product tag (K6b). The header is the tabs in white over the video with Search; the bell
   stays on Posts. The bottom bar turns dark while the Ocean is open.

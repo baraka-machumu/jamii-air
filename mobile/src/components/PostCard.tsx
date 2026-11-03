@@ -2,7 +2,8 @@
 // name and "@username · time" → profile · ⋯ · then the caption first, as somebody speaking (3
 // lines, "more", hashtags tappable) · the media inset with 18 px corners (its aspect ratio reserved,
 // blurhash until loaded; double-tap likes) · chips: like and comments with their counts, share, and
-// save at the right (BR-FD-13). A single tap opens the post once the double-tap window has passed.
+// save at the right (BR-FD-13). A single tap opens the post once the double-tap window has passed;
+// on the post itself, it opens the photo full screen, where it can be zoomed (PhotoViewer).
 // Memoised: the feed re-renders a card only when its post changes, and the like and save states
 // come from per-post store entries (src/engagement/likes.ts, saves.ts).
 //
@@ -27,6 +28,7 @@ import { Avatar } from './Avatar';
 import { Caption } from './Caption';
 import { Icon } from './Icon';
 import { HeartBurst, type HeartBurstHandle, LikeButton } from './LikeHeart';
+import { PhotoViewer } from './PhotoViewer';
 import { PostMedia } from './PostMedia';
 import { Text } from './Text';
 
@@ -53,6 +55,8 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
   const mediaWidth = screenWidth - 2 * (CARD_MARGIN + CARD_PAD);
   const openMenu = usePostMenu({ onDeleted });
   const [expanded, setExpanded] = useState(false);
+  // Which photo is open full screen, as an index into `photos`.
+  const [viewing, setViewing] = useState<number | null>(null);
   const following = useIsFollowing(post.author.id, followsAuthor);
   const like = useLikeState(post);
   const toggleLike = useLikeToggle();
@@ -69,8 +73,14 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
   const published = post.status === 'PUBLISHED';
   const toProfile = () => router.push({ pathname: '/u/[username]', params: { username: author.username } });
   const toComments = () => router.push({ pathname: '/p/[id]/comments', params: { id: post.id } });
+  const photos = post.media.filter((item) => item.kind === 'IMAGE' && item.url);
+  // Only on the post itself (in the feed a tap opens the post), and only a photo: a video has its player.
+  const enlarge = (index: number) => {
+    const item = post.media[index];
+    if (!onOpen && published && item && photos.includes(item)) setViewing(photos.indexOf(item));
+  };
 
-  const onPhotoPress = () => {
+  const onPhotoPress = (index: number) => {
     const now = Date.now();
     if (published && now - lastTap.current < DOUBLE_TAP_MS) {
       clearTimeout(singleTap.current);
@@ -80,7 +90,7 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
       return;
     }
     lastTap.current = now;
-    if (onOpen) singleTap.current = setTimeout(() => onOpen(post), DOUBLE_TAP_MS);
+    singleTap.current = setTimeout(() => (onOpen ? onOpen(post) : enlarge(index)), DOUBLE_TAP_MS);
   };
 
   const chip = (icon: 'comment' | 'share' | 'bookmark', label: string, onPress: () => void, extra: { count?: number; selected?: boolean; testID?: string } = {}) => (
@@ -119,10 +129,13 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
       ) : null}
 
       <View style={[styles.media, { borderRadius: radius.media }]}>
-        <PostMedia post={post} width={mediaWidth} onPress={doubleTapToLike ? onPhotoPress : onOpen && published ? () => onOpen(post) : undefined}
-          disabled={!onOpen && !published} />
+        <PostMedia post={post} width={mediaWidth} disabled={!onOpen && !published}
+          onPress={doubleTapToLike ? onPhotoPress : !published ? undefined : onOpen ? () => onOpen(post) : enlarge} />
         <HeartBurst ref={burst} />
       </View>
+      {viewing !== null ? (
+        <PhotoViewer photos={photos} start={viewing} label={t('feed.photoBy', { username: author.username })} onClose={() => setViewing(null)} />
+      ) : null}
 
       {published && (
         <View style={styles.actions}>

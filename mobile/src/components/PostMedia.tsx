@@ -41,7 +41,8 @@ export function PostMedia({ post, width, onPress, disabled = false }: {
   post: Post;
   /** The card's width: each page is exactly this wide, which is what makes paging line up. */
   width: number;
-  onPress?: () => void;
+  /** A tap on the media, with the index of the page tapped. */
+  onPress?: (index: number) => void;
   disabled?: boolean;
 }) {
   const first = post.media[0];
@@ -53,7 +54,7 @@ export function PostMedia({ post, width, onPress, disabled = false }: {
   // One item needs no pager, and skipping it keeps the feed's cheapest case cheap. The key resets
   // a recycled feed cell, so a video tapped on one post is not still playing on the next.
   if (post.media.length === 1) {
-    return <Page key={first.id} item={first} width={width} height={height} post={post} onPress={onPress} disabled={disabled} load />;
+    return <Page key={first.id} item={first} index={0} width={width} height={height} post={post} onPress={onPress} disabled={disabled} load />;
   }
 
   return <Carousel key={post.id} post={post} width={width} height={height} onPress={onPress} disabled={disabled} />;
@@ -68,7 +69,7 @@ export function PostMedia({ post, width, onPress, disabled = false }: {
  * than a single post, not ten (BRS §11).
  */
 function Carousel({ post, width, height, onPress, disabled }: {
-  post: Post; width: number; height: number; onPress?: () => void; disabled: boolean;
+  post: Post; width: number; height: number; onPress?: (index: number) => void; disabled: boolean;
 }) {
   const { overlay } = useTheme();
   const { t } = useTranslation();
@@ -89,7 +90,7 @@ function Carousel({ post, width, height, onPress, disabled }: {
       <ScrollView testID="carousel" horizontal pagingEnabled disableIntervalMomentum decelerationRate="fast"
         nestedScrollEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll}>
         {post.media.map((item, index) => (
-          <Page key={item.id} item={item} width={width} height={height} post={post} onPress={onPress} disabled={disabled}
+          <Page key={item.id} item={item} index={index} width={width} height={height} post={post} onPress={onPress} disabled={disabled}
             load={index <= reach} />
         ))}
       </ScrollView>
@@ -108,26 +109,27 @@ function Carousel({ post, width, height, onPress, disabled }: {
 }
 
 /** One page. Memoised so that paging, which changes only the counter, does not redraw photos. */
-const Page = memo(function Page({ item, width, height, post, onPress, disabled, load }: {
-  item: Media; width: number; height: number; post: Post; onPress?: () => void; disabled?: boolean;
+const Page = memo(function Page({ item, index, width, height, post, onPress, disabled, load }: {
+  item: Media; index: number; width: number; height: number; post: Post; onPress?: (index: number) => void; disabled?: boolean;
   /** False: show the blurhash only, and fetch nothing yet. */
   load: boolean;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const label = t('feed.photoBy', { username: post.author.username });
+  const press = onPress ? () => onPress(index) : undefined;
 
   if (!item.url) return <Pending height={height} status={post.status} width={width} />;
 
   if (item.kind === 'VIDEO') {
     return (
-      <VideoPage item={item} postId={post.id} width={width} height={height} load={load} onPress={onPress}
+      <VideoPage item={item} postId={post.id} width={width} height={height} load={load} onPress={press}
         label={t('feed.videoBy', { username: post.author.username })} />
     );
   }
 
   return (
-    <Pressable onPress={onPress} disabled={disabled && !onPress} accessibilityRole={onPress ? 'button' : 'image'}
+    <Pressable onPress={press} disabled={disabled && !onPress} accessibilityRole={onPress ? 'button' : 'image'}
       accessibilityLabel={label} style={{ width, height }}>
       <Image source={load ? { uri: item.url } : null} placeholder={item.blurhash ? { blurhash: item.blurhash } : undefined}
         placeholderContentFit="cover" recyclingKey={item.id} transition={150} contentFit="cover" accessibilityIgnoresInvertColors

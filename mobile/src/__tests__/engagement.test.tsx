@@ -280,6 +280,47 @@ describe('Comments (§7.2)', () => {
   });
 });
 
+describe('Enlarge a photo (App Flow §5)', () => {
+  const carousel = post(1, { media: [1, 2, 3].map((n) => ({ ...post(n).media[0], id: `m${n}` })) });
+
+  it('opens the photo full screen from a tap on the post, and closes it with ✕', async () => {
+    renderRouter(routes, { initialUrl: '/p/p1' });
+    fireEvent.press(await screen.findByLabelText('Photo by juma'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull(); // not yet: it may be a double-tap
+    await act(async () => { jest.advanceTimersByTime(300); });
+    const viewer = screen.getByTestId('photo-viewer');
+    expect(within(viewer).getByLabelText('Photo by juma').props.accessibilityHint).toBe('Pinch or double-tap to zoom');
+    fireEvent.press(within(viewer).getByLabelText('Close'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
+
+  it('likes on a double-tap of the post, without opening the viewer', async () => {
+    renderRouter(routes, { initialUrl: '/p/p1' });
+    fireEvent.press(await screen.findByLabelText('Photo by juma'));
+    fireEvent.press(screen.getByLabelText('Photo by juma'));
+    await act(async () => { jest.advanceTimersByTime(300); });
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    expect(likes()).toBe('13 likes');
+  });
+
+  it('opens a carousel at the photo tapped, with its position', async () => {
+    api((req) => (req.path === '/api/v1/posts/p1' ? json(200, carousel) : undefined));
+    renderRouter(routes, { initialUrl: '/p/p1' });
+    await screen.findByText(/Caption 1/);
+    fireEvent.press(screen.getAllByLabelText('Photo by juma')[1]!);
+    const viewer = screen.getByTestId('photo-viewer');
+    expect(within(viewer).getByText('2/3')).toBeTruthy();
+  });
+
+  it('does not open from the feed, where a tap opens the post', async () => {
+    renderRouter(routes, { initialUrl: '/' });
+    await screen.findByText(/Caption 1/);
+    fireEvent.press(screen.getByLabelText('Photo by juma'));
+    expect(await screen.findByText('Post')).toBeTruthy();
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
+});
+
 describe('Share and copy link (§7.3, §8.2)', () => {
   it('opens the share sheet with "{username} on Kidili: {link}"', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -535,6 +535,14 @@ centred position, any photo not cropped yet. The old Caption screen is gone. An 
 shown again as it was (the old *Continue / Discard* prompt is gone); ✕ asks *Discard this post?*.
 *Tag a product* arrives with K6b and *Also add to your story* with K3. *Location* is **not built**:
 no requirement covers a place on a post (and BR-CT-06 strips photo locations) — question Q-K9.
+
+**Enlarge a photo (2026-11-04, owner's request):** on Post detail, a tap on a photo opens it full
+screen on black, once the double-tap window has passed (a double-tap still likes); in a carousel
+the tapped photo opens, with its position (2/3), and the others are a swipe away. Pinch zooms up to
+4×, a double-tap zooms in on that spot and again back out, and a zoomed photo is dragged to look
+around (swiping between photos waits until it is back at its full view). ✕, Back, or a swipe up
+or down on a photo that is not zoomed closes it. In the feed a tap still opens the post; videos
+keep their player. It shows the file already loaded, so it costs no data.
 
 ### 16.3 Stories (BR-ST-01…08) — *Home · Stories*, *Story viewer*
 

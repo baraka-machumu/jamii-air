@@ -354,6 +354,7 @@
     "unlikeFailed": "Imeshindikana kuacha kupenda chapisho",
     "videoBy": "Video ya {{username}}",
     "carouselPosition": "{{position}}/{{total}}",
+    "zoomHint": "Bana kwa vidole au gusa mara mbili ili kukuza",
     "playVideo": "Cheza video",
     "mute": "Zima sauti",
     "unmute": "Washa sauti",

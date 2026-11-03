@@ -354,6 +354,7 @@
     "unlikeFailed": "Couldn't unlike post",
     "videoBy": "Video by {{username}}",
     "carouselPosition": "{{position}}/{{total}}",
+    "zoomHint": "Pinch or double-tap to zoom",
     "playVideo": "Play video",
     "mute": "Mute",
     "unmute": "Unmute",

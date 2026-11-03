@@ -97,6 +97,7 @@ commits reviewed, and the stage's device checks below. Priority inside a stage i
 
 | Item | Why it is pending | Blocks | Where tracked |
 |---|---|---|---|
+| **Baraza redesign** (owner, 2026-11-03: "not look like we copied Instagram") | Proposed on a new [design canvas](https://claude.ai/artifact/XA7mCCDjN12vwXoLVfcHut): design language plus Home, Post, Ocean, Profile, Create and Home dark. Same palette and data; new shapes, post card, comments as bubbles, floating dock, + bubble, mosaic profile. Waits for the owner's approval; then built as a restyle stage (mobile only, EAS Update), before K3 | K3 screens are drawn in whichever look is approved | this file |
 | **Payment provider** (D-21) | Has a cost: a fee per payment and per payout, plus a registered business. The owner put it on hold on 2026-10-31 | K6d (real money); everything before it can be built | [08](../08-release-readiness-tracker.md) C5, D6 |
 | Legal advice on holding buyers' money until delivery | Payment and e-money rules | Shops going live with real money | BRS §13 |
 | **Commission on sales** (D-22) | None for now; the owner decides later | Nothing now: the ledger can take a commission account later | [08](../08-release-readiness-tracker.md) C7 |

@@ -35,6 +35,8 @@ export default function Post() {
   const media = data.media ?? [];
   const reports = data.reports ?? [];
   const canModerate = data.status === 'PUBLISHED' || data.status === 'HIDDEN';
+  // Only a video has views (BR-OC-04, counted in The Ocean); a photo post's 0 would read as unwatched.
+  const isVideo = media.some((item) => item.kind === 'VIDEO');
 
   return (
     <section>
@@ -77,7 +79,8 @@ export default function Post() {
             )}
             {data.caption && <p className="whitespace-pre-wrap">{data.caption}</p>}
             <p className="mt-3 text-muted-foreground tabular-nums">
-              {count(data.likeCount)} likes · {count(data.commentCount)} comments · posted {when(data.createdAt)}
+              {count(data.likeCount)} likes · {count(data.commentCount)} comments
+              {isVideo && ` · ${count(data.viewCount)} views`} · posted {when(data.createdAt)}
               {data.hiddenAt && ` · hidden ${when(data.hiddenAt)}`}
               {data.deletedAt && ` · deleted by the author ${when(data.deletedAt)}`}
             </p>

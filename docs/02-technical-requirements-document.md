@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 02 — Technical Requirements Document |
-| **Version** | 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
+| **Version** | 1.15 (2026-11-03: Kidili K2.5 — `viewCount` on `GET /admin/posts/:id`) · 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-10 |
 | **Scope** | Release 1 (MVP) in detail; R1.1–R4 as forward-compatibility requirements |
@@ -255,7 +255,7 @@ Follow/like/save/block use **PUT/DELETE** (idempotent) so retries on flaky netwo
 | GET | `/admin/users?q=&status=` · `/admin/users/:id` | 🛡 | Search users · user detail (posts, reports, actions) | `fn_admin_search_users` · `fn_admin_get_user` |
 | POST | `/admin/users/:id/suspend` · `/reinstate` | 🛡 | Suspend / reinstate | `fn_admin_suspend_user` · `fn_admin_reinstate_user` |
 | POST | `/admin/users/:id/revoke-sessions` | 🛡 | Sign a user out everywhere | `fn_admin_revoke_user_sessions` |
-| GET | `/admin/posts/:id` | 🛡 | Post incl. hidden | `fn_admin_get_post` |
+| GET | `/admin/posts/:id` | 🛡 | Post incl. hidden; `viewCount` (BR-OC-04, 0 for a photo post) | `fn_admin_get_post` |
 | POST | `/admin/posts/:id/hide` · `/unhide` | 🛡 | Hide / restore | `fn_admin_set_post_hidden` |
 | POST | `/admin/comments/:id/hide` · `/unhide` | 🛡 | Hide / restore | `fn_admin_set_comment_hidden` |
 | GET / POST / DELETE | `/admin/invites` | 🛡 | List / create / revoke invite codes | `fn_admin_*_invite` |

@@ -1,10 +1,11 @@
 -- GET /admin/posts/:id: any post including hidden and deleted (AP-08), with its author, media,
 -- reports and moderation history. A post's media may be one photo, a carousel of up to ten
 -- (BR-CT-09) or a video (BR-CT-07) — a moderator has to be able to watch a reported video, so the
--- rendition and its poster are here alongside the image variants.
+-- rendition and its poster are here alongside the image variants. view_count is the Ocean's count
+-- (BR-OC-04, Kidili K2.5): 0 for a photo post, which has no views.
 CREATE OR REPLACE FUNCTION fn_admin_get_post(p_admin_id uuid, p_post_id uuid)
 RETURNS TABLE (
-  post_id uuid, status post_status, caption varchar, like_count int, comment_count int,
+  post_id uuid, status post_status, caption varchar, like_count int, comment_count int, view_count int,
   created_at timestamptz, published_at timestamptz, hidden_at timestamptz, deleted_at timestamptz,
   author_id uuid, author_username citext, author_status user_status,
   media jsonb, reports jsonb, moderation_history jsonb)
@@ -19,7 +20,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT p.id, p.status, p.caption, p.like_count, p.comment_count,
+  SELECT p.id, p.status, p.caption, p.like_count, p.comment_count, p.view_count,
          p.created_at, p.published_at, p.hidden_at, p.deleted_at,
          u.id, u.username, u.status,
          COALESCE((

@@ -5828,6 +5828,10 @@
           "commentCount": {
             "type": "number"
           },
+          "viewCount": {
+            "type": "number",
+            "description": "Ocean views, once per person (BR-OC-04); 0 for a photo post"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -5880,6 +5884,7 @@
           "caption",
           "likeCount",
           "commentCount",
+          "viewCount",
           "createdAt",
           "publishedAt",
           "hiddenAt",

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1319,3 +1319,12 @@ row with `ON CONFLICT DO NOTHING` and adds 1 to `posts.view_count` in the same t
 (TRD §19.3); repeats return `counted = false`. **Not counted:** the author watching their own
 video, and photo posts (a no-op rather than an error, so a client calling it on any post does no
 harm). No notification. An erased account's views come off other people's videos, like its likes.
+
+## 23. Changes in version 1.10 (Kidili K2.5 of 2026-11-03, BRS §6.3)
+
+The portal's post detail shows a video's views (BR-OC-04). One migration; the test is in
+`test/db/ocean.db-spec.ts`.
+
+| Migration | What it does |
+|---|---|
+| `k_admin_post_views` | `fn_admin_get_post` gains `view_count` after `comment_count` (0 for a photo post). A new column in `RETURNS TABLE` is not something `CREATE OR REPLACE` can do, so the migration drops the old version first; the grants block puts `EXECUTE` back. |

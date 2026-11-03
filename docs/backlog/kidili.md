@@ -20,7 +20,7 @@ database → backend → mobile → admin → UAT and device checks — and is s
 |---|---|---|---|---|
 | — | K.0 | Docs and design | BRS §6.3 | **Review** — docs written; canvas approved 2026-10-31; questions answered 2026-11-01 |
 | **P1** | K1 | Kidili brand & navigation | BR-BN-01…05, BR-FD-13 | **In progress** |
-| **P2** | K2 | The Ocean | BR-OC-01…06 | **In progress** — K2.1–K2.3 built ahead of K1's device checks |
+| **P2** | K2 | The Ocean | BR-OC-01…06 | **In progress** — K2.1–K2.3 and the portal half of K2.5 built ahead of K1's device checks; the K2 deploy waits for K1 Done |
 | **P3** | K3 | Stories | BR-ST-01…08 | To do |
 | **P4** | K4 | Udaku rooms | BR-UD-01…11 | To do |
 | **P5** | K5 | Chat | BR-CH-01…10 | To do |
@@ -48,8 +48,8 @@ commits reviewed, and the stage's device checks below. Priority inside a stage i
 | K2.2 `GET /ocean`, `POST /posts/:id/view` | K2 | M | api | Review | K2.1 | `c5ab10c` | TRD 1.14 §5.1; ADR-016 accepted. `GET /ocean` pages `OceanPost` (the `Post` shape plus `viewCount`, `followingAuthor`), 120 / min. `POST /posts/:id/view` → `{ viewCount, counted }`, 200, 1200 / h (one call per video watched), no push. New e2e helper `publishVideo` (completes processing as the worker reports it, no ffmpeg). Tests: e2e 98 (new `ocean.e2e-spec.ts`, 5; authz and conformance rows), unit 75, mobile 300 after `api:sync` (types only, no screen yet) |
 | K2.3 Ocean pager, player, rail, comments sheet, preload rule | K2 | M | mobile | Review | K2.2 | this commit | App Flow 1.10 §16.4 "as built", Design Brief 2.5 §15.4. `OceanFeed`: FlashList pager, one video plays (app-wide rule, released in the background), only the next one gets a paused player (BR-OC-05, any network), sound on with tap to toggle, view after 2 s of play once per session (`engagement/views.ts`), rail with + follow, like, comments, save, share, ⋯; white tabs over the video, light status bar, dark bottom bar. Ocean cached posts follow likes, saves, deletes and blocks (`patchPost`, `forgetPost`). Comments open the comments screen (sheet → K2.3b). Tests: mobile 311 (new `ocean.test.tsx`, 11), lint, types. No native change: EAS Update is enough |
 | K2.3b Comments as a sheet over the video | K2 | S | mobile | To do | K2.3 | — | App Flow §16.4 step 5. Needs the comments screen split into a panel the sheet can host, with Report opening in place |
-| K2.4 View counts (S), product tag (S, after K6b) | K2 | S | all | To do | K2.3 | — | Product tag lands with K6b |
-| K2.5 Portal views; UAT deploy; device checks K2 | K2 | M | admin · deploy | To do | K2.3 | — | |
+| K2.4 View counts (S), product tag (S, after K6b) | K2 | S | all | To do | K6b | — | View counts are on the Ocean rail since K2.3 (BR-OC-04) and on the portal since K2.5, so only the product tag is left; it lands with K6b |
+| K2.5 Portal views; UAT deploy; device checks K2 | K2 | M | admin · deploy | In progress | K2.3, K1 Done | this commit | **Portal views: Review.** Migration `k_admin_post_views` (Schema 1.10 §23): `fn_admin_get_post` returns `view_count`; `viewCount` on `GET /admin/posts/:id` (TRD 1.15); the post page shows *n views* beside likes and comments for a video, nothing for a photo. The portal's copy of the spec was behind since K2.2 and now has the Ocean routes too. Tests: db 173 (1 new), e2e 98, unit 75, admin 106 (`Post.test.tsx` 2 tightened; `Dashboard.test.tsx` KPI tiles still times out in the full local run and passes alone, as at K1.6), drift check 107 functions. **UAT deploy and device checks K2.a–c: wait for K1 Done** (decision of 2026-11-01); the deploy carries `k_ocean` and `k_admin_post_views` |
 | K3.1 Draw story camera and text tool | K3 | M | design | To do | K2 Done | — | On the same canvas |
 | K3.2 Story tables, procedures, expiry job, tests | K3 | M | db | To do | K3.1 | — | |
 | K3.3 `/stories` endpoints, `kind: STORY`, media deletion | K3 | M | api | To do | K3.2 | — | |

@@ -1896,6 +1896,8 @@ export interface components {
             caption: string | null;
             likeCount: number;
             commentCount: number;
+            /** @description Ocean views, once per person (BR-OC-04); 0 for a photo post */
+            viewCount: number;
             createdAt: string;
             publishedAt: string | null;
             hiddenAt: string | null;

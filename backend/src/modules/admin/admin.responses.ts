@@ -202,6 +202,7 @@ export class AdminPost {
   @ApiProperty(S) caption!: string | null;
   @ApiProperty() likeCount!: number;
   @ApiProperty() commentCount!: number;
+  @ApiProperty({ description: 'Ocean views, once per person (BR-OC-04); 0 for a photo post' }) viewCount!: number;
   @ApiProperty() createdAt!: string;
   @ApiProperty(S) publishedAt!: string | null;
   @ApiProperty(S) hiddenAt!: string | null;

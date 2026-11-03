@@ -133,6 +133,15 @@ describe('fn_record_post_view (BR-OC-04)', () => {
     expect(await viewCount(post)).toBe(15);
   });
 
+  it('shows the count on the portal’s post detail (K2.5), 0 for a photo', async () => {
+    const [admin, author, fan] = [await createAdmin(), await createUser(), await createUser()];
+    const video = await createPost(author.id, { video: true });
+    const photo = await createPost(author.id);
+    await view(fan.id, video);
+    expect(await one('SELECT view_count FROM fn_admin_get_post($1, $2)', [admin, video])).toEqual({ view_count: 1 });
+    expect(await one('SELECT view_count FROM fn_admin_get_post($1, $2)', [admin, photo])).toEqual({ view_count: 0 });
+  });
+
   it('does not count a photo post, and is JA404 for one the viewer may not see', async () => {
     const [author, fan, stranger] = [await createUser(), await createUser(), await createUser()];
     const photo = await createPost(author.id);

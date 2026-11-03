@@ -202,7 +202,7 @@ describe('admin (e2e)', () => {
     expect((await as(app, author).get(`/api/v1/users/${author.username}/posts`).expect(200)).body.items)
       .toEqual([expect.objectContaining({ id: postId, status: 'HIDDEN' })]);
     expect((await as(app, reporter).get(`/api/v1/users/${author.username}/posts`).expect(200)).body.items).toEqual([]);
-    expect((await a.get(`/api/v1/admin/posts/${postId}`).expect(200)).body).toMatchObject({ postId, status: 'HIDDEN', caption: 'Spam spam spam' });
+    expect((await a.get(`/api/v1/admin/posts/${postId}`).expect(200)).body).toMatchObject({ postId, status: 'HIDDEN', caption: 'Spam spam spam', viewCount: 0 });
     expect((await a.get(`/api/v1/admin/reports/${report.id}`).expect(200)).body.status).toBe('RESOLVED');
     expect((await a.patch(`/api/v1/admin/reports/${report.id}`).send({ status: 'DISMISSED', note: 'Again' }).expect(409)).body.error.code)
       .toBe('REPORT_ALREADY_HANDLED');

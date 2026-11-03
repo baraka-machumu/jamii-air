@@ -28,7 +28,7 @@ const video = {
 };
 
 const post = (media: object[]) => ({
-  postId: 'p1', status: 'PUBLISHED', caption: 'At the beach', likeCount: 3, commentCount: 1,
+  postId: 'p1', status: 'PUBLISHED', caption: 'At the beach', likeCount: 3, commentCount: 1, viewCount: 1204,
   createdAt: '2026-10-10T08:00:00Z', publishedAt: '2026-10-10T08:00:05Z', hiddenAt: null, deletedAt: null,
   authorId: 'u1', authorUsername: 'juma', authorStatus: 'ACTIVE',
   media, reports: [], moderationHistory: [],
@@ -75,6 +75,8 @@ describe('a post a moderator is reviewing', () => {
 
     await screen.findByRole('button', { name: /Click to show/ });
     expect(screen.queryByText('Photo 1 of 1')).toBeNull();
+    // A photo has no views, so the count is not shown at all.
+    expect(screen.queryByText(/views/)).toBeNull();
   });
 
   it('gives a player for a video, but only once the moderator asks to see it', async () => {
@@ -87,6 +89,8 @@ describe('a post a moderator is reviewing', () => {
     expect(screen.getByAltText('The post’s video')).toBeTruthy();
     expect(document.querySelector('video')).toBeNull();
     expect(screen.getByText(/Video · 0:42/)).toBeTruthy();
+    // The Ocean's view count (BR-OC-04, K2.5) sits with the likes and comments.
+    expect(screen.getByText(/3 likes · 1 comments · 1,204 views · posted/)).toBeTruthy();
 
     await userEvent.click(cover);
 

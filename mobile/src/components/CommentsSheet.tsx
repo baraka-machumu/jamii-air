@@ -58,10 +58,12 @@ export function CommentsSheetHost() {
     <KeyboardAvoidingView style={[StyleSheet.absoluteFill, { paddingTop: insets.top, paddingBottom: keyboard }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Pressable style={[styles.fill, styles.backdrop]} onPress={closeComments} importantForAccessibility="no" />
-      {/* 70% of the screen, less when the keyboard needs the room. */}
+      {/* 70% of the screen, less when the keyboard needs the room. The bottom inset stays while
+          typing: the height Android reports leaves out the navigation bar, so without it the input
+          sat behind the keyboard by that much (found on UAT 2026-11-03). */}
       <View testID="comments-sheet" accessibilityViewIsModal style={[styles.sheet, {
         backgroundColor: colors.bg, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md,
-        paddingBottom: keyboard ? space.xs : insets.bottom + space.xs,
+        paddingBottom: insets.bottom + space.xs,
       }]}>
         <View style={[styles.grabber, { backgroundColor: colors.border }]} />
         <View style={[styles.header, { paddingHorizontal: space.md, borderBottomColor: colors.border }]}>

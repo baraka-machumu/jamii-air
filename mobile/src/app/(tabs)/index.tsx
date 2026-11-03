@@ -2,7 +2,8 @@
 // anything is unread), then the top tabs Posts · Stories · The Ocean · Shops. Posts and The Ocean are
 // built; Stories and Shops say "Coming soon" until their stage (K3, K6). The Ocean (§16.4) takes the
 // whole screen: no wordmark, the tabs in white over the video with Search beside them, a light
-// status bar, and a dark bottom bar (src/components/TabBar.tsx).
+// status bar, and a dark bottom bar (src/components/TabBar.tsx). Tapping Home again or Android Back
+// returns to Posts, and so does leaving the app (src/stores/home.ts).
 //
 // Posts is the home feed (App Flow §5; BR-FD-01, 02, 07): you and the people you follow, newest first.
 // FlashList; each photo's space is reserved from its size (no jumps), blurhash until it loads.
@@ -11,11 +12,11 @@
 // refresh the cached feed stays with a "Couldn't refresh" toast. Your post being shared sits on top,
 // and when it goes up the feed returns to the top so the new photo is the one you are looking at.
 import { FlashList, type FlashListRef, type ViewToken } from '@shopify/flash-list';
-import { useIsFocused, useRouter, useScrollToTop } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter, useScrollToTop } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/errors';
 import { useUnreadCount } from '@/api/notifications';
@@ -47,6 +48,16 @@ export default function HomeTab() {
   const section = useHomeSection((s) => s.section);
   const setSection = useHomeSection((s) => s.setSection);
   const options = SECTIONS.map((value) => ({ value, label: t(`home.${value}`) }));
+
+  // Android Back from The Ocean, Stories or Shops goes to Posts first instead of leaving the app.
+  useFocusEffect(useCallback(() => {
+    if (section === 'posts') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setSection('posts');
+      return true;
+    });
+    return () => sub.remove();
+  }, [section, setSection]));
 
   if (section === 'ocean') {
     return (

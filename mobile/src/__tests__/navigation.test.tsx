@@ -50,17 +50,19 @@ describe('bottom bar (BR-BN-02)', () => {
 });
 
 describe('Create menu (§16.5)', () => {
-  it('opens from the +, with Post live and the rest coming soon', async () => {
+  it('opens from the +, with Post and Ocean video live and the rest coming soon', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-create'));
 
     const sheet = await screen.findByTestId('sheet');
     expect(within(sheet).getByText('Photos or a video for your Home feed')).toBeTruthy();
-    for (const key of ['story', 'ocean', 'udaku', 'sell']) {
+    expect(within(sheet).getByText('A short vertical video for The Ocean')).toBeTruthy();
+    expect(screen.getByTestId('create-ocean').props.accessibilityState).toMatchObject({ disabled: false });
+    for (const key of ['story', 'udaku', 'sell']) {
       expect(screen.getByTestId(`create-${key}`).props.accessibilityState).toMatchObject({ disabled: true });
     }
-    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(4);
+    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(3);
   });
 
   it('Post opens New post', async () => {
@@ -70,6 +72,17 @@ describe('Create menu (§16.5)', () => {
     fireEvent.press(await screen.findByTestId('create-post'));
     expect(await screen.findByText('New post')).toBeTruthy();
     expect(screen.queryByTestId('sheet')).toBeNull();
+  });
+
+  it('Ocean video opens New post for a video only (K2)', async () => {
+    renderRouter(routes, { initialUrl: '/' });
+    await screen.findByText('Your feed is empty');
+    fireEvent.press(screen.getByTestId('tab-create'));
+    fireEvent.press(await screen.findByTestId('create-ocean'));
+    expect(await screen.findByText('Ocean video')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choose a video' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Record a video' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull();
   });
 });
 

@@ -6,9 +6,12 @@
 // counter; Share in the header crops any photo not cropped yet and sends the post, and Home's
 // card follows it. An unfinished post is simply shown again; ✕ discards it. While a post is being
 // shared, this screen shows its progress card instead.
+//
+// Ocean video in the Create menu opens it with `kind=video`: the same screen, offering only a
+// video (pick or record), since a video post is what fills The Ocean (ADR-016).
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
@@ -43,6 +46,7 @@ export default function NewPost() {
   const draft = usePosting((s) => s.draft);
   const update = usePosting((s) => s.update);
   const [busy, setBusy] = useState(false);
+  const videoOnly = useLocalSearchParams<{ kind?: string }>().kind === 'video';
 
   if (draft && draft.phase !== 'editing') {
     return (
@@ -113,7 +117,7 @@ export default function NewPost() {
   );
 
   const photos = draft?.photos ?? [];
-  const canAdd = !draft?.video && photos.length < MAX_PHOTOS;
+  const canAdd = !videoOnly && !draft?.video && photos.length < MAX_PHOTOS;
 
   return (
     <Screen edges={['top', 'bottom']} padded={false}>
@@ -122,7 +126,9 @@ export default function NewPost() {
           style={styles.close}>
           <Icon name="close" color={colors.text} />
         </Pressable>
-        <Text variant="title" accessibilityRole="header" numberOfLines={1} style={styles.title}>{t('create.newPost')}</Text>
+        <Text variant="title" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          {videoOnly ? t('createMenu.ocean') : t('create.newPost')}
+        </Text>
         <Button label={t('create.share')} onPress={() => void share()} disabled={!draft} loading={busy && !!draft}
           style={styles.shareButton} />
       </View>
@@ -133,8 +139,8 @@ export default function NewPost() {
             <View style={[styles.empty, { backgroundColor: colors.surfaceMuted, gap: space.sm, padding: space.lg }]}>
               {busy ? <Spinner /> : (
                 <>
-                  <Icon name="image" size={40} color={colors.textMuted} />
-                  <Text muted style={styles.textCenter}>{t('create.intro')}</Text>
+                  <Icon name={videoOnly ? 'ocean' : 'image'} size={40} color={colors.textMuted} />
+                  <Text muted style={styles.textCenter}>{videoOnly ? t('create.introVideo') : t('create.intro')}</Text>
                 </>
               )}
             </View>

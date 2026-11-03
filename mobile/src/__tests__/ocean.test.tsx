@@ -204,6 +204,14 @@ describe('The Ocean (§16.4)', () => {
     expect(useActiveVideo.getState().playing).toMatchObject({ postId: 'v1' });
   });
 
+  it('goes back to Posts when Home is tapped again, or the app is left (found on UAT 2026-11-03)', async () => {
+    await openOcean();
+    fireEvent.press(screen.getByTestId('tab-index'));
+    expect(useHomeSection.getState().section).toBe('posts');
+    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(screen.queryByTestId('ocean-root')).toBeNull();
+  });
+
   it('shows no + on your own video or on someone you follow', async () => {
     api([video(1, { isMine: true }), video(2, { followingAuthor: true })]);
     await openOcean();

@@ -40,6 +40,9 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+      // Home while Home is open: back to Posts from The Ocean, Stories or Shops (Posts itself
+      // scrolls to the top on the same press).
+      if (focused && route.name === 'index') useHomeSection.getState().setSection('posts');
     };
     return (
       <Pressable key={route.key} onPress={onPress} accessibilityRole="tab" accessibilityLabel={label}

@@ -1,6 +1,7 @@
 // The Create menu behind the bottom bar's + (App Flow §16.5, BR-BN-02): Post, Story, Ocean video,
 // Udaku update, Sell a product. Each item switches on in its stage (Plan K1.3 → K2–K6); until then
-// it shows "Coming soon" and does nothing.
+// it shows "Coming soon" and does nothing. Ocean video (K2) is New post for a video only: every
+// video post is in The Ocean (ADR-016).
 import { type Href, useRouter } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +23,7 @@ interface Item {
 const ITEMS: Item[] = [
   { key: 'post', icon: 'image', tone: 'primary', href: '/create' },
   { key: 'story', icon: 'story', tone: 'brand' },
-  { key: 'ocean', icon: 'ocean', tone: 'brand' },
+  { key: 'ocean', icon: 'ocean', tone: 'brand', href: { pathname: '/create', params: { kind: 'video' } } },
   { key: 'udaku', icon: 'udaku', tone: 'primary' },
   { key: 'sell', icon: 'tag', tone: 'primary' },
 ];

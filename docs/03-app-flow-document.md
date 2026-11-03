@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -582,6 +582,9 @@ no requirement covers a place on a post (and BR-CT-06 strips photo locations) �
   newest first, replies, the input) under a "Comments" title with ✕. A long-press on a comment
   opens its menu (Report, Delete) over the sheet, and Cancel goes back to the comments with the
   draft kept. Back, a tap above the sheet, ✕, or any screen opened from it (a #tag) close it.
+- **Leaving the Ocean** (first UAT run, 2026-11-03): tapping **Home** again, or Android **Back**,
+  returns to Posts; and the app always comes back on Posts after it has been left (home button,
+  app switcher), so reopening it never lands in the Ocean.
 - Not built yet: the spinning disc and "Original sound" (there is no sound feature in BRS §6.3),
   and the product tag (K6b). The header is the tabs in white over the video with Search; the bell
   stays on Posts. The bottom bar turns dark while the Ocean is open.
@@ -592,6 +595,11 @@ A bottom sheet: **Post** (§16.2) · **Story** (§16.3) · **Ocean video** (§6,
 the camera) · **Udaku update** (post to your room, or Start a room if you have none, §16.6) ·
 **Sell a product** (new product if you are an approved seller, otherwise Apply to sell, §16.9).
 Cancel closes it.
+
+**As built (K2, 2026-11-03):** Post and **Ocean video** are live; the others say "Coming soon"
+until their stage. Ocean video opens New post (§16.2) titled "Ocean video" with only *Choose a
+video* and *Record a video* — not straight on the camera, so a video already on the phone can be
+posted. Every video post is in The Ocean (ADR-016), so there is nothing else to choose.
 
 ### 16.6 Udaku rooms (BR-UD-01…11) — *Udaku (rooms)*, *Udaku room*, *Start a room*
 

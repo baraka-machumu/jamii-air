@@ -280,6 +280,7 @@
   },
   "create": {
     "intro": "Share photos or a video with your people.",
+    "introVideo": "Choose or record a video of up to 60 seconds. It goes to The Ocean and to your followers' Home.",
     "cantOpen": "This photo couldn't be opened",
     "discardTitle": "Discard this post?",
     "discard": "Discard",

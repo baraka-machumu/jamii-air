@@ -64,7 +64,10 @@ export default function RootLayout() {
         return;
       }
       void flush();
-      if (state === 'background') useActiveVideo.getState().stopAll();
+      if (state === 'background') {
+        useActiveVideo.getState().stopAll();
+        useHomeSection.setState({ section: 'posts' });
+      }
     });
     return () => sub.remove();
   }, []);

@@ -280,6 +280,7 @@
   },
   "create": {
     "intro": "Shiriki picha au video na watu wako.",
+    "introVideo": "Chagua au rekodi video ya hadi sekunde 60. Itaenda The Ocean na kwenye Home ya wanaokufuata.",
     "cantOpen": "Picha hii haikuweza kufunguliwa",
     "discardTitle": "Uachane na chapisho hili?",
     "discard": "Achana nalo",

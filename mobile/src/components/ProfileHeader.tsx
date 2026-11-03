@@ -9,15 +9,16 @@ import Svg, { Circle } from 'react-native-svg';
 import { formatCount } from '@/i18n/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { squircle } from '@/theme/tokens';
-import { Avatar } from './Avatar';
+import type { Ring } from '@/api/stories';
 import { KangaBand } from './KangaBand';
+import { StoryAvatar } from './StoryRing';
 import { Text } from './Text';
 
 const COVER = 132;
 const PHOTO = 88;
 const RING = 4;
 
-export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, photo, actions }: {
+export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, photo, actions, ring = null, onStory }: {
   user: { username: string; displayName: string | null; bio: string | null; avatarUrl: string | null; avatarLargeUrl: string | null; postCount: number; followerCount: number; followingCount: number };
   /** Shown instead of user.followerCount (an optimistic follow moves it). */
   followerCount?: number;
@@ -26,6 +27,9 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
   /** A local photo shown until the uploaded one is ready. */
   photo?: string | null;
   actions?: ReactNode;
+  /** A story ring on the photo (BR-ST-04); with onStory, a tap on the photo opens the stories. */
+  ring?: Ring;
+  onStory?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { colors, space } = useTheme();
@@ -51,7 +55,11 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
       </View>
 
       <View style={[styles.photo, { backgroundColor: colors.bg, borderRadius: squircle(PHOTO + 2 * RING) }]}>
-        <Avatar uri={photo ?? user.avatarLargeUrl ?? user.avatarUrl} name={user.displayName || user.username} size={PHOTO} />
+        <Pressable onPress={onStory} disabled={!onStory || !ring} accessibilityRole={onStory && ring ? 'button' : undefined}
+          accessibilityLabel={onStory && ring ? t('stories.tileSeen', { username: user.username }) : undefined}>
+          <StoryAvatar uri={photo ?? user.avatarLargeUrl ?? user.avatarUrl} name={user.displayName || user.username}
+            size={ring ? PHOTO - 10 : PHOTO} ring={ring} />
+        </Pressable>
       </View>
 
       <View style={{ marginTop: space.xs, gap: 2 }}>

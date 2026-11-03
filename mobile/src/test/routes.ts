@@ -29,6 +29,9 @@ import ChangePassword from '@/app/settings/password';
 import Search from '@/app/search';
 import UserProfile from '@/app/u/[username]/index';
 import FollowListScreen from '@/app/u/[username]/[list]';
+import NewStory from '@/app/story/new';
+import StoryViewer from '@/app/story/[userId]';
+import StoryViewers from '@/app/story/viewers/[id]';
 
 export const routes = {
   _layout: RootLayout,
@@ -61,4 +64,7 @@ export const routes = {
   'p/[id]/comments': Comments,
   't/[tag]': TagScreen,
   saved: Saved,
+  'story/new': NewStory,
+  'story/[userId]': StoryViewer,
+  'story/viewers/[id]': StoryViewers,
 };

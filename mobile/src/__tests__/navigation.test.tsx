@@ -53,7 +53,7 @@ describe('bottom bar (BR-BN-02)', () => {
 });
 
 describe('Create menu (§16.5)', () => {
-  it('opens from the +, with Post and Ocean video live and the rest coming soon', async () => {
+  it('opens from the +, with Post, Ocean video and Story live and the rest coming soon', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-create'));
@@ -62,10 +62,11 @@ describe('Create menu (§16.5)', () => {
     expect(within(sheet).getByText('Photos or a video for your Home feed')).toBeTruthy();
     expect(within(sheet).getByText('A short vertical video for The Ocean')).toBeTruthy();
     expect(screen.getByTestId('create-ocean').props.accessibilityState).toMatchObject({ disabled: false });
-    for (const key of ['story', 'udaku', 'sell']) {
+    expect(screen.getByTestId('create-story').props.accessibilityState).toMatchObject({ disabled: false });
+    for (const key of ['udaku', 'sell']) {
       expect(screen.getByTestId(`create-${key}`).props.accessibilityState).toMatchObject({ disabled: true });
     }
-    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(3);
+    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(2);
   });
 
   it('Post opens New post', async () => {
@@ -90,13 +91,13 @@ describe('Create menu (§16.5)', () => {
 });
 
 describe("Home's top tabs (BR-BN-03)", () => {
-  it('opens on Posts; The Ocean is live; Stories and Shops say they are coming', async () => {
+  it('opens on Posts; Stories and The Ocean are live; Shops says it is coming', async () => {
     renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText('Your feed is empty')).toBeTruthy();
     expect(screen.getByTestId('home-posts').props.accessibilityState).toMatchObject({ selected: true });
 
     fireEvent.press(screen.getByTestId('home-stories'));
-    expect(await screen.findByText(/gone after 24 hours/)).toBeTruthy();
+    expect(await screen.findByTestId('stories-tab')).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-ocean'));
     expect(await screen.findByText('Nothing in the Ocean yet. Post a video')).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-shops'));

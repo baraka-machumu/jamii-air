@@ -12,6 +12,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { track } from '@/analytics';
 import { ApiError, errorMessage } from '@/api/errors';
 import { useProfile } from '@/api/people';
+import { useStoryRing, useUserStories } from '@/api/stories';
 import { Button } from '@/components/Button';
 import { FollowButton } from '@/components/FollowButton';
 import { Header } from '@/components/Header';
@@ -36,6 +37,9 @@ export default function UserProfile() {
   const router = useRouter();
   const { colors, space } = useTheme();
   const profile = useProfile(username);
+  // Their live stories, for the ring on the photo (BR-ST-04): empty when you may not see them.
+  const stories = useUserStories(profile.data?.id);
+  const ring = useStoryRing(profile.data?.id, stories.data);
   const chosen = useFollowStore((s) => (profile.data ? s.chosen[profile.data.id] : undefined));
   const unblock = useUnblock();
   const [unblocking, setUnblocking] = useState(false);
@@ -96,6 +100,7 @@ export default function UserProfile() {
         header={
           <>
             <ProfileHeader user={user} followerCount={adjustedFollowerCount(user.followerCount, user.isFollowing, chosen)}
+              ring={ring} onStory={() => router.push({ pathname: '/story/[userId]', params: { userId: user.id } })}
               onFollowers={canSee ? () => list('followers') : undefined}
               onFollowing={canSee ? () => list('following') : undefined} />
             <View style={{ marginTop: space.md }}>

@@ -22,6 +22,7 @@ import { Toast } from '@/components/Toast';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { resetLikes } from '@/engagement/likes';
 import { resetSaves } from '@/engagement/saves';
+import { resetStoryViews } from '@/api/stories';
 import { resetViews } from '@/engagement/views';
 import i18n, { resolveLanguage } from '@/i18n';
 import { rememberLink, usePendingLink } from '@/links/pendingLink';
@@ -32,6 +33,7 @@ import { useRecentSearches } from '@/people/recentSearches';
 import { runPosting } from '@/posting/run';
 import { usePosting } from '@/posting/store';
 import { useHomeSection } from '@/stores/home';
+import { useStoryPosting } from '@/stories/post';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -83,6 +85,8 @@ export default function RootLayout() {
     resetLikes();
     resetSaves();
     resetViews();
+    resetStoryViews();
+    useStoryPosting.getState().discard();
     useRecentSearches.getState().clear();
     usePosting.getState().discard();
     useHomeSection.setState({ section: 'posts' });
@@ -140,6 +144,9 @@ function RootStack() {
           <Stack.Screen name="compose/crop" />
           <Stack.Screen name="p/[id]/index" />
           <Stack.Screen name="p/[id]/comments" />
+          <Stack.Screen name="story/new" />
+          <Stack.Screen name="story/[userId]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+          <Stack.Screen name="story/viewers/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarding}>
           <Stack.Screen name="onboarding/index" />

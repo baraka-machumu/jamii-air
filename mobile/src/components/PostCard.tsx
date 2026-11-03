@@ -24,12 +24,13 @@ import { useIsFollowing } from '@/people/follow';
 import { usePostMenu } from '@/posting/usePostMenu';
 import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, touchTarget } from '@/theme/tokens';
-import { Avatar } from './Avatar';
+import { useStoryRing } from '@/api/stories';
 import { Caption } from './Caption';
 import { Icon } from './Icon';
 import { HeartBurst, type HeartBurstHandle, LikeButton } from './LikeHeart';
 import { PhotoViewer } from './PhotoViewer';
 import { PostMedia } from './PostMedia';
+import { StoryAvatar } from './StoryRing';
 import { Text } from './Text';
 
 /** Two taps on the photo closer than this are a double-tap (like). */
@@ -72,6 +73,8 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
   const doubleTapToLike = post.media.length === 1;
   const published = post.status === 'PUBLISHED';
   const toProfile = () => router.push({ pathname: '/u/[username]', params: { username: author.username } });
+  const ring = useStoryRing(author.id);
+  const toStory = () => router.push({ pathname: '/story/[userId]', params: { userId: author.id } });
   const toComments = () => router.push({ pathname: '/p/[id]/comments', params: { id: post.id } });
   const photos = post.media.filter((item) => item.kind === 'IMAGE' && item.url);
   // Only on the post itself (in the feed a tap opens the post), and only a photo: a video has its player.
@@ -108,7 +111,10 @@ function PostCardView({ post, onOpen, onDeleted, followsAuthor = true }: {
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, padding: CARD_PAD }]}>
       <View style={styles.header}>
         <Pressable onPress={toProfile} accessibilityRole="button" accessibilityLabel={author.username} style={styles.author}>
-          <Avatar uri={author.avatarUrl} name={author.displayName || author.username} size={42} />
+          <Pressable onPress={ring ? toStory : toProfile} accessibilityRole="button"
+            accessibilityLabel={ring ? t('stories.tileSeen', { username: author.username }) : author.username}>
+            <StoryAvatar uri={author.avatarUrl} name={author.displayName || author.username} size={ring ? 38 : 42} ring={ring} />
+          </Pressable>
           <View style={styles.flex}>
             <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>{author.displayName || author.username}</Text>
             <Text variant="caption" muted numberOfLines={1}>

@@ -18,6 +18,7 @@ import { ProfilePosts } from '@/components/ProfilePosts';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
+import { useStoryRing } from '@/api/stories';
 import { shareLink } from '@/engagement/share';
 import { useTheme } from '@/theme/ThemeProvider';
 import { overlay, squircle, touchTarget } from '@/theme/tokens';
@@ -27,6 +28,7 @@ export default function MyProfile() {
   const router = useRouter();
   const { colors, space } = useTheme();
   const me = useMe();
+  const ring = useStoryRing(me.data?.id);
   // The share link lives on the public profile, not on /me.
   const shareUrl = useProfile(me.data?.username ?? '').data?.shareUrl;
 
@@ -70,7 +72,8 @@ export default function MyProfile() {
         onRefresh={() => void me.refetch()}
         header={
           <>
-            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} actions={settings(true)} />
+            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} actions={settings(true)}
+              ring={ring} onStory={() => router.push({ pathname: '/story/[userId]', params: { userId: user.id } })} />
             <View style={[styles.buttons, { marginTop: space.md }]}>
               <Button kind="secondary" label={t('profile.edit')} onPress={() => router.push('/edit-profile')} style={styles.tile} />
               <Button kind="soft" label={t('share.shareProfile')} disabled={!shareUrl} style={styles.tile}

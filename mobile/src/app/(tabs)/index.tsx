@@ -1,7 +1,7 @@
 // Home (App Flow §16.1) in Baraza (Design Brief §16.5): a small KIDILI over a greeting for the time of
 // day ("Habari za jioni, Amina"), Search and the bell (Activity, with a dot while anything is
-// unread) as squircle tiles, then the section pills Posts · Stories · The Ocean · Shops. Posts and The Ocean are
-// built; Stories and Shops say "Coming soon" until their stage (K3, K6). The Ocean (§16.4) takes the
+// unread) as squircle tiles, then the section pills Posts · Stories · The Ocean · Shops. Posts, Stories
+// (§16.3, src/components/StoriesTab.tsx) and The Ocean are built; Shops says "Coming soon" until K6. The Ocean (§16.4) takes the
 // whole screen: no wordmark, the tabs in white over the video with Search beside them, a light
 // status bar, and a dark bottom bar (src/components/TabBar.tsx). Tapping Home again or Android Back
 // returns to Posts, and so does leaving the app (src/stores/home.ts).
@@ -23,6 +23,7 @@ import { errorMessage } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { useUnreadCount } from '@/api/notifications';
 import { type Post, useFeed } from '@/api/posts';
+import { useStoryTray } from '@/api/stories';
 import { Button } from '@/components/Button';
 import { ComingSoon } from '@/components/ComingSoon';
 import { Icon, type IconName } from '@/components/Icon';
@@ -32,6 +33,7 @@ import { PostCard, PostSkeleton } from '@/components/PostCard';
 import { PostingCard } from '@/components/PostingCard';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { StoriesTab } from '@/components/StoriesTab';
 import { showToast } from '@/components/Toast';
 import { TopTabs } from '@/components/TopTabs';
 import { useActiveVideo } from '@/media/activeVideo';
@@ -40,7 +42,7 @@ import { type HomeSection, useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, overlay, squircle, touchTarget } from '@/theme/tokens';
 
-const SOON: Record<Exclude<HomeSection, 'posts' | 'ocean'>, IconName> = { stories: 'story', shops: 'bag' };
+const SOON: Record<Exclude<HomeSection, 'posts' | 'stories' | 'ocean'>, IconName> = { shops: 'bag' };
 
 const SECTIONS: HomeSection[] = ['posts', 'stories', 'ocean', 'shops'];
 
@@ -76,7 +78,7 @@ export default function HomeTab() {
       <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>
         <TopTabs label={t('home.sections')} value={section} onChange={setSection} options={options} />
       </View>
-      {section === 'posts' ? <PostsFeed /> : <ComingSoon icon={SOON[section]} body={t(`soon.${section}`)} />}
+      {section === 'posts' ? <PostsFeed /> : section === 'stories' ? <StoriesTab /> : <ComingSoon icon={SOON[section]} body={t(`soon.${section}`)} />}
     </Screen>
   );
 }
@@ -151,6 +153,8 @@ function PostsFeed() {
   const router = useRouter();
   const { colors, space } = useTheme();
   const feed = useFeed();
+  // The tray, once: it is what puts a ring on the avatars of people with a story (BR-ST-04).
+  useStoryTray();
   const list = useRef<FlashListRef<Post>>(null);
   useScrollToTop(list);
 

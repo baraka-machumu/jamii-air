@@ -89,7 +89,6 @@
   },
   "soon": {
     "title": "Inakuja hivi karibuni",
-    "stories": "Hadithi za watu unaowafuata, zinapotea baada ya saa 24.",
     "shops": "Nunua kutoka kwa wauzaji walioidhinishwa na ulipe kwa pesa za simu.",
     "udaku": "Vyumba ambamo mwenyeji anaweka habari na wanachama wanajibu.",
     "chat": "Ujumbe wa moja kwa moja na watu unaowajua."
@@ -207,7 +206,9 @@
     "USERNAME_TAKEN": "Jina hili la mtumiaji limeshachukuliwa.",
     "USER_NOT_FOUND": "Akaunti hii haipatikani.",
     "VALIDATION_FAILED": "Tafadhali kagua ulichoandika.",
-    "FOLLOW_REQUEST_NOT_FOUND": "Ombi hilo la kufuata halipo tena."
+    "FOLLOW_REQUEST_NOT_FOUND": "Ombi hilo la kufuata halipo tena.",
+    "STORY_NOT_FOUND": "Hadithi hii haipatikani tena.",
+    "STORY_TEXT_TOO_LONG": "Maandishi ya hadithi yasizidi herufi 200."
   },
   "profile": {
     "posts": "Machapisho",
@@ -429,7 +430,8 @@
     "reportTitle": {
       "POST": "Ripoti chapisho",
       "COMMENT": "Ripoti maoni",
-      "USER": "Ripoti akaunti"
+      "USER": "Ripoti akaunti",
+      "STORY": "Ripoti hadithi"
     },
     "reportSubtitle": "Kwa nini unaripoti hili? Hatajua ni wewe.",
     "reasons": {
@@ -511,5 +513,50 @@
     "emptyTitle": "Bado hujahifadhi chochote",
     "emptyBody": "Gusa alama ya kuhifadhi kwenye chapisho ili kulihifadhi hapa. Ni wewe tu unayeona ulichohifadhi.",
     "loadFailed": "Imeshindikana kupakia Vilivyohifadhiwa"
+  },
+  "stories": {
+    "new": "Hadithi mpya",
+    "preview": "Hadithi yako",
+    "change": "Chagua kitu kingine",
+    "pickBody": "Picha, au video ya hadi sekunde 60. Wafuasi wako wataiona kwa saa 24.",
+    "photo": "Picha",
+    "takePhoto": "Piga picha",
+    "video": "Video",
+    "recordVideo": "Rekodi video",
+    "textPlaceholder": "Ongeza maandishi (si lazima)",
+    "share": "Weka kwenye hadithi",
+    "posting": "Inaweka hadithi yako… {{percent}}%",
+    "postFailed": "Imeshindikana kuweka hadithi yako",
+    "discard": "Ondoa",
+    "processing": "Inaandaa hadithi yako…",
+    "add": "Ongeza kwenye hadithi yako",
+    "addBody": "Shiriki tukio kwa saa 24",
+    "yours": "Hadithi yako",
+    "yoursBody_one": "Hadithi {{count}} · gusa kuona walioiona",
+    "yoursBody_other": "Hadithi {{count}} · gusa kuona walioziona",
+    "openYours": "Fungua hadithi yako",
+    "emptyTitle": "Hakuna hadithi mpya",
+    "emptyBody": "Weka yako, au fuata watu ili kuona zao hapa.",
+    "tileNew_one": "{{username}}, hadithi {{count}} mpya",
+    "tileNew_other": "{{username}}, hadithi {{count}} mpya",
+    "tileSeen": "Hadithi ya {{username}}",
+    "newCount_one": "{{count}} mpya",
+    "newCount_other": "{{count}} mpya",
+    "by": "Hadithi ya {{username}}",
+    "previous": "Hadithi iliyotangulia",
+    "next": "Hadithi inayofuata",
+    "position": "Hadithi {{position}} kati ya {{total}}",
+    "like": "Penda hadithi",
+    "unlike": "Acha kupenda hadithi",
+    "seenBy_one": "Imeonwa na {{count}}",
+    "seenBy_other": "Imeonwa na {{count}}",
+    "viewers": "Walioiona",
+    "noViewers": "Hakuna aliyeiona bado.",
+    "likedIt": "Ameipenda",
+    "gone": "Hadithi hii haipatikani tena.",
+    "delete": "Futa hadithi",
+    "deleteTitle": "Ufute hadithi hii?",
+    "deleted": "Hadithi imefutwa",
+    "deleteFailed": "Imeshindikana kufuta hadithi"
   }
 }

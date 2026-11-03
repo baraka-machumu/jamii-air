@@ -89,7 +89,6 @@
   },
   "soon": {
     "title": "Coming soon",
-    "stories": "Stories from the people you follow, gone after 24 hours.",
     "shops": "Shop from approved sellers and pay with mobile money.",
     "udaku": "Rooms where a host posts the news and members react.",
     "chat": "One-to-one messages with the people you know."
@@ -207,7 +206,9 @@
     "USERNAME_TAKEN": "This username is taken.",
     "USER_NOT_FOUND": "This account isn't available.",
     "VALIDATION_FAILED": "Please check what you entered.",
-    "FOLLOW_REQUEST_NOT_FOUND": "That follow request is no longer there."
+    "FOLLOW_REQUEST_NOT_FOUND": "That follow request is no longer there.",
+    "STORY_NOT_FOUND": "This story is no longer available.",
+    "STORY_TEXT_TOO_LONG": "Story text can be at most 200 characters."
   },
   "profile": {
     "posts": "Posts",
@@ -429,7 +430,8 @@
     "reportTitle": {
       "POST": "Report post",
       "COMMENT": "Report comment",
-      "USER": "Report account"
+      "USER": "Report account",
+      "STORY": "Report story"
     },
     "reportSubtitle": "Why are you reporting this? They won't know it was you.",
     "reasons": {
@@ -511,5 +513,50 @@
     "emptyTitle": "Nothing saved yet",
     "emptyBody": "Tap the bookmark on a post to keep it here. Only you can see what you save.",
     "loadFailed": "Couldn't load Saved"
+  },
+  "stories": {
+    "new": "New story",
+    "preview": "Your story",
+    "change": "Choose something else",
+    "pickBody": "A photo, or a video of up to 60 seconds. Your followers see it for 24 hours.",
+    "photo": "Photo",
+    "takePhoto": "Take a photo",
+    "video": "Video",
+    "recordVideo": "Record a video",
+    "textPlaceholder": "Add text (optional)",
+    "share": "Share to story",
+    "posting": "Sharing your story… {{percent}}%",
+    "postFailed": "Couldn't share your story",
+    "discard": "Discard",
+    "processing": "Getting your story ready…",
+    "add": "Add to your story",
+    "addBody": "Share a moment for 24 hours",
+    "yours": "Your story",
+    "yoursBody_one": "{{count}} story · tap to see who viewed",
+    "yoursBody_other": "{{count}} stories · tap to see who viewed",
+    "openYours": "Open your story",
+    "emptyTitle": "No new stories",
+    "emptyBody": "Add yours, or follow people to see theirs here.",
+    "tileNew_one": "{{username}}, {{count}} new story",
+    "tileNew_other": "{{username}}, {{count}} new stories",
+    "tileSeen": "{{username}}'s story",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "by": "Story by {{username}}",
+    "previous": "Previous story",
+    "next": "Next story",
+    "position": "Story {{position}} of {{total}}",
+    "like": "Like story",
+    "unlike": "Unlike story",
+    "seenBy_one": "Seen by {{count}}",
+    "seenBy_other": "Seen by {{count}}",
+    "viewers": "Viewers",
+    "noViewers": "Nobody has seen it yet.",
+    "likedIt": "Liked it",
+    "gone": "This story is no longer available.",
+    "delete": "Delete story",
+    "deleteTitle": "Delete this story?",
+    "deleted": "Story deleted",
+    "deleteFailed": "Couldn't delete the story"
   }
 }

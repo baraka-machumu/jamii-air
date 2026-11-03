@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -561,6 +561,33 @@ keep their player. It shows the file already loaded, so it costs no data.
 7. **States:** empty tab → "No new stories. Add yours"; a story still processing shows a spinner
    ring on your avatar; offline → stories already loaded still play.
 
+**As built (K3.4, 2026-11-03).** Differences from the steps above, and what they settle:
+- **Tab:** your own card on top — your avatar (a grey ring when you have a story, a dashed one
+  while it is processing), "Add to your story" or "Your story · N stories", and a terracotta **+**.
+  A story being shared sits under it with its progress, then *Retry · Discard* if it failed. Below,
+  people you follow as squircle tiles, two to a row: unseen first (sand-purple tile, purple ring,
+  "2 new"), seen after (white tile, grey ring, the time). Pull to refresh.
+- **Create (step 2):** Story in the Create menu, or +, opens *New story*: Photo · Take a photo ·
+  Video · Record a video, then the preview on black with the text in a dark band, a text field
+  (200 characters) and *Share to story*. The screen closes at once and Home opens on Stories; the
+  upload runs in the background with an Idempotency-Key, so a retry never posts twice. The camera
+  and text tool of the canvas (stickers, fonts, colours) are not built: one line of text only.
+- **Viewer (step 3):** a photo shows for 5 s, a video for its length. The right two thirds of the
+  screen move on, the left third goes back, a hold pauses, a swipe down or ✕ closes, a swipe left
+  or right moves to the next or previous person — only when it was opened from the tray. It
+  starts at the first story you have not seen. Each story is marked seen as it shows, and the
+  tray's ring turns grey without a refetch.
+- **Reply / like (step 4):** the heart likes the story (only the author sees it, in the viewers
+  list). **Reply waits for Chat (K5).**
+- **Your own (step 5):** *Seen by N* opens the viewers, latest first, with a heart beside those
+  who liked it; ⋯ → Delete story (confirm).
+- **Rings elsewhere (BR-ST-04):** a post card's avatar and a profile photo carry the ring when that
+  person has a live story, and a tap on them opens the stories instead of the profile. Rings on
+  post cards come from the tray (people you follow); a profile you do not follow asks for that
+  person's stories.
+- **Expiry (step 6):** a story ends exactly 24 h after it went live; an ended or removed story
+  opens as "This story is no longer available."
+
 ### 16.4 The Ocean (BR-OC-01…06) — *Home · The Ocean*
 
 1. Vertical pager of video posts, one full-screen video at a time; it **plays on arrival, loops,
@@ -596,6 +623,8 @@ keep their player. It shows the file already loaded, so it costs no data.
 - Not built yet: the spinning disc and "Original sound" (there is no sound feature in BRS §6.3),
   and the product tag (K6b). The header is the tabs in white over the video with Search; the bell
   stays on Posts. The bottom bar turns dark while the Ocean is open.
+- **Typing a comment** (UAT, 2026-11-03): the sheet keeps the phone's bottom inset while the
+  keyboard is up, so the input and what is typed stay above the keyboard on every navigation mode.
 
 ### 16.5 Create menu (BR-BN-02) — *Create*
 

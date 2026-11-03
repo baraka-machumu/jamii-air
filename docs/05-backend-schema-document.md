@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1244,8 +1244,6 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 
 | Stage | Table | Key columns (draft) | Notes |
 |---|---|---|---|
-| K3 Stories | `stories` | `id`, `author_id`, `media_asset_id`, `text_overlay` (jsonb), `product_id` null, `created_at`, `expires_at`, `hidden_at` | Index (author, expires_at); every read filters `expires_at > now()` |
-| | `story_views` | `story_id`, `viewer_id`, `viewed_at`, `liked` | PK (story, viewer) |
 | K4 Udaku | `rooms` | `id`, `host_id`, `name`, `about`, `topic` (enum), `avatar_asset_id`, `is_listed`, `is_verified`, `member_count`, `closed_at`, `closed_reason` | Unique name per host; `is_verified` set only by an admin procedure (BR-UD-11), as is a new `users.is_verified` |
 | | `room_members` | `room_id`, `user_id`, `joined_at`, `muted`, `last_read_post_id`, `banned_at` | PK (room, user) |
 | | `room_posts` | `id`, `room_id`, `kind` (TEXT, PHOTO, VIDEO, POLL), `body`, `view_count`, `created_at`, `hidden_at` | Media via `room_post_media` like `post_media` |
@@ -1328,3 +1326,42 @@ The portal's post detail shows a video's views (BR-OC-04). One migration; the te
 | Migration | What it does |
 |---|---|
 | `k_admin_post_views` | `fn_admin_get_post` gains `view_count` after `comment_count` (0 for a photo post). A new column in `RETURNS TABLE` is not something `CREATE OR REPLACE` can do, so the migration drops the old version first; the grants block puts `EXECUTE` back. |
+
+## 24. Changes in version 1.11 (Kidili K3.2 of 2026-11-03, BRS §6.3)
+
+Stories (BR-ST-01…08), built from the §20 draft rows, which are removed. Two migrations; the
+procedure tests are in `test/db/stories.db-spec.ts` (16).
+
+| Migration | What it does |
+|---|---|
+| `k_stories_enums` | `media_purpose` + `STORY`, `report_target_type` + `STORY`, `moderation_action_type` + `REMOVE_STORY`. On their own, as `r1_scope_enums`: a value added by `ALTER TYPE … ADD VALUE` cannot be used in the same transaction. |
+| `k_stories` | `stories` (`id`, `author_id`, `media_id` unique, `text` ≤ 200, `status` as `post_status`, `view_count`, `like_count`, `published_at`, `expires_at`, `hidden_at`, `deleted_at`, `created_at`; cascades with the author and the media) and `story_views` (PK story + viewer, `viewed_at`, `liked_at`). Partial indexes: live stories per author, and ended ones for the expiry job. `reports.target_story_id` and `moderation_actions.target_story_id` (SET NULL); `reports_target` and the open-report dedupe index learn stories. `media_assets_video_is_post` now allows a video for a story. No grants on the new tables: procedures only. New: `fn__assert_story_visible`, `fn_create_story`, `fn_get_story_tray`, `fn_get_user_stories`, `fn_view_story`, `fn_set_story_like`, `fn_get_story_viewers`, `fn_delete_story`, `fn_maint_expire_stories`, `fn_admin_remove_story`. Changed: `fn_complete_media_processing` and `fn_fail_media_processing` (a story follows its media), `fn_submit_report` (STORY), `fn_admin_list_reports` (gains `target_story_id`, so it is dropped first), `fn_admin_get_report` (a story preview), `fn_maint_purge_deleted_accounts` (a purged viewer comes off other people's stories). |
+
+**Life of a story.** An upload intent with purpose `STORY` (one photo, or one video ≤ 60 s) →
+`fn_create_story` makes it `PROCESSING`; the media worker's `fn_complete_media_processing`
+publishes it and sets `expires_at = published_at + 24 h`, so a slow transcode never eats into
+the day. `FAILED` follows the media. The author can delete it (`DELETED` at once, views gone,
+media queued); an admin can remove it (`HIDDEN`, `REMOVE_STORY` in `moderation_actions`).
+
+**Visibility (BR-ST-03)** is the posts rule — author `ACTIVE`, no block either way, private
+accounts only for approved followers (`fn__can_see_content`) — plus `status = 'PUBLISHED' AND
+expires_at > now()` in every read, so a story ends exactly on time whatever the job does. Anything
+else is `JA404 STORY_NOT_FOUND`; reading a person's stories you may not see returns an empty list
+instead, so the answer says nothing about why.
+
+**The tray (BR-ST-04)** is the viewer (also while their newest story is still processing, for
+the spinner ring) and then people they follow with a live story, unseen first, newest first,
+at most 100. The app puts rings on avatars from the same list, so feed and profile procedures are
+unchanged.
+
+**Views and likes** are one `story_views` row per person (`ON CONFLICT DO NOTHING`, counters in
+the same transaction, TRD §19.3); a like is `liked_at` on that row, so it counts as a view. The
+author's own views and likes are not counted. Only the author reads the counts and the viewers
+list (`fn_get_story_viewers`, latest first, nobody across a block). No notification.
+
+**Expiry (BR-ST-02).** `fn_maint_expire_stories`, every 15 minutes: stories that ended over an
+hour ago (the grace period lets a story opened just before the end finish), and failed ones a day
+on, become `DELETED`, lose their views and have their media queued for deletion. **A story with
+an open report is skipped** until the report is closed, so the moderator can still see it; nobody
+else can, since it has ended. Rows stay (small, and reports point at them); the account purge
+removes them with their author.

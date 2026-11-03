@@ -36,6 +36,7 @@ enum MediaKind {
 enum MediaPurpose {
   POST
   AVATAR
+  STORY // a 24-hour story (BR-ST-01, Kidili K3)
 
   @@map("media_purpose")
 }
@@ -94,6 +95,7 @@ enum ReportTargetType {
   USER
   POST
   COMMENT
+  STORY // BR-ST-08 (Kidili K3)
 
   @@map("report_target_type")
 }
@@ -129,6 +131,7 @@ enum ModerationActionType {
   REVOKE_USER_SESSIONS
   RESOLVE_REPORT
   DISMISS_REPORT
+  REMOVE_STORY // BR-ST-08 (Kidili K3)
 
   @@map("moderation_action_type")
 }
@@ -188,6 +191,8 @@ model User {
   likes          Like[]
   savedPosts     SavedPost[]
   postViews      PostView[]
+  stories        Story[]
+  storyViews     StoryView[]
   refreshTokens  RefreshToken[]
   resetCodes     PasswordResetCode[]
   devices        DevicePushToken[]
@@ -349,6 +354,7 @@ model MediaAsset {
   variants  MediaVariant[]
   postMedia PostMedia?
   avatarOf  User?          @relation("UserAvatar")
+  story     Story?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
@@ -490,6 +496,50 @@ model PostView {
   @@map("post_views")
 }
 
+/// A 24-hour story (BR-ST-01…08, Kidili K3): one photo or one video of at most 60 s, with an
+/// optional line of text on it. PROCESSING until its media is READY; then PUBLISHED and seen until
+/// expires_at (published_at + 24 h). Every read filters on expires_at; fn_maint_expire_stories
+/// deletes the media afterwards. HIDDEN = removed by an admin, DELETED = by the author or expiry.
+model Story {
+  id          String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  authorId    String     @map("author_id") @db.Uuid
+  mediaId     String     @unique @map("media_id") @db.Uuid
+  text        String?    @db.VarChar(200)
+  status      PostStatus @default(PROCESSING)
+  viewCount   Int        @default(0) @map("view_count")
+  likeCount   Int        @default(0) @map("like_count")
+  publishedAt DateTime?  @map("published_at") @db.Timestamptz
+  expiresAt   DateTime?  @map("expires_at") @db.Timestamptz
+  hiddenAt    DateTime?  @map("hidden_at") @db.Timestamptz
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  author     User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media      MediaAsset         @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  views      StoryView[]
+  reports    Report[]
+  modActions ModerationAction[]
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("stories")
+}
+
+/// Who has seen a story, once each, and whether they liked it (BR-ST-06/07).
+model StoryView {
+  storyId  String    @map("story_id") @db.Uuid
+  viewerId String    @map("viewer_id") @db.Uuid
+  viewedAt DateTime  @default(now()) @map("viewed_at") @db.Timestamptz
+  likedAt  DateTime? @map("liked_at") @db.Timestamptz
+
+  story  Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, viewerId])
+  @@index([storyId, viewedAt(sort: Desc)]) // the author's viewers list
+  @@index([viewerId]) // cascade on account purge
+  @@map("story_views")
+}
+
 model Comment {
   id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   postId     String    @map("post_id") @db.Uuid
@@ -581,6 +631,7 @@ model Report {
   targetType      ReportTargetType @map("target_type")
   targetPostId    String?          @map("target_post_id") @db.Uuid
   targetCommentId String?          @map("target_comment_id") @db.Uuid
+  targetStoryId   String?          @map("target_story_id") @db.Uuid // BR-ST-08
   reportedUserId  String           @map("reported_user_id") @db.Uuid
   reason          ReportReason
   details         String?          @db.VarChar(1000)
@@ -595,12 +646,14 @@ model Report {
   resolvedBy    AdminUser?         @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
   targetPost    Post?              @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
   targetComment Comment?           @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
+  targetStory   Story?             @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
   actions       ModerationAction[]
 
   @@index([status, createdAt])
   @@index([reportedUserId, createdAt(sort: Desc)])
   @@index([targetPostId])
   @@index([targetCommentId])
+  @@index([targetStoryId])
   @@map("reports")
 }
 
@@ -612,6 +665,7 @@ model ModerationAction {
   targetUserId    String?              @map("target_user_id") @db.Uuid
   targetPostId    String?              @map("target_post_id") @db.Uuid
   targetCommentId String?              @map("target_comment_id") @db.Uuid
+  targetStoryId   String?              @map("target_story_id") @db.Uuid
   note            String               @db.VarChar(500)
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
@@ -620,6 +674,7 @@ model ModerationAction {
   targetUser    User?     @relation(fields: [targetUserId], references: [id], onDelete: SetNull)
   targetPost    Post?     @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
   targetComment Comment?  @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
+  targetStory   Story?    @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([targetUserId])

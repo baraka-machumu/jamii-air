@@ -42,6 +42,14 @@ BEGIN
         GROUP BY v.post_id) d
   WHERE p.id = d.id;
 
+  -- Other people's stories lose their views and likes (BR-ST-06).
+  UPDATE stories s SET view_count = s.view_count - d.n, like_count = s.like_count - d.liked
+  FROM (SELECT v.story_id AS id, count(*)::int AS n, count(v.liked_at)::int AS liked
+        FROM story_views v JOIN stories x ON x.id = v.story_id
+        WHERE v.viewer_id = ANY (v_ids) AND NOT (x.author_id = ANY (v_ids))
+        GROUP BY v.story_id) d
+  WHERE s.id = d.id;
+
   -- People the deleted users followed lose a follower; their followers follow one fewer.
   UPDATE users u SET follower_count = u.follower_count - d.n
   FROM (SELECT f.following_id AS id, count(*)::int AS n FROM follows f

@@ -1,5 +1,6 @@
 -- Media worker, after sharp produced the variants (TRD §9). Stores the variants, marks the asset
--- READY and publishes its post once every media item of the post is READY (post_count + 1).
+-- READY and publishes its post once every media item of the post is READY (post_count + 1). A
+-- story's media publishes the story, for 24 hours from now (BR-ST-02, Kidili K3.2).
 -- p_variants: [{ "variant": "FEED", "objectKey": "...", "width": 1080, "height": 1350,
 --                "mimeType": "image/webp", "byteSize": 123456 }, ...]
 -- p_duration_ms: video only (BR-CT-08), the length of the rendition that was produced. A CHECK
@@ -60,6 +61,8 @@ BEGIN
   WHERE a.id = p_media_id;
 
   IF v_post_id IS NULL THEN
+    UPDATE stories s SET status = 'PUBLISHED', published_at = now(), expires_at = now() + INTERVAL '24 hours'
+    WHERE s.media_id = p_media_id AND s.status = 'PROCESSING';
     RETURN QUERY SELECT NULL::uuid, false, m.owner_id; RETURN;
   END IF;
 

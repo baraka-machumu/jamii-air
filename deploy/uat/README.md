@@ -106,7 +106,19 @@ PUT the photo to the presigned URL → create post → worker published it (blur
 variants) → feed → share landing page. The `.webp` variant is readable without auth (200) and the
 original is **not** (403), which is the intended policy.
 
-## Redeploying (done six times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01)
+## Redeploying (done seven times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03)
+
+The 2026-11-03 run shipped Kidili K2 (The Ocean, views on the portal's post detail), the owner
+having asked for it before K1's device checks. Same delta as 2026-11-01 (backend dependencies and
+`Dockerfile` unchanged since): `dist/` 364 KB gzipped; image config (user, entrypoint, command,
+workdir, healthcheck) compared before and after and identical. Rollback tag is now
+`jamii-air-api:uat-prev-20261103`; `uat-prev-20261027` was removed (our own, shared layers). The
+migrations `k_ocean` and `k_admin_post_views` ran over the tunnel **before** the restart — the old
+API kept working: `k_ocean` only adds, and `fn_admin_get_post` is dropped and recreated in one
+transaction with a superset of its columns. `db:drift-check` against UAT: 107 functions. Only
+`api` and `worker` were recreated. Smoke test green; the running spec has `/ocean` and
+`/posts/{id}/view`. Portal: two stale assets removed. `/` stayed at 1.1 GB free. App half: EAS
+Update `df7674b4` on `preview`, runtime 1.0.1, bundle checked for the UAT URL.
 
 The 2026-11-01 run shipped Kidili K1.5 and K1.6 (saved posts; Kidili in pushes, emails, the share
 page and the portal). **`/` had only 1.2 GB free (98%)** — other projects grew; ours logs a few MB.
@@ -199,4 +211,4 @@ It answers from the image that is actually running, so it catches a build that d
 - **Share links** are `http://41.59.227.223:4011/p/…`, so Android App Links cannot verify
   (that needs the https domain, task 3.9.f). `jamiiair://` deep links still work.
 - **No backups** of `/home/jamii-air/data` (Plan 5.2) and no Sentry/PostHog (Plan 5.0).
-- `/` on the host is at 98% (1.1 GB free on 2026-11-01). Watch it: if it fills, it takes the other four projects down with us.
+- `/` on the host is at 98% (1.1 GB free on 2026-11-03). Watch it: if it fills, it takes the other four projects down with us.

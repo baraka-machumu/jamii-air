@@ -313,7 +313,8 @@ on `primarySoft` or `surfaceMuted` (4.3 and 4.4 : 1): there it is an icon, and l
   soft text shadow; two flat 25 % black bands at top and bottom stand in for the canvas gradients
   (no gradient library in the app). Liked heart in the theme's `like`; the + to follow is a 22 px
   terracotta disc on the avatar; a 3 px white progress line at the very bottom.
-- Icons stay Lucide outline (§4.4); Udaku uses the megaphone, The Ocean the waves.
+- Icons stay Lucide outline (§4.4); Udaku uses the megaphone, The Ocean the waves. **Share** is the
+  system share mark (Lucide `share-2`, three linked dots), not a paper plane (owner, 2026-11-03).
 - **Buttons (as built, K1.4a):** `primary` terracotta for the main action of a screen; `brand`
   purple for Follow; `soft` (flat `border`-coloured tile, radius 10) for Edit profile and Share
   profile; `secondary` outline for Following and the rest. Hashtags and comment *Post* are `brand`.

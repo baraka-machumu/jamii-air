@@ -24,7 +24,8 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
       {name === 'create' && (<><Rect x={3} y={3} width={18} height={18} rx={5} fill={fill} {...common} /><Path d="M12 8v8M8 12h8" {...common} stroke={filled ? '#FFFFFF' : color} /></>)}
       {name === 'heart' && <Path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.6 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.6 0 5.5 3.5 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z" fill={fill} {...common} />}
       {name === 'comment' && <Path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.3A8.5 8.5 0 1 1 21 11.5z" {...common} />}
-      {name === 'share' && (<><Path d="M22 2 11 13" {...common} /><Path d="M22 2 15 22l-4-9-9-4z" {...common} /></>)}
+      {/* The system share mark (Lucide share-2: three linked dots), not a paper plane (owner, 2026-11-03). */}
+      {name === 'share' && (<><Circle cx={18} cy={5} r={3} {...common} /><Circle cx={6} cy={12} r={3} {...common} /><Circle cx={18} cy={19} r={3} {...common} /><Path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" {...common} /></>)}
       {name === 'more' && (<><Circle cx={5} cy={12} r={1} {...common} /><Circle cx={12} cy={12} r={1} {...common} /><Circle cx={19} cy={12} r={1} {...common} /></>)}
       {name === 'back' && <Path d="m15 18-6-6 6-6" {...common} />}
       {name === 'close' && <Path d="M18 6 6 18M6 6l12 12" {...common} />}

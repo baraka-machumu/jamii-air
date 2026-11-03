@@ -342,6 +342,37 @@ describe('one report', () => {
     expect(screen.getByRole('button', { name: 'Hide comment' })).toBeInTheDocument();
   });
 
+  it('shows a reported story behind a blur with its text, and removes it with a reason (BR-ST-08)', async () => {
+    const user = userEvent.setup();
+    server((path, method) => {
+      if (path === '/api/v1/admin/stories/s1/remove') return json(200, { storyId: 's1', status: 'HIDDEN' });
+      return queueAnd([], reportDetail({
+        targetType: 'STORY',
+        reason: 'SPAM',
+        target: {
+          storyId: 's1', status: 'PUBLISHED', text: 'Buy followers here', kind: 'IMAGE',
+          feedUrl: 'http://media.test/s1.webp', createdAt: '2026-10-15T08:00:00Z', expiresAt: '2026-10-16T08:00:00Z',
+          hiddenAt: null, deletedAt: null,
+        },
+      }))(path, method);
+    });
+    renderAt(<App />, '/reports/r1');
+
+    expect(await screen.findByText('Buy followers here')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /click to show/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hide/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove story' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/cannot be restored/i)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Reason'), 'Spam story');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => {
+      const remove = sent.find((call) => call.path.endsWith('/remove'));
+      expect(remove?.body).toEqual({ note: 'Spam story', reportId: 'r1' });
+    });
+  });
+
   it('says when the author has already deleted the content', async () => {
     server(queueAnd([], reportDetail({
       target: { postId: 'p1', status: 'DELETED', caption: null, deletedAt: '2026-10-12T09:00:00Z', hiddenAt: null },

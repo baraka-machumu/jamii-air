@@ -1962,6 +1962,305 @@
         ]
       }
     },
+    "/api/v1/stories": {
+      "post": {
+        "operationId": "StoriesController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe create: a repeat within 24 h returns the same story",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedStory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post a story from an upload with purpose STORY; PROCESSING until its media is ready, then seen for 24 hours",
+        "tags": [
+          "stories"
+        ]
+      },
+      "get": {
+        "operationId": "StoriesController_tray",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryTray"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The Stories tab: you first, then people you follow with a story, unseen first (BR-ST-04)",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/stories": {
+      "get": {
+        "operationId": "StoriesController_ofUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One person’s live stories, oldest first; empty when there are none you may see",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/api/v1/stories/{id}/view": {
+      "post": {
+        "operationId": "StoriesController_view",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "You saw this story: counts once per person, never for the author",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/api/v1/stories/{id}/like": {
+      "put": {
+        "operationId": "StoriesController_like",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Like a story (idempotent; only the author sees it)",
+        "tags": [
+          "stories"
+        ]
+      },
+      "delete": {
+        "operationId": "StoriesController_unlike",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlike a story (idempotent)",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/api/v1/stories/{id}/viewers": {
+      "get": {
+        "operationId": "StoriesController_viewers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryViewerPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who has seen your story, latest first (the author only, BR-ST-06)",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/api/v1/stories/{id}": {
+      "delete": {
+        "operationId": "StoriesController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your own story, at once for everyone (idempotent)",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -2241,7 +2540,8 @@
               "enum": [
                 "USER",
                 "POST",
-                "COMMENT"
+                "COMMENT",
+                "STORY"
               ]
             }
           }
@@ -2808,6 +3108,52 @@
           }
         ],
         "summary": "Restore a hidden comment",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/stories/{id}/remove": {
+      "post": {
+        "operationId": "AdminController_removeStory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a story for every app user (BR-ST-08); it cannot be restored",
         "tags": [
           "admin"
         ]
@@ -3807,13 +4153,14 @@
               "IMAGE",
               "VIDEO"
             ],
-            "description": "VIDEO is only ever a POST (BR-CT-07)"
+            "description": "VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR"
           },
           "purpose": {
             "type": "string",
             "enum": [
               "POST",
-              "AVATAR"
+              "AVATAR",
+              "STORY"
             ]
           },
           "mimeType": {
@@ -3891,7 +4238,8 @@
             "type": "string",
             "enum": [
               "POST",
-              "AVATAR"
+              "AVATAR",
+              "STORY"
             ]
           },
           "status": {
@@ -4840,12 +5188,13 @@
             "enum": [
               "USER",
               "POST",
-              "COMMENT"
+              "COMMENT",
+              "STORY"
             ]
           },
           "targetId": {
             "type": "string",
-            "description": "The user, post or comment id"
+            "description": "The user, post, comment or story id"
           },
           "reason": {
             "type": "string",
@@ -4903,6 +5252,255 @@
         },
         "required": [
           "deletionDueAt"
+        ]
+      },
+      "CreateStoryDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "description": "An upload with purpose STORY: one photo, or one video of at most 60 s (BR-ST-01)"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "A line of text shown on the story"
+          }
+        },
+        "required": [
+          "mediaId"
+        ]
+      },
+      "CreatedStory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROCESSING",
+              "PUBLISHED",
+              "FAILED",
+              "HIDDEN",
+              "DELETED"
+            ],
+            "description": "PROCESSING until its media is ready; it then shows for 24 hours. A replay returns where it is now"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "StoryTrayItem": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/PostAuthor"
+          },
+          "isMe": {
+            "type": "boolean",
+            "description": "Your own row, always first"
+          },
+          "storyCount": {
+            "type": "number"
+          },
+          "unseenCount": {
+            "type": "number",
+            "description": "Stories you have not seen yet; 0 on your own row"
+          },
+          "latestAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "processing": {
+            "type": "boolean",
+            "description": "Your own row only: a story of yours is still being processed"
+          }
+        },
+        "required": [
+          "author",
+          "isMe",
+          "storyCount",
+          "unseenCount",
+          "latestAt",
+          "processing"
+        ]
+      },
+      "StoryTray": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryTrayItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StoryMedia": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ]
+          },
+          "blurhash": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "IMAGE: the full-screen image; VIDEO: the 720p MP4"
+          },
+          "posterUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "VIDEO: the still shown until it plays"
+          },
+          "durationMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "blurhash",
+          "url",
+          "posterUrl",
+          "durationMs",
+          "width",
+          "height"
+        ]
+      },
+      "Story": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "author": {
+            "$ref": "#/components/schemas/PostAuthor"
+          },
+          "media": {
+            "$ref": "#/components/schemas/StoryMedia"
+          },
+          "viewedByMe": {
+            "type": "boolean"
+          },
+          "likedByMe": {
+            "type": "boolean"
+          },
+          "viewCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Your own stories only (BR-ST-06)"
+          },
+          "likeCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Your own stories only"
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "author",
+          "media",
+          "viewedByMe",
+          "likedByMe",
+          "viewCount",
+          "likeCount",
+          "isMine",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "StoryList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Oldest first; empty when there are none you may see",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Story"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StoryViewer": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/PostAuthor"
+          },
+          "viewedAt": {
+            "type": "string"
+          },
+          "liked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "user",
+          "viewedAt",
+          "liked"
+        ]
+      },
+      "StoryViewerPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoryViewer"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "AdminLoginDto": {
@@ -5096,7 +5694,8 @@
             "enum": [
               "USER",
               "POST",
-              "COMMENT"
+              "COMMENT",
+              "STORY"
             ]
           },
           "reason": {
@@ -5132,10 +5731,14 @@
             "type": "string",
             "nullable": true
           },
+          "targetStoryId": {
+            "type": "string",
+            "nullable": true
+          },
           "targetPreview": {
             "type": "string",
             "nullable": true,
-            "description": "Caption or comment excerpt"
+            "description": "Caption, comment excerpt or story text"
           },
           "targetThumbUrl": {
             "type": "string",
@@ -5159,6 +5762,7 @@
           "reportedUserStatus",
           "targetPostId",
           "targetCommentId",
+          "targetStoryId",
           "targetPreview",
           "targetThumbUrl",
           "openReportsOnTarget"
@@ -5192,6 +5796,9 @@
           "commentId": {
             "type": "string"
           },
+          "storyId": {
+            "type": "string"
+          },
           "userId": {
             "type": "string"
           },
@@ -5204,6 +5811,19 @@
           },
           "body": {
             "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "A story's text"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ],
+            "description": "A story's media kind"
           },
           "bio": {
             "type": "string",
@@ -5220,8 +5840,18 @@
             "type": "string",
             "nullable": true
           },
+          "videoUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "A story video's 720p MP4"
+          },
           "createdAt": {
             "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When a story ends (or ended)"
           },
           "hiddenAt": {
             "type": "string",
@@ -5361,7 +5991,7 @@
             "nullable": true
           },
           "target": {
-            "description": "Post (with image), comment, or user — including hidden or deleted content",
+            "description": "Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReportTarget"
@@ -5931,6 +6561,24 @@
           "hidden"
         ]
       },
+      "StoryState": {
+        "type": "object",
+        "properties": {
+          "storyId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "HIDDEN"
+            ]
+          }
+        },
+        "required": [
+          "storyId",
+          "status"
+        ]
+      },
       "InviteUse": {
         "type": "object",
         "properties": {
@@ -6396,6 +7044,8 @@
               "SESSION_EXPIRED",
               "SESSION_INVALID",
               "SESSION_REUSE_DETECTED",
+              "STORY_NOT_FOUND",
+              "STORY_TEXT_TOO_LONG",
               "TAG_INVALID",
               "TOKEN_INVALID",
               "UNAUTHORIZED",

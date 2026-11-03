@@ -22,7 +22,7 @@ export const PAGE_SIZE = 25;
 
 /** The statuses a report can be filtered by, plus "any". `OPEN` is where the queue starts. */
 export const REPORT_STATUSES: ReportStatus[] = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'];
-export const TARGET_TYPES: TargetType[] = ['POST', 'COMMENT', 'USER'];
+export const TARGET_TYPES: TargetType[] = ['POST', 'COMMENT', 'STORY', 'USER'];
 
 /** The reasons the app offers (CreateReportDto), so the filter lists exactly what can arrive. */
 export const REPORT_REASONS = [
@@ -42,7 +42,7 @@ const REASON_LABELS: Record<string, string> = {
 
 export const reasonLabel = (reason: string) => REASON_LABELS[reason] ?? reason;
 
-const TARGET_LABELS: Record<string, string> = { POST: 'Post', COMMENT: 'Comment', USER: 'Account' };
+const TARGET_LABELS: Record<string, string> = { POST: 'Post', COMMENT: 'Comment', STORY: 'Story', USER: 'Account' };
 export const targetLabel = (type: string) => TARGET_LABELS[type] ?? type;
 
 export interface ReportFilters {
@@ -111,8 +111,9 @@ export function useUpdateReport(id: string): UseMutationResult<unknown, unknown,
 
 /** The target's own id, for the moderation actions and the links to it. */
 export function targetId(report: ReportDetail): string | null {
-  const target = report.target as { postId?: string; commentId?: string; userId?: string } | null;
+  const target = report.target as { postId?: string; commentId?: string; storyId?: string; userId?: string } | null;
   if (report.targetType === 'POST') return target?.postId ?? null;
   if (report.targetType === 'COMMENT') return target?.commentId ?? null;
+  if (report.targetType === 'STORY') return target?.storyId ?? null;
   return target?.userId ?? report.reportedUserId;
 }

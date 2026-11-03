@@ -206,7 +206,25 @@ function Actions({ report, target, onPick }: {
 
   return (
     <>
-      {report.targetType !== 'USER' && contentId && !deleted && (
+      {report.targetType === 'STORY' && contentId && !deleted && !hidden && (
+        <Button
+          variant="destructive"
+          onClick={() => onPick({
+            kind: 'moderation',
+            action: 'removeStory',
+            id: contentId,
+            title: 'Remove this story?',
+            description: 'It disappears for everyone in the app at once and cannot be restored. The author is not told.',
+            confirmLabel: 'Remove',
+            destructive: true,
+            closes: true,
+          })}
+        >
+          Remove story
+        </Button>
+      )}
+
+      {(report.targetType === 'POST' || report.targetType === 'COMMENT') && contentId && !deleted && (
         <Button
           variant={hidden ? 'outline' : 'destructive'}
           onClick={() => onPick({
@@ -331,9 +349,10 @@ function ModerationDialog({ pending, reportId, onError, onDone, onClose }: {
 }
 
 function TargetPreview({ type, target, reason }: { type: string; target: Target; reason: string }) {
+  const story = type === 'STORY';
   const gone = target.deletedAt
-    ? 'The author has deleted this.'
-    : target.hiddenAt ? 'Hidden by a moderator.' : null;
+    ? (story ? 'Deleted by the author, or it has ended and its media is gone.' : 'The author has deleted this.')
+    : target.hiddenAt ? (story ? 'Removed by a moderator.' : 'Hidden by a moderator.') : null;
 
   return (
     <div className="mt-3 space-y-3">
@@ -373,6 +392,31 @@ function TargetPreview({ type, target, reason }: { type: string; target: Target;
               Open the post it is on
             </Link>
           )}
+        </>
+      )}
+
+      {type === 'STORY' && (
+        <>
+          {target.videoUrl ? (
+            // A video is shown only when the moderator chooses to play it, like a blurred photo.
+            <video controls preload="none" poster={target.feedUrl ?? undefined} src={target.videoUrl}
+              aria-label="The reported story video" className="max-h-[420px] rounded-md bg-black" />
+          ) : target.feedUrl || target.thumbUrl ? (
+            <BlurredMedia
+              src={target.feedUrl ?? target.thumbUrl ?? ''}
+              alt="The reported story"
+              reason={reasonLabel(reason)}
+              className="max-h-[420px]"
+            />
+          ) : (
+            <p className="text-muted-foreground">Its media is no longer stored.</p>
+          )}
+          {target.text && <p className="whitespace-pre-wrap">{target.text}</p>}
+          <p className="text-muted-foreground">
+            {target.status && <StatusBadge className="mr-2" status={target.status} />}
+            {target.createdAt ? `Posted ${when(target.createdAt)}` : null}
+            {target.expiresAt ? ` · ${new Date(target.expiresAt) > new Date() ? 'ends' : 'ended'} ${when(target.expiresAt)}` : null}
+          </p>
         </>
       )}
 

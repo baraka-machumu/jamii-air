@@ -30,6 +30,9 @@ const ACTIONS = {
     call(api.POST('/api/v1/admin/comments/{id}/hide', { params: { path: { id } }, body })),
   unhideComment: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/comments/{id}/unhide', { params: { path: { id } }, body })),
+  // BR-ST-08: a story is removed for good; it would have ended within a day anyway.
+  removeStory: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/stories/{id}/remove', { params: { path: { id } }, body })),
   suspendUser: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/users/{id}/suspend', { params: { path: { id } }, body })),
   reinstateUser: (id: string, body: NoteInput) =>

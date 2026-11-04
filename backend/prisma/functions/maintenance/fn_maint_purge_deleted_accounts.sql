@@ -50,6 +50,13 @@ BEGIN
         GROUP BY v.story_id) d
   WHERE s.id = d.id;
 
+  -- Their chats go with them (the conversation cascades); the other person's photos in those
+  -- chats are queued for deletion too, since nothing will show them again (BR-CH-09).
+  PERFORM fn__queue_media_deletion(ARRAY(
+    SELECT x.media_id FROM messages x JOIN conversations c ON c.id = x.conversation_id
+    WHERE x.media_id IS NOT NULL AND NOT (x.sender_id = ANY (v_ids))
+      AND (c.user_a = ANY (v_ids) OR c.user_b = ANY (v_ids))));
+
   -- People the deleted users followed lose a follower; their followers follow one fewer.
   UPDATE users u SET follower_count = u.follower_count - d.n
   FROM (SELECT f.following_id AS id, count(*)::int AS n FROM follows f

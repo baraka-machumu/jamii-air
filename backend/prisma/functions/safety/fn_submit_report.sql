@@ -1,5 +1,6 @@
 -- POST /reports (BR-SF-02). The target must be something the viewer can see: an ACTIVE user who
--- has not blocked them, or a visible post / comment / live story (JA404 otherwise; BR-ST-08). Reporting yourself or
+-- has not blocked them, or a visible post / comment / live story (JA404 otherwise; BR-ST-08), or
+-- a message the other person sent the reporter in their chat (BR-CH-08). Reporting yourself or
 -- your own content is JA422 CANNOT_REPORT_SELF. A second report of the same target by the same
 -- reporter while the first is open returns the first (created = false).
 CREATE OR REPLACE FUNCTION fn_submit_report(
@@ -31,6 +32,13 @@ BEGIN
     v_reported := fn__assert_post_visible(p_viewer_id, p_target_id);
   ELSIF p_target_type = 'STORY' THEN
     v_reported := fn__assert_story_visible(p_viewer_id, p_target_id);
+  ELSIF p_target_type = 'MESSAGE' THEN
+    SELECT x.sender_id INTO v_reported FROM messages x
+    JOIN conversation_members cm ON cm.conversation_id = x.conversation_id AND cm.user_id = p_viewer_id
+    WHERE x.id = p_target_id AND x.deleted_at IS NULL;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION USING ERRCODE = 'JA404', MESSAGE = 'MESSAGE_NOT_FOUND';
+    END IF;
   ELSE
     SELECT k.author_id, k.post_id INTO v_reported, v_post_id FROM comments k
     JOIN users u ON u.id = k.author_id AND u.status = 'ACTIVE'
@@ -50,12 +58,13 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'JA422', MESSAGE = 'CANNOT_REPORT_SELF';
   END IF;
 
-  INSERT INTO reports (reporter_id, target_type, target_post_id, target_comment_id, target_story_id,
+  INSERT INTO reports (reporter_id, target_type, target_post_id, target_comment_id, target_story_id, target_message_id,
                        reported_user_id, reason, details)
   VALUES (p_viewer_id, p_target_type,
           CASE WHEN p_target_type = 'POST' THEN p_target_id END,
           CASE WHEN p_target_type = 'COMMENT' THEN p_target_id END,
           CASE WHEN p_target_type = 'STORY' THEN p_target_id END,
+          CASE WHEN p_target_type = 'MESSAGE' THEN p_target_id END,
           v_reported, p_reason, NULLIF(btrim(p_details), ''))
   ON CONFLICT DO NOTHING
   RETURNING id INTO v_id;
@@ -67,6 +76,6 @@ BEGIN
   RETURN QUERY
   SELECT r.id, false FROM reports r
   WHERE r.reporter_id = p_viewer_id AND r.target_type = p_target_type
-    AND COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.reported_user_id) = p_target_id
+    AND COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.target_message_id, r.reported_user_id) = p_target_id
     AND r.status IN ('OPEN', 'REVIEWING');
 END $$;

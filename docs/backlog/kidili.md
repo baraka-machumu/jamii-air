@@ -23,7 +23,7 @@ database → backend → mobile → admin → UAT and device checks — and is s
 | **P2** | K2 | The Ocean | BR-OC-01…06 | **In progress** — K2.1–K2.3b and K2.5 built; **on UAT and the phone since 2026-11-03** (owner's call, ahead of K1's device checks); device checks K2.a–c next |
 | **P3** | K3 | Stories | BR-ST-01…08 | **In progress** — started 2026-11-03 at the owner's request (with Chat after it), ahead of K2's device checks |
 | **P4** | K4 | Udaku rooms | BR-UD-01…11 | To do |
-| **P5** | K5 | Chat | BR-CH-01…10 | To do |
+| **P5** | K5 | Chat | BR-CH-01…10 | **In progress** — started 2026-11-04 at the owner's request, after Stories and ahead of K4 Udaku |
 | **P6** | K6 | Shops | BR-SH-01…16 | To do; **K6d blocked by D-21** |
 
 ## Status
@@ -65,7 +65,7 @@ commits reviewed, and the stage's device checks below. Priority inside a stage i
 | K4.4 Udaku tab, room, join / react / vote / mute, Start a room, host composer | K4 | M | mobile | To do | K4.3 | — | |
 | K4.5 Portal Udaku rooms; UAT; device checks K4 | K4 | M | admin · deploy | To do | K4.4 | — | |
 | K5.1 Real-time gateway (Socket.IO + Redis adapter), nginx upgrade on UAT | K5 | M | api · deploy | To do | K4 Done | — | ADR-014; check the shared UAT host's nginx ([uat-host notes](../../deploy/uat/README.md)) |
-| K5.2 Conversation and message tables and procedures, tests | K5 | M | db | To do | K5.1 | — | |
+| K5.2 Conversation and message tables and procedures, tests | K5 | M | db | Review | — | this commit | Schema 1.12 §25. Migrations `k_chat_enums`, `k_chat`: `conversations`, `conversation_members`, `messages`; 12 new procedures (send, list, head, messages, read, delivered, accept/decline, delete, mute/clear, counts, push payload, admin remove) and 4 changed (report, admin queue and report page, purge). Requests with one message (Q-K8), client-id resends, forward-only read/delivered marks, delete for everyone, mute and clear for yourself, blocks, reports with 10 messages of context. Tests: db 201 (new `chat.db-spec.ts`, 12), unit 76, drift check 129 functions. Built before K4 at the owner's request |
 | K5.3 Chat REST + events, pushes, story replies | K5 | M | api | To do | K5.2 | — | |
 | K5.4 Chats list, conversation, attachments, sending queue, Requests | K5 | M | mobile | To do | K5.3 | — | |
 | K5.5 Reported messages in the portal; UAT; device checks K5 | K5 | M | admin · deploy | To do | K5.4 | — | |

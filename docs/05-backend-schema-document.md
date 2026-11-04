@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1249,9 +1249,6 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 | | `room_posts` | `id`, `room_id`, `kind` (TEXT, PHOTO, VIDEO, POLL), `body`, `view_count`, `created_at`, `hidden_at` | Media via `room_post_media` like `post_media` |
 | | `room_reactions` | `room_post_id`, `user_id`, `reaction` (enum LOVE, FIRE, LAUGH, WOW, SAD, CLAP), `created_at` | PK (post, user): one reaction each, changeable (Q-K7) |
 | | `room_poll_options`, `room_poll_votes` | option text and order; one vote per member | |
-| K5 Chat | `conversations` | `id`, `kind` (DIRECT), `created_at`, `last_message_at` | One per pair: unique on the ordered pair in `conversation_members` |
-| | `conversation_members` | `conversation_id`, `user_id`, `state` (ACTIVE, REQUESTED, DECLINED), `last_read_message_id`, `muted`, `cleared_before` | `state = REQUESTED` for the recipient of a first message from a non-followed sender |
-| | `messages` | `id`, `conversation_id`, `sender_id`, `client_id`, `kind` (TEXT, PHOTO, POST, PRODUCT, STORY_REPLY), `body`, `media_asset_id`, `ref_post_id`, `ref_product_id`, `ref_story_id`, `created_at`, `deleted_at` | Unique (sender, client_id) makes a resend return the first message |
 | K6 Shops | `seller_applications` | `id`, `user_id`, `shop_name`, `category`, `region`, `payout_network`, `payout_msisdn`, `nida_enc`, `id_photo_key`, `status` (PENDING, APPROVED, REJECTED), `reason`, `reviewed_by`, `reviewed_at` | NIDA encrypted in Node; photo in a private prefix (TRD §19.5) |
 | | `sellers` | `user_id` PK, `shop_name`, `payout_network`, `payout_msisdn`, `delivery_fee_tzs`, `offers_pickup`, `approved_at`, `suspended_at` | Created on approval; **one delivery fee per shop order** (Q-K5) |
 | | `products` | `id`, `seller_id`, `name`, `category`, `description`, `price_tzs` (bigint), `pickup_allowed`, `status` (ACTIVE, PAUSED, HIDDEN, DELETED), `created_at` | Photos via `product_media` |
@@ -1365,3 +1362,44 @@ on, become `DELETED`, lose their views and have their media queued for deletion.
 an open report is skipped** until the report is closed, so the moderator can still see it; nobody
 else can, since it has ended. Rows stay (small, and reports point at them); the account purge
 removes them with their author.
+
+## 25. Changes in version 1.12 (Kidili K5.2 of 2026-11-04, BRS §6.3)
+
+One-to-one chat (BR-CH-01…10, D-19), built from the §20 draft rows, which are removed. Two
+migrations; the procedure tests are in `test/db/chat.db-spec.ts` (12).
+
+| Migration | What it does |
+|---|---|
+| `k_chat_enums` | `media_purpose` + `MESSAGE`, `report_target_type` + `MESSAGE`, `moderation_action_type` + `REMOVE_MESSAGE`, on their own as before. |
+| `k_chat` | New enums `chat_member_state` (ACTIVE, REQUESTED, DECLINED) and `message_kind` (TEXT, PHOTO, POST, STORY_REPLY). `conversations` (one per pair, `user_a < user_b`, `started_by`, `last_message_id/at`), `conversation_members` (PK conversation + user; `state`, `unread_count`, `read_up_to`, `delivered_up_to`, `muted`, `cleared_at`, `last_message_at`; index for the Chats list), `messages` (`client_id` unique per sender, `kind`, `body` ≤ 2000, `media_id`, `ref_post_id`, `ref_story_id`, `deleted_at`; a CHECK on what each kind carries). `reports.target_message_id`, `moderation_actions.target_message_id`; `reports_target` and the dedupe index learn messages. No grants: procedures only. New: `fn_send_message`, `fn_get_conversations`, `fn_get_conversation_with`, `fn_get_messages`, `fn_mark_conversation_read`, `fn_mark_messages_delivered`, `fn_answer_message_request`, `fn_delete_message`, `fn_update_conversation`, `fn_get_chat_counts`, `fn_get_message_push`, `fn_admin_remove_message`. Changed: `fn_submit_report` (MESSAGE), `fn_admin_list_reports` (gains `target_message_id`, dropped first), `fn_admin_get_report` (a message with its ten previous ones), `fn_maint_purge_deleted_accounts` (the other person's photos in a purged person's chats). |
+
+**Requests (BR-CH-04, Q-K8).** The first message to someone who does not follow the sender makes
+the recipient's side `REQUESTED`: it is in their Requests, not their Chats. Until they accept,
+the sender may not send a second message (`JA403 MESSAGE_REQUEST_PENDING`) and sees no read or
+delivered marks. Accept → `ACTIVE`; replying from Requests accepts too. Delete → `DECLINED` and
+cleared for them; the sender is not told and still cannot write again.
+
+**Sending (BR-CH-10).** `fn_send_message` is the source of truth; the API publishes the live event
+and queues the push after commit. A resend with the same `(sender, client_id)` returns the first
+message (`replayed`). A block either way is `JA403 BLOCKED`, and a blocked pair's chat leaves
+both lists. Kinds: TEXT, PHOTO (an upload with purpose `MESSAGE`, processed like a photo but with
+**private** variants — see TRD §19.2), POST (a post the sender can see, BR-CH-06), STORY_REPLY (a
+live story of the recipient's, BR-ST-07).
+
+**Marks (BR-CH-03).** Message ids are UUIDv7, so "read up to" and "delivered up to" are one id
+each per person, only ever moving forward; the unread count is kept with them. Delivered moves
+when the recipient's app connects or receives a message (`fn_mark_messages_delivered`).
+
+**For yourself.** Mute (no pushes), and "Delete chat" (`cleared_at`: earlier messages are gone for
+you, and the chat returns to your list only with a new message). **For both.** A sender deletes a
+message (`deleted_at`, body cleared, photo queued); so can an admin from a report.
+
+**Privacy (BR-CH-08/09).** Only the two members read a chat. A reported message shows the admin
+that message and the **ten before it**, never the whole conversation.
+
+**Pushes.** `fn_get_message_push` returns the recipient's devices unless the message is deleted or
+already read, older than an hour, the chat muted or declined, or there is a block. A request says
+so instead of showing its text.
+
+**Purge.** A purged person's conversations go with them (cascade), with the other person's photos
+in them queued for deletion.

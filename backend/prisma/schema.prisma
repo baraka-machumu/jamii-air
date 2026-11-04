@@ -37,6 +37,7 @@ enum MediaPurpose {
   POST
   AVATAR
   STORY // a 24-hour story (BR-ST-01, Kidili K3)
+  MESSAGE // a photo in a chat, private to its two people (BR-CH-01, Kidili K5)
 
   @@map("media_purpose")
 }
@@ -96,6 +97,7 @@ enum ReportTargetType {
   POST
   COMMENT
   STORY // BR-ST-08 (Kidili K3)
+  MESSAGE // BR-CH-08 (Kidili K5)
 
   @@map("report_target_type")
 }
@@ -132,6 +134,7 @@ enum ModerationActionType {
   RESOLVE_REPORT
   DISMISS_REPORT
   REMOVE_STORY // BR-ST-08 (Kidili K3)
+  REMOVE_MESSAGE // BR-CH-08 (Kidili K5)
 
   @@map("moderation_action_type")
 }
@@ -183,9 +186,9 @@ model User {
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime   @default(now()) @map("updated_at") @db.Timestamptz
 
-  inviteCode     InviteCode?         @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
-  avatar         MediaAsset?         @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
-  mediaAssets    MediaAsset[]        @relation("MediaOwner")
+  inviteCode     InviteCode?          @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
+  avatar         MediaAsset?          @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  mediaAssets    MediaAsset[]         @relation("MediaOwner")
   posts          Post[]
   comments       Comment[]
   likes          Like[]
@@ -193,19 +196,24 @@ model User {
   postViews      PostView[]
   stories        Story[]
   storyViews     StoryView[]
+  chatsAsA       Conversation[]       @relation("ChatUserA")
+  chatsAsB       Conversation[]       @relation("ChatUserB")
+  chatsStarted   Conversation[]       @relation("ChatStarter")
+  chatMembers    ConversationMember[]
+  messagesSent   Message[]
   refreshTokens  RefreshToken[]
   resetCodes     PasswordResetCode[]
   devices        DevicePushToken[]
-  following      Follow[]            @relation("Follower")
-  followers      Follow[]            @relation("Following")
-  requestsSent   FollowRequest[]     @relation("Requester")
-  requestsGot    FollowRequest[]     @relation("RequestTarget")
-  blocking       Block[]             @relation("Blocker")
-  blockedBy      Block[]             @relation("Blocked")
-  notifications  Notification[]      @relation("NotificationRecipient")
-  actedNotifs    Notification[]      @relation("NotificationActor")
-  reportsFiled   Report[]            @relation("Reporter")
-  reportsAgainst Report[]            @relation("ReportedUser")
+  following      Follow[]             @relation("Follower")
+  followers      Follow[]             @relation("Following")
+  requestsSent   FollowRequest[]      @relation("Requester")
+  requestsGot    FollowRequest[]      @relation("RequestTarget")
+  blocking       Block[]              @relation("Blocker")
+  blockedBy      Block[]              @relation("Blocked")
+  notifications  Notification[]       @relation("NotificationRecipient")
+  actedNotifs    Notification[]       @relation("NotificationActor")
+  reportsFiled   Report[]             @relation("Reporter")
+  reportsAgainst Report[]             @relation("ReportedUser")
   modTargeted    ModerationAction[]
 
   @@index([status])
@@ -355,6 +363,7 @@ model MediaAsset {
   postMedia PostMedia?
   avatarOf  User?          @relation("UserAvatar")
   story     Story?
+  message   Message?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
@@ -401,6 +410,7 @@ model Post {
   likes         Like[]
   savedBy       SavedPost[]
   views         PostView[]
+  sharedIn      Message[]
   notifications Notification[]
   reports       Report[]
   modActions    ModerationAction[]
@@ -517,6 +527,7 @@ model Story {
   author     User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
   media      MediaAsset         @relation(fields: [mediaId], references: [id], onDelete: Cascade)
   views      StoryView[]
+  replies    Message[]
   reports    Report[]
   modActions ModerationAction[]
 
@@ -538,6 +549,93 @@ model StoryView {
   @@index([storyId, viewedAt(sort: Desc)]) // the author's viewers list
   @@index([viewerId]) // cascade on account purge
   @@map("story_views")
+}
+
+enum ChatMemberState {
+  ACTIVE // in the person's Chats
+  REQUESTED // a first message from someone they do not follow, waiting in Requests (BR-CH-04)
+  DECLINED // the request was deleted: hidden for them; the sender still cannot send more
+
+  @@map("chat_member_state")
+}
+
+enum MessageKind {
+  TEXT
+  PHOTO // media_id: purpose MESSAGE, variants private to the two people
+  POST // ref_post_id: a post shared into the chat (BR-CH-06)
+  STORY_REPLY // ref_story_id: a reply to the other person's story (BR-ST-07)
+
+  @@map("message_kind")
+}
+
+/// A one-to-one chat (BR-CH-01, D-19, Kidili K5). One per pair of people: user_a < user_b.
+model Conversation {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userAId       String    @map("user_a") @db.Uuid
+  userBId       String    @map("user_b") @db.Uuid
+  startedById   String    @map("started_by") @db.Uuid
+  lastMessageId String?   @map("last_message_id") @db.Uuid
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  userA     User                 @relation("ChatUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB     User                 @relation("ChatUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  startedBy User                 @relation("ChatStarter", fields: [startedById], references: [id], onDelete: Cascade)
+  members   ConversationMember[]
+  messages  Message[]
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+  @@map("conversations")
+}
+
+/// Each person's side of a chat: whether it is in their Chats or Requests, how far they have
+/// read (read ticks, BR-CH-03), what has reached their phone, mute, and "Delete chat" for them.
+model ConversationMember {
+  conversationId String          @map("conversation_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  state          ChatMemberState @default(ACTIVE)
+  unreadCount    Int             @default(0) @map("unread_count")
+  readUpTo       String?         @map("read_up_to") @db.Uuid
+  deliveredUpTo  String?         @map("delivered_up_to") @db.Uuid
+  muted          Boolean         @default(false)
+  clearedAt      DateTime?       @map("cleared_at") @db.Timestamptz
+  lastMessageAt  DateTime?       @map("last_message_at") @db.Timestamptz
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, state, lastMessageAt(sort: Desc), conversationId(sort: Desc)]) // the Chats list
+  @@map("conversation_members")
+}
+
+/// One message (BR-CH-01). client_id makes a resend return the first one (BR-CH-10). A message
+/// deleted for everyone (BR-CH-07) keeps its row with body and media cleared.
+model Message {
+  id             String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  conversationId String      @map("conversation_id") @db.Uuid
+  senderId       String      @map("sender_id") @db.Uuid
+  clientId       String      @map("client_id") @db.VarChar(64)
+  kind           MessageKind
+  body           String?     @db.VarChar(2000)
+  mediaId        String?     @unique @map("media_id") @db.Uuid
+  refPostId      String?     @map("ref_post_id") @db.Uuid
+  refStoryId     String?     @map("ref_story_id") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz
+
+  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User               @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  media        MediaAsset?        @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  refPost      Post?              @relation(fields: [refPostId], references: [id], onDelete: SetNull)
+  refStory     Story?             @relation(fields: [refStoryId], references: [id], onDelete: SetNull)
+  reports      Report[]
+  modActions   ModerationAction[]
+
+  @@unique([senderId, clientId])
+  @@index([conversationId, id(sort: Desc)])
+  @@map("messages")
 }
 
 model Comment {
@@ -632,6 +730,7 @@ model Report {
   targetPostId    String?          @map("target_post_id") @db.Uuid
   targetCommentId String?          @map("target_comment_id") @db.Uuid
   targetStoryId   String?          @map("target_story_id") @db.Uuid // BR-ST-08
+  targetMessageId String?          @map("target_message_id") @db.Uuid // BR-CH-08
   reportedUserId  String           @map("reported_user_id") @db.Uuid
   reason          ReportReason
   details         String?          @db.VarChar(1000)
@@ -647,6 +746,7 @@ model Report {
   targetPost    Post?              @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
   targetComment Comment?           @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
   targetStory   Story?             @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
+  targetMessage Message?           @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
   actions       ModerationAction[]
 
   @@index([status, createdAt])
@@ -654,6 +754,7 @@ model Report {
   @@index([targetPostId])
   @@index([targetCommentId])
   @@index([targetStoryId])
+  @@index([targetMessageId])
   @@map("reports")
 }
 
@@ -666,6 +767,7 @@ model ModerationAction {
   targetPostId    String?              @map("target_post_id") @db.Uuid
   targetCommentId String?              @map("target_comment_id") @db.Uuid
   targetStoryId   String?              @map("target_story_id") @db.Uuid
+  targetMessageId String?              @map("target_message_id") @db.Uuid
   note            String               @db.VarChar(500)
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
@@ -675,6 +777,7 @@ model ModerationAction {
   targetPost    Post?     @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
   targetComment Comment?  @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
   targetStory   Story?    @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
+  targetMessage Message?  @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([targetUserId])

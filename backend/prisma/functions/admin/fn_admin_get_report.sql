@@ -2,6 +2,8 @@
 -- or deleted content), other reports on the same target and the reported user's moderation
 -- history. Opening an OPEN report moves it to REVIEWING. A story's preview carries its media, kept
 -- while the report is open even after the story has ended (fn_maint_expire_stories; BR-ST-08).
+-- A message comes with only the 10 messages before it in that chat, oldest first: the admin sees
+-- what was reported and its context, never the whole conversation (BR-CH-08, BR-CH-09).
 CREATE OR REPLACE FUNCTION fn_admin_get_report(p_admin_id uuid, p_report_id uuid)
 RETURNS TABLE (
   report_id uuid, status report_status, target_type report_target_type, reason report_reason,
@@ -52,6 +54,20 @@ BEGIN
              LEFT JOIN media_variants tv ON tv.media_id = s.media_id AND tv.variant = 'THUMB'
              LEFT JOIN media_variants vv ON vv.media_id = s.media_id AND vv.variant = 'VIDEO_720'
              WHERE s.id = r.target_story_id)
+           WHEN 'MESSAGE' THEN (
+             SELECT jsonb_build_object('messageId', x.id, 'conversationId', x.conversation_id, 'kind', x.kind,
+                      'body', x.body, 'createdAt', x.created_at, 'deletedAt', x.deleted_at,
+                      'feedKey', fv.object_key,
+                      'context', COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object('messageId', c.id, 'senderUsername', cu.username,
+                                 'kind', c.kind, 'body', c.body, 'createdAt', c.created_at,
+                                 'deleted', c.deleted_at IS NOT NULL) ORDER BY c.id)
+                        FROM (SELECT * FROM messages p WHERE p.conversation_id = x.conversation_id AND p.id < x.id
+                              ORDER BY p.id DESC LIMIT 10) c
+                        JOIN users cu ON cu.id = c.sender_id), '[]'::jsonb))
+             FROM messages x
+             LEFT JOIN media_variants fv ON fv.media_id = x.media_id AND fv.variant = 'FEED'
+             WHERE x.id = r.target_message_id)
            ELSE jsonb_build_object('userId', ru.id, 'bio', ru.bio, 'postCount', ru.post_count)
          END,
          COALESCE((
@@ -59,8 +75,8 @@ BEGIN
                     'reporterUsername', ou.username, 'createdAt', o.created_at) ORDER BY o.created_at DESC)
            FROM reports o JOIN users ou ON ou.id = o.reporter_id
            WHERE o.id <> r.id AND o.target_type = r.target_type
-             AND COALESCE(o.target_post_id, o.target_comment_id, o.target_story_id, o.reported_user_id)
-               = COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.reported_user_id)), '[]'::jsonb),
+             AND COALESCE(o.target_post_id, o.target_comment_id, o.target_story_id, o.target_message_id, o.reported_user_id)
+               = COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.target_message_id, r.reported_user_id)), '[]'::jsonb),
          COALESCE((
            SELECT jsonb_agg(hist.item ORDER BY hist.created_at DESC) FROM (
              SELECT m.created_at, jsonb_build_object('action', m.action, 'note', m.note, 'adminName', ma.display_name,

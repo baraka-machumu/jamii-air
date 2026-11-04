@@ -20,10 +20,10 @@ database → backend → mobile → admin → UAT and device checks — and is s
 |---|---|---|---|---|
 | — | K.0 | Docs and design | BRS §6.3 | **Review** — docs written; canvas approved 2026-10-31; questions answered 2026-11-01 |
 | **P1** | K1 | Kidili brand & navigation | BR-BN-01…05, BR-FD-13 | **In progress** |
-| **P2** | K2 | The Ocean | BR-OC-01…06 | **In progress** — K2.1–K2.3b and K2.5 built; **on UAT and the phone since 2026-11-03** (owner's call, ahead of K1's device checks); device checks K2.a–c next |
-| **P3** | K3 | Stories | BR-ST-01…08 | **In progress** — started 2026-11-03 at the owner's request (with Chat after it), ahead of K2's device checks |
+| **P2** | K2 | The Ocean | BR-OC-01…06 | **In progress** — K2.1–K2.3b, K2.5–K2.7 built; on UAT and the phone since 2026-11-03 (K2.7, the comment-input fix, goes with the next deploy); device checks K2.a–f next |
+| **P3** | K3 | Stories | BR-ST-01…08 | **In progress** — K3.2–K3.5 built through every layer (Review), 2026-11-03; the reply to a story came with K5.4. Left: UAT deploy, EAS Update, device checks K3.a–e |
 | **P4** | K4 | Udaku rooms | BR-UD-01…11 | To do |
-| **P5** | K5 | Chat | BR-CH-01…10 | **In progress** — started 2026-11-04 at the owner's request, after Stories and ahead of K4 Udaku |
+| **P5** | K5 | Chat | BR-CH-01…10 | **In progress** — K5.1–K5.5 built through every layer (Review), 2026-11-04, before K4 at the owner's request. Left: UAT deploy, EAS Update, device checks K5.a–f |
 | **P6** | K6 | Shops | BR-SH-01…16 | To do; **K6d blocked by D-21** |
 
 ## Status
@@ -186,3 +186,7 @@ To be ticked on the reference Android against UAT, stage by stage.
 | — | K2.1 built while K1's device checks wait for the phone: database only, Review until K1 is Done, and no K2 deploy before then | 2026-11-01 | Engineer, after the owner's "proceed" |
 | — | K2 deployed to UAT and the phone before K1 is Done: the owner asked to start the Ocean (lifts the 2026-11-01 hold) | 2026-11-03 | Owner |
 | — | A view (BR-OC-04) is not counted for the author's own video, nor for a photo post (a no-op, not an error) | 2026-11-01 | Engineer |
+| — | Build Stories and then one-to-one Chat now: K3 and K5 go ahead of K2's device checks and before K4 Udaku; K3.1 (drawing the story camera) is skipped and the screens follow the canvas and Baraza | 2026-11-03 | Owner ("implement stories and then one to one chatting") |
+| — | Chat sending is REST, not a socket event: one retry-safe path (client id), the normal validation and rate limit; the socket carries events only | 2026-11-04 | Engineer |
+| — | Chat photos are private by storing their variants without a file extension (outside the bucket's public `*.webp` read) and signing 15-minute GETs; no new bucket or proxy | 2026-11-04 | Engineer |
+| — | A story with an open report keeps its media after it ends, so the moderator can still see it; nobody else can | 2026-11-03 | Engineer |

@@ -224,6 +224,44 @@ function Actions({ report, target, onPick }: {
         </Button>
       )}
 
+      {report.targetType === 'ROOM' && contentId && !deleted && !target.closedAt && (
+        <Button
+          variant="destructive"
+          onClick={() => onPick({
+            kind: 'moderation',
+            action: 'closeRoom',
+            id: contentId,
+            title: 'Close this room?',
+            description: 'Its posts disappear and nobody can join. Members see that it was closed for breaking the rules; the host also sees your note as the reason.',
+            confirmLabel: 'Close room',
+            destructive: true,
+            closes: true,
+          })}
+        >
+          Close room
+        </Button>
+      )}
+
+      {report.targetType === 'ROOM_POST' && contentId && !deleted && (
+        <Button
+          variant={hidden ? 'outline' : 'destructive'}
+          onClick={() => onPick({
+            kind: 'moderation',
+            action: hidden ? 'unhideRoomPost' : 'hideRoomPost',
+            id: contentId,
+            title: hidden ? 'Restore this room post?' : 'Hide this room post?',
+            description: hidden
+              ? 'Its room’s members see it again.'
+              : 'It disappears for the room’s members. The host still sees it, with your note as the reason.',
+            confirmLabel: hidden ? 'Restore' : 'Hide',
+            destructive: !hidden,
+            closes: !hidden,
+          })}
+        >
+          {hidden ? 'Restore room post' : 'Hide room post'}
+        </Button>
+      )}
+
       {report.targetType === 'MESSAGE' && contentId && !deleted && (
         <Button
           variant="destructive"
@@ -435,6 +473,47 @@ function TargetPreview({ type, target, reason }: { type: string; target: Target;
             {target.createdAt ? `Posted ${when(target.createdAt)}` : null}
             {target.expiresAt ? ` · ${new Date(target.expiresAt) > new Date() ? 'ends' : 'ended'} ${when(target.expiresAt)}` : null}
           </p>
+        </>
+      )}
+
+      {type === 'ROOM' && (
+        <>
+          <p className="font-medium">{target.name}</p>
+          {target.about && <p className="whitespace-pre-wrap">{target.about}</p>}
+          <p className="text-muted-foreground tabular-nums">
+            {target.memberCount ?? 0} members · {target.isListed ? 'listed' : 'unlisted'}
+            {target.closedAt ? ` · closed ${when(target.closedAt)}` : ''}
+            {target.createdAt ? ` · started ${when(target.createdAt)}` : ''}
+          </p>
+          {target.roomId && (
+            <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} to={`/rooms/${target.roomId}`}>
+              Open the room
+            </Link>
+          )}
+        </>
+      )}
+
+      {type === 'ROOM_POST' && (
+        <>
+          {(target.media as { kind?: string; feedUrl?: string | null; thumbUrl?: string | null; posterUrl?: string | null; videoUrl?: string | null }[] | undefined ?? []).map((item, i) => (
+            <BlurredMedia key={i}
+              src={(item.kind === 'VIDEO' ? item.posterUrl : item.feedUrl) ?? item.thumbUrl ?? ''}
+              videoSrc={item.kind === 'VIDEO' ? item.videoUrl : null}
+              alt="The reported room post’s media" reason={reasonLabel(reason)} className="max-h-[420px]" />
+          ))}
+          <blockquote className="whitespace-pre-wrap rounded-md border-l-2 bg-secondary/40 p-3" aria-label="The reported room post">
+            {target.body ?? (target.kind === 'PHOTO' || target.kind === 'VIDEO' ? '(no text)' : '—')}
+          </blockquote>
+          <p className="text-muted-foreground">
+            In {target.roomName ?? 'a room'}
+            {target.status && <StatusBadge className="ml-2" status={target.status} />}
+            {target.createdAt ? ` · posted ${when(target.createdAt)}` : ''}
+          </p>
+          {target.roomId && (
+            <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} to={`/rooms/${target.roomId}`}>
+              Open the room
+            </Link>
+          )}
         </>
       )}
 

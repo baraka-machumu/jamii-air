@@ -2735,6 +2735,953 @@
         ]
       }
     },
+    "/api/v1/rooms": {
+      "post": {
+        "operationId": "RoomsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start an Udaku room (BR-UD-01); you are its host and first member. At most 20 rooms",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/mine": {
+      "get": {
+        "operationId": "RoomsController_mine",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRoomPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your rooms, latest post first, with unread counts (BR-UD-07)",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/discover": {
+      "get": {
+        "operationId": "RoomsController_discover",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "topic",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEWS",
+                "ENTERTAINMENT",
+                "MUSIC",
+                "SPORTS",
+                "BUSINESS",
+                "FASHION",
+                "FOOD",
+                "TECH",
+                "FAITH",
+                "EDUCATION",
+                "COMMUNITY",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of the room name",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomCardPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rooms to join: listed open rooms you are not in, most members first, by topic or name",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/counts": {
+      "get": {
+        "operationId": "RoomsController_counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UdakuCounts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "For the Udaku tab’s dot: open, unmuted rooms with unseen posts (BR-UD-06)",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}": {
+      "get": {
+        "operationId": "RoomsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A room’s header and your place in it; listed or not (an unlisted room opens by link)",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "patch": {
+        "operationId": "RoomsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your room (host): only the fields sent change",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "RoomsController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your room (host): gone for everyone, with its posts",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/join": {
+      "put": {
+        "operationId": "RoomsController_join",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a room (idempotent; BR-UD-03)",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "RoomsController_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave a room (idempotent); the host cannot",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/mute": {
+      "put": {
+        "operationId": "RoomsController_mute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuteState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mute a room’s pushes (members; BR-UD-06)",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "RoomsController_unmute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuteState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unmute a room",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/read": {
+      "post": {
+        "operationId": "RoomsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRoomReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomReadState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "You have seen the room up to a post (default its latest): unread and views follow",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/posts": {
+      "get": {
+        "operationId": "RoomsController_posts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPostPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A room’s posts, newest first, with reactions, views and polls",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "post": {
+        "operationId": "RoomsController_createPost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe create: a repeat within 24 h returns the same post",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRoomPost"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post in your room (host only, BR-UD-02): text, 1–10 photos, one video or a poll",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/members": {
+      "get": {
+        "operationId": "RoomsController_members",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "banned",
+            "required": false,
+            "in": "query",
+            "description": "The people you banned instead of the members",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomMemberPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The members of your room, or the people you banned (host only)",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/members/{userId}/remove": {
+      "post": {
+        "operationId": "RoomsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomMemberState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a member (host); they may rejoin",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/members/{userId}/ban": {
+      "post": {
+        "operationId": "RoomsController_ban",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomMemberState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove and ban a member (host; BR-UD-10): the room is gone for them",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/rooms/{id}/members/{userId}/unban": {
+      "post": {
+        "operationId": "RoomsController_unban",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomMemberState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lift a ban (host): they may join again",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/room-posts/{id}": {
+      "delete": {
+        "operationId": "RoomsController_deletePost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a post in your room (host)",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/room-posts/{id}/reaction": {
+      "put": {
+        "operationId": "RoomsController_react",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomReactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomReactionState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "React to a room post with one of six reactions, or change it (members; BR-UD-04)",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "RoomsController_unreact",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomReactionState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove your reaction (idempotent)",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/v1/room-posts/{id}/vote": {
+      "post": {
+        "operationId": "RoomsController_vote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPoll"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vote in a poll, once (members; BR-UD-05); returns the results",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -3016,7 +3963,9 @@
                 "POST",
                 "COMMENT",
                 "STORY",
-                "MESSAGE"
+                "MESSAGE",
+                "ROOM",
+                "ROOM_POST"
               ]
             }
           }
@@ -3675,6 +4624,481 @@
           }
         ],
         "summary": "Remove a reported message: deleted for both people (BR-CH-08)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms": {
+      "get": {
+        "operationId": "AdminController_rooms",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Room name or host username (contains)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "Default: all",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "CLOSED",
+                "DELETED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Udaku rooms, newest first, with members and open reports (App Flow §16.11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms/{id}": {
+      "get": {
+        "operationId": "AdminController_room",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoomDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A room: host, latest posts in any state, open reports, moderation history",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms/{id}/close": {
+      "post": {
+        "operationId": "AdminController_closeRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close a room for breaking the rules (BR-UD-09); the host sees the note as the reason",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms/{id}/reopen": {
+      "post": {
+        "operationId": "AdminController_reopenRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reopen a closed room",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms/{id}/verify": {
+      "post": {
+        "operationId": "AdminController_verifyRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomVerifiedState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Give a room the verified mark (BR-UD-11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/rooms/{id}/unverify": {
+      "post": {
+        "operationId": "AdminController_unverifyRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomVerifiedState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a room’s verified mark",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/room-posts/{id}/hide": {
+      "post": {
+        "operationId": "AdminController_hideRoomPost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPostState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide a room post from its members (BR-UD-09); the host sees the note as the reason",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/room-posts/{id}/unhide": {
+      "post": {
+        "operationId": "AdminController_unhideRoomPost",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPostState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a hidden room post",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/verify": {
+      "post": {
+        "operationId": "AdminController_verifyUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserVerifiedState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Give an account the verified mark (BR-UD-11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/unverify": {
+      "post": {
+        "operationId": "AdminController_unverifyUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserVerifiedState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an account’s verified mark",
         "tags": [
           "admin"
         ]
@@ -4490,6 +5914,10 @@
             "type": "number",
             "description": "People waiting for you to accept; only ever non-zero on your own profile"
           },
+          "isVerified": {
+            "type": "boolean",
+            "description": "The verified mark, given by an admin only (BR-UD-11)"
+          },
           "shareUrl": {
             "type": "string",
             "description": "\"Copy profile link\": opens the profile in the app, else a landing page"
@@ -4516,6 +5944,7 @@
           "canSeeContent",
           "followRequested",
           "followRequestCount",
+          "isVerified",
           "shareUrl",
           "createdAt"
         ]
@@ -4674,7 +6103,7 @@
               "IMAGE",
               "VIDEO"
             ],
-            "description": "VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR or a MESSAGE"
+            "description": "VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR or a MESSAGE"
           },
           "purpose": {
             "type": "string",
@@ -4682,9 +6111,10 @@
               "POST",
               "AVATAR",
               "STORY",
-              "MESSAGE"
+              "MESSAGE",
+              "ROOM_POST"
             ],
-            "description": "MESSAGE: a photo in a chat, private to its two people"
+            "description": "MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts. A room photo is an AVATAR"
           },
           "mimeType": {
             "type": "string",
@@ -4763,7 +6193,8 @@
               "POST",
               "AVATAR",
               "STORY",
-              "MESSAGE"
+              "MESSAGE",
+              "ROOM_POST"
             ]
           },
           "status": {
@@ -5714,7 +7145,9 @@
               "POST",
               "COMMENT",
               "STORY",
-              "MESSAGE"
+              "MESSAGE",
+              "ROOM",
+              "ROOM_POST"
             ]
           },
           "targetId": {
@@ -6513,6 +7946,828 @@
           "muted"
         ]
       },
+      "CreateRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Unique among your rooms"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What the room is about"
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "NEWS",
+              "ENTERTAINMENT",
+              "MUSIC",
+              "SPORTS",
+              "BUSINESS",
+              "FASHION",
+              "FOOD",
+              "TECH",
+              "FAITH",
+              "EDUCATION",
+              "COMMUNITY",
+              "OTHER"
+            ]
+          },
+          "isListed": {
+            "type": "boolean",
+            "default": true,
+            "description": "Shown in Rooms to join; otherwise opened by link only (BR-UD-03)"
+          },
+          "avatarMediaId": {
+            "type": "string",
+            "description": "An upload with purpose AVATAR: the room photo"
+          }
+        },
+        "required": [
+          "name",
+          "topic"
+        ]
+      },
+      "RoomHost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean",
+            "description": "Given by an admin only (BR-UD-11)"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "isVerified"
+        ]
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "NEWS",
+              "ENTERTAINMENT",
+              "MUSIC",
+              "SPORTS",
+              "BUSINESS",
+              "FASHION",
+              "FOOD",
+              "TECH",
+              "FAITH",
+              "EDUCATION",
+              "COMMUNITY",
+              "OTHER"
+            ]
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarLargeUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The larger photo, for the room header"
+          },
+          "isListed": {
+            "type": "boolean"
+          },
+          "isVerified": {
+            "type": "boolean",
+            "description": "Given by an admin only (BR-UD-11)"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "postCount": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "Closed by Kidili for breaking the rules (BR-UD-09): no posts, no joining"
+          },
+          "closedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it was closed; the host only"
+          },
+          "host": {
+            "$ref": "#/components/schemas/RoomHost"
+          },
+          "isHost": {
+            "type": "boolean"
+          },
+          "isMember": {
+            "type": "boolean"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "unreadCount": {
+            "type": "number",
+            "description": "Posts after your read mark, up to 100"
+          },
+          "shareUrl": {
+            "type": "string",
+            "description": "The link that opens this room, listed or not"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "about",
+          "topic",
+          "avatarUrl",
+          "avatarLargeUrl",
+          "isListed",
+          "isVerified",
+          "memberCount",
+          "postCount",
+          "closed",
+          "closedReason",
+          "host",
+          "isHost",
+          "isMember",
+          "muted",
+          "unreadCount",
+          "shareUrl",
+          "createdAt"
+        ]
+      },
+      "MyRoom": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "isHost": {
+            "type": "boolean"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "lastPostKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "VIDEO",
+              "POLL"
+            ]
+          },
+          "lastPostPreview": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest post’s text, up to 140 characters"
+          },
+          "lastPostAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "unreadCount": {
+            "type": "number",
+            "description": "Up to 100; 0 for a closed room"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatarUrl",
+          "isVerified",
+          "memberCount",
+          "isHost",
+          "muted",
+          "closed",
+          "lastPostKind",
+          "lastPostPreview",
+          "lastPostAt",
+          "unreadCount"
+        ]
+      },
+      "MyRoomPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyRoom"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RoomCardHost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName"
+        ]
+      },
+      "RoomCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "NEWS",
+              "ENTERTAINMENT",
+              "MUSIC",
+              "SPORTS",
+              "BUSINESS",
+              "FASHION",
+              "FOOD",
+              "TECH",
+              "FAITH",
+              "EDUCATION",
+              "COMMUNITY",
+              "OTHER"
+            ]
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "lastPostAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "host": {
+            "$ref": "#/components/schemas/RoomCardHost"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "about",
+          "topic",
+          "avatarUrl",
+          "isVerified",
+          "memberCount",
+          "lastPostAt",
+          "host"
+        ]
+      },
+      "RoomCardPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomCard"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "UdakuCounts": {
+        "type": "object",
+        "properties": {
+          "unreadRooms": {
+            "type": "number",
+            "description": "Open, unmuted rooms with posts you have not seen (the dot on the Udaku tab)"
+          }
+        },
+        "required": [
+          "unreadRooms"
+        ]
+      },
+      "UpdateRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "about": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 300,
+            "description": "null or \"\" clears it"
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "NEWS",
+              "ENTERTAINMENT",
+              "MUSIC",
+              "SPORTS",
+              "BUSINESS",
+              "FASHION",
+              "FOOD",
+              "TECH",
+              "FAITH",
+              "EDUCATION",
+              "COMMUNITY",
+              "OTHER"
+            ]
+          },
+          "isListed": {
+            "type": "boolean"
+          },
+          "avatarMediaId": {
+            "type": "string",
+            "nullable": true,
+            "description": "An upload with purpose AVATAR; null removes the photo"
+          }
+        }
+      },
+      "JoinState": {
+        "type": "object",
+        "properties": {
+          "joined": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "joined",
+          "memberCount"
+        ]
+      },
+      "MarkRoomReadDto": {
+        "type": "object",
+        "properties": {
+          "upTo": {
+            "type": "string",
+            "description": "The newest post you have seen; omitted = the room’s latest"
+          }
+        }
+      },
+      "RoomReadState": {
+        "type": "object",
+        "properties": {
+          "readUpTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "unreadCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "readUpTo",
+          "unreadCount"
+        ]
+      },
+      "RoomPollOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "voteCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "Once you have voted, or to the host"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "voteCount"
+        ]
+      },
+      "RoomPoll": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomPollOption"
+            }
+          },
+          "myOptionId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Your vote; votes are final"
+          },
+          "voteCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "All votes; once you have voted, or to the host"
+          }
+        },
+        "required": [
+          "options",
+          "myOptionId",
+          "voteCount"
+        ]
+      },
+      "RoomReactionCounts": {
+        "type": "object",
+        "properties": {
+          "LOVE": {
+            "type": "number"
+          },
+          "FIRE": {
+            "type": "number"
+          },
+          "LAUGH": {
+            "type": "number"
+          },
+          "WOW": {
+            "type": "number"
+          },
+          "SAD": {
+            "type": "number"
+          },
+          "CLAP": {
+            "type": "number"
+          }
+        }
+      },
+      "RoomPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "VIDEO",
+              "POLL"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROCESSING",
+              "PUBLISHED",
+              "FAILED",
+              "HIDDEN"
+            ],
+            "description": "Not PUBLISHED: the host’s own view only"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostMedia"
+            }
+          },
+          "poll": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomPoll"
+              }
+            ]
+          },
+          "reactionCount": {
+            "type": "number"
+          },
+          "reactionCounts": {
+            "description": "Only the reactions someone chose",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomReactionCounts"
+              }
+            ]
+          },
+          "myReaction": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "LOVE",
+              "FIRE",
+              "LAUGH",
+              "WOW",
+              "SAD",
+              "CLAP"
+            ]
+          },
+          "viewCount": {
+            "type": "number",
+            "description": "Members who have seen it (BR-UD-08)"
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "HIDDEN: why Kidili hid it; the host only"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "status",
+          "media",
+          "poll",
+          "reactionCount",
+          "reactionCounts",
+          "myReaction",
+          "viewCount",
+          "hiddenReason",
+          "createdAt"
+        ]
+      },
+      "RoomPostPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomPost"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "CreateRoomPostDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "VIDEO",
+              "POLL"
+            ],
+            "description": "TEXT; PHOTO (1–10 photos); VIDEO (one, ≤ 60 s); POLL (body is the question)"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Required for TEXT and POLL (a question of ≤ 300); optional with media"
+          },
+          "mediaIds": {
+            "description": "Uploads with purpose ROOM_POST, in order",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pollOptions": {
+            "description": "POLL only: 2–4 distinct options of ≤ 80 characters",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CreatedRoomPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROCESSING",
+              "PUBLISHED",
+              "FAILED",
+              "HIDDEN",
+              "DELETED"
+            ],
+            "description": "Text and polls are PUBLISHED at once; photos and videos PROCESSING until ready"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "RoomMember": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/RoomHost"
+          },
+          "isHost": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "string",
+            "description": "When they joined, or for the banned list when they were banned"
+          }
+        },
+        "required": [
+          "user",
+          "isHost",
+          "since"
+        ]
+      },
+      "RoomMemberPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomMember"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "RoomMemberState": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "isMember": {
+            "type": "boolean"
+          },
+          "banned": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "isMember",
+          "banned"
+        ]
+      },
+      "RoomReactionDto": {
+        "type": "object",
+        "properties": {
+          "reaction": {
+            "type": "string",
+            "enum": [
+              "LOVE",
+              "FIRE",
+              "LAUGH",
+              "WOW",
+              "SAD",
+              "CLAP"
+            ]
+          }
+        },
+        "required": [
+          "reaction"
+        ]
+      },
+      "RoomReactionState": {
+        "type": "object",
+        "properties": {
+          "myReaction": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "LOVE",
+              "FIRE",
+              "LAUGH",
+              "WOW",
+              "SAD",
+              "CLAP"
+            ]
+          },
+          "reactionCount": {
+            "type": "number"
+          },
+          "reactionCounts": {
+            "$ref": "#/components/schemas/RoomReactionCounts"
+          }
+        },
+        "required": [
+          "myReaction",
+          "reactionCount",
+          "reactionCounts"
+        ]
+      },
+      "VoteDto": {
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionId"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -6706,7 +8961,9 @@
               "POST",
               "COMMENT",
               "STORY",
-              "MESSAGE"
+              "MESSAGE",
+              "ROOM",
+              "ROOM_POST"
             ]
           },
           "reason": {
@@ -6750,10 +9007,18 @@
             "type": "string",
             "nullable": true
           },
+          "targetRoomId": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetRoomPostId": {
+            "type": "string",
+            "nullable": true
+          },
           "targetPreview": {
             "type": "string",
             "nullable": true,
-            "description": "Caption, comment excerpt or story text"
+            "description": "Caption, comment excerpt, story or message text, room name or room post text"
           },
           "targetThumbUrl": {
             "type": "string",
@@ -6779,6 +9044,8 @@
           "targetCommentId",
           "targetStoryId",
           "targetMessageId",
+          "targetRoomId",
+          "targetRoomPostId",
           "targetPreview",
           "targetThumbUrl",
           "openReportsOnTarget"
@@ -6871,7 +9138,9 @@
             "nullable": true
           },
           "body": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "A comment, message or room post; null for a photo without text"
           },
           "text": {
             "type": "string",
@@ -6880,11 +9149,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "IMAGE",
-              "VIDEO"
-            ],
-            "description": "A story's media kind"
+            "description": "A story's media kind (IMAGE, VIDEO); a message's or a room post's kind"
           },
           "bio": {
             "type": "string",
@@ -6921,6 +9186,62 @@
           "deletedAt": {
             "type": "string",
             "nullable": true
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "roomPostId": {
+            "type": "string"
+          },
+          "roomName": {
+            "type": "string",
+            "description": "A room post: the room it is in"
+          },
+          "name": {
+            "type": "string",
+            "description": "A room's name"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true
+          },
+          "topic": {
+            "type": "string"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "isListed": {
+            "type": "boolean"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "A room post's photos or video"
+          },
+          "poll": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "A room post's poll, with its votes"
           }
         }
       },
@@ -6987,6 +9308,11 @@
             "type": "string",
             "nullable": true
           },
+          "roomPostId": {
+            "type": "string",
+            "nullable": true,
+            "description": "A room page: the room post it was about"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -7052,7 +9378,7 @@
             "nullable": true
           },
           "target": {
-            "description": "Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content",
+            "description": "Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReportTarget"
@@ -7336,6 +9662,10 @@
           "isPrivate": {
             "type": "boolean",
             "description": "A private account (BR-PR-06); moderators still see all of it"
+          },
+          "isVerified": {
+            "type": "boolean",
+            "description": "The verified mark (BR-UD-11): set here only"
           }
         },
         "required": [
@@ -7360,7 +9690,8 @@
           "recentPosts",
           "reportsAgainst",
           "moderationHistory",
-          "isPrivate"
+          "isPrivate",
+          "isVerified"
         ]
       },
       "ModerationDto": {
@@ -7657,6 +9988,344 @@
           "messageId",
           "conversationId",
           "senderId"
+        ]
+      },
+      "AdminRoomItem": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isListed": {
+            "type": "boolean"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "postCount": {
+            "type": "number"
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "hostUsername": {
+            "type": "string"
+          },
+          "openReports": {
+            "type": "number",
+            "description": "Open reports on the room or any of its posts"
+          }
+        },
+        "required": [
+          "roomId",
+          "name",
+          "topic",
+          "avatarUrl",
+          "isListed",
+          "isVerified",
+          "memberCount",
+          "postCount",
+          "closedAt",
+          "deletedAt",
+          "createdAt",
+          "hostId",
+          "hostUsername",
+          "openReports"
+        ]
+      },
+      "AdminRoomPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRoomItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminRoomPost": {
+        "type": "object",
+        "properties": {
+          "roomPostId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "VIDEO",
+              "POLL"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROCESSING",
+              "PUBLISHED",
+              "FAILED",
+              "HIDDEN",
+              "DELETED"
+            ]
+          },
+          "reactionCount": {
+            "type": "number"
+          },
+          "viewCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "hiddenAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "feedUrl, thumbUrl, posterUrl, videoUrl per item"
+          },
+          "poll": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "POLL: options with their votes"
+          }
+        },
+        "required": [
+          "roomPostId",
+          "kind",
+          "body",
+          "status",
+          "reactionCount",
+          "viewCount",
+          "createdAt",
+          "hiddenAt",
+          "hiddenReason",
+          "deletedAt",
+          "media",
+          "poll"
+        ]
+      },
+      "AdminRoomDetail": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true
+          },
+          "topic": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "320 px"
+          },
+          "isListed": {
+            "type": "boolean"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "number"
+          },
+          "postCount": {
+            "type": "number"
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "hostUsername": {
+            "type": "string"
+          },
+          "hostDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "hostStatus": {
+            "type": "string"
+          },
+          "hostIsVerified": {
+            "type": "boolean"
+          },
+          "posts": {
+            "description": "The latest 50, any state",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRoomPost"
+            }
+          },
+          "openReports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Open reports on the room or its posts"
+          },
+          "moderationHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationEntry"
+            }
+          }
+        },
+        "required": [
+          "roomId",
+          "name",
+          "about",
+          "topic",
+          "avatarUrl",
+          "isListed",
+          "isVerified",
+          "memberCount",
+          "postCount",
+          "closedAt",
+          "closedReason",
+          "deletedAt",
+          "createdAt",
+          "hostId",
+          "hostUsername",
+          "hostDisplayName",
+          "hostStatus",
+          "hostIsVerified",
+          "posts",
+          "openReports",
+          "moderationHistory"
+        ]
+      },
+      "RoomState": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roomId",
+          "closed"
+        ]
+      },
+      "RoomVerifiedState": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string"
+          },
+          "isVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roomId",
+          "isVerified"
+        ]
+      },
+      "RoomPostState": {
+        "type": "object",
+        "properties": {
+          "roomPostId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED",
+              "HIDDEN"
+            ]
+          }
+        },
+        "required": [
+          "roomPostId",
+          "status"
+        ]
+      },
+      "UserVerifiedState": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "isVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "isVerified"
         ]
       },
       "InviteUse": {
@@ -8075,6 +10744,7 @@
             "type": "string",
             "enum": [
               "ACCOUNT_NOT_ACTIVE",
+              "ALREADY_VOTED",
               "ACCOUNT_PENDING_DELETION",
               "ACCOUNT_SUSPENDED",
               "ADMIN_FORBIDDEN",
@@ -8085,6 +10755,7 @@
               "CANNOT_BLOCK_SELF",
               "CANNOT_FOLLOW_SELF",
               "CANNOT_MESSAGE_SELF",
+              "CANNOT_REMOVE_HOST",
               "CANNOT_REPORT_SELF",
               "CAPTION_TOO_LONG",
               "CHALLENGE_EXPIRED",
@@ -8094,8 +10765,10 @@
               "EMAIL_TAKEN",
               "FOLLOW_REQUEST_NOT_FOUND",
               "FORBIDDEN",
+              "HOST_CANNOT_LEAVE",
               "IDEMPOTENCY_KEY_REUSED",
               "INTERNAL_ERROR",
+              "INVALID_ACTION",
               "INVALID_CREDENTIALS",
               "INVALID_CURSOR",
               "INVALID_IDEMPOTENCY_KEY",
@@ -8109,16 +10782,21 @@
               "MEDIA_NOT_ATTACHABLE",
               "MEDIA_NOT_FOUND",
               "MEDIA_NOT_UPLOADED",
+              "MEMBER_NOT_FOUND",
               "MESSAGE_EMPTY",
               "MESSAGE_NOT_FOUND",
               "MESSAGE_REQUEST_PENDING",
               "MESSAGE_TOO_LONG",
+              "NOT_A_MEMBER",
               "NOT_FOUND",
               "NOT_OWNER",
+              "NOT_ROOM_HOST",
               "NOTE_REQUIRED",
               "PASSWORD_TOO_COMMON",
               "PASSWORD_TOO_SHORT",
               "PAYLOAD_TOO_LARGE",
+              "POLL_OPTION_INVALID",
+              "POLL_OPTIONS_INVALID",
               "POST_NOT_FOUND",
               "RATE_LIMITED",
               "REPORT_ALREADY_HANDLED",
@@ -8126,6 +10804,14 @@
               "RESET_CODE_EXPIRED",
               "RESET_CODE_INVALID",
               "RESET_CODE_LOCKED",
+              "ROOM_ABOUT_TOO_LONG",
+              "ROOM_CLOSED",
+              "ROOM_LIMIT",
+              "ROOM_NAME_INVALID",
+              "ROOM_NAME_TAKEN",
+              "ROOM_NOT_FOUND",
+              "ROOM_POST_INVALID",
+              "ROOM_POST_NOT_FOUND",
               "SERVICE_UNAVAILABLE",
               "SESSION_EXPIRED",
               "SESSION_INVALID",

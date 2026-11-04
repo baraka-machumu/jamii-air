@@ -10,7 +10,7 @@
 // label is what a screen reader and a touch user get.
 import { useState } from 'react';
 import {
-  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Menu, Monitor, Moon, ScrollText,
+  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, ScrollText,
   Shield, Sun, Users, X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
@@ -43,6 +43,7 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
       { to: '/', label: 'Dashboard', icon: Gauge },
       { to: '/reports', label: 'Reports', icon: FileWarning },
       { to: '/users', label: 'Users', icon: Users },
+      { to: '/rooms', label: 'Udaku rooms', icon: Megaphone },
     ],
   },
   {

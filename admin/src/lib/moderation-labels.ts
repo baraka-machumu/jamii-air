@@ -5,7 +5,8 @@
 export const MODERATION_ACTIONS = [
   'HIDE_POST', 'UNHIDE_POST', 'HIDE_COMMENT', 'UNHIDE_COMMENT',
   'SUSPEND_USER', 'REINSTATE_USER', 'REVOKE_USER_SESSIONS',
-  'RESOLVE_REPORT', 'DISMISS_REPORT',
+  'RESOLVE_REPORT', 'DISMISS_REPORT', 'REMOVE_STORY', 'REMOVE_MESSAGE',
+  'HIDE_ROOM_POST', 'UNHIDE_ROOM_POST', 'CLOSE_ROOM', 'REOPEN_ROOM', 'VERIFY_ROOM', 'UNVERIFY_ROOM', 'VERIFY_USER', 'UNVERIFY_USER',
 ] as const;
 
 /** What the admin side writes through `fn__admin_audit`. */
@@ -25,6 +26,16 @@ const ACTIONS: Record<string, string> = {
   REVOKE_USER_SESSIONS: 'Signed the account out everywhere',
   RESOLVE_REPORT: 'Resolved a report',
   DISMISS_REPORT: 'Dismissed a report',
+  REMOVE_STORY: 'Removed a story',
+  REMOVE_MESSAGE: 'Removed a message',
+  HIDE_ROOM_POST: 'Hid a room post',
+  UNHIDE_ROOM_POST: 'Restored a room post',
+  CLOSE_ROOM: 'Closed the room',
+  REOPEN_ROOM: 'Reopened the room',
+  VERIFY_ROOM: 'Verified the room',
+  UNVERIFY_ROOM: 'Removed the room’s verified mark',
+  VERIFY_USER: 'Verified the account',
+  UNVERIFY_USER: 'Removed the account’s verified mark',
   INVITE_CREATED: 'Created an invite code',
   INVITE_REVOKED: 'Revoked an invite code',
   ADMIN_BOOTSTRAPPED: 'Created the first super-admin',

@@ -36,6 +36,24 @@ const ACTIONS = {
     call(api.POST('/api/v1/admin/messages/{id}/remove', { params: { path: { id } }, body })),
   removeStory: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/stories/{id}/remove', { params: { path: { id } }, body })),
+  // BR-UD-09: a room post is hidden from its members (its host sees the note as the reason); a room
+  // is closed, and reopened. BR-UD-11: the verified mark, on a room or an account, is a note alone.
+  hideRoomPost: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/room-posts/{id}/hide', { params: { path: { id } }, body })),
+  unhideRoomPost: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/room-posts/{id}/unhide', { params: { path: { id } }, body })),
+  closeRoom: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/rooms/{id}/close', { params: { path: { id } }, body })),
+  reopenRoom: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/rooms/{id}/reopen', { params: { path: { id } }, body })),
+  verifyRoom: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/rooms/{id}/verify', { params: { path: { id } }, body: { note: body.note } })),
+  unverifyRoom: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/rooms/{id}/unverify', { params: { path: { id } }, body: { note: body.note } })),
+  verifyUser: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/users/{id}/verify', { params: { path: { id } }, body: { note: body.note } })),
+  unverifyUser: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/users/{id}/unverify', { params: { path: { id } }, body: { note: body.note } })),
   suspendUser: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/users/{id}/suspend', { params: { path: { id } }, body })),
   reinstateUser: (id: string, body: NoteInput) =>

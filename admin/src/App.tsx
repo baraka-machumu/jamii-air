@@ -13,6 +13,8 @@ import Login from '@/routes/Login';
 import Post from '@/routes/Post';
 import Report from '@/routes/Report';
 import Reports from '@/routes/Reports';
+import Room from '@/routes/Room';
+import Rooms from '@/routes/Rooms';
 import User from '@/routes/User';
 import Users from '@/routes/Users';
 import { useSession } from '@/stores/session';
@@ -49,6 +51,8 @@ export function App() {
         <Route path="posts/:id" element={<Post />} />
         <Route path="users" element={<Users />} />
         <Route path="users/:id" element={<User />} />
+        <Route path="rooms" element={<Rooms />} />
+        <Route path="rooms/:id" element={<Room />} />
         <Route path="invites" element={<Invites />} />
         <Route path="audit-log" element={<AuditLog />} />
         <Route path="admins" element={<Admins />} />

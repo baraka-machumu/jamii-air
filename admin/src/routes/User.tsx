@@ -54,7 +54,10 @@ export default function User() {
           <span className="size-12 rounded-full bg-secondary" aria-hidden="true" />
         )}
         <div>
-          <h1 className="text-xl font-semibold">{data.displayName ?? data.username}</h1>
+          <h1 className="text-xl font-semibold">
+            {data.displayName ?? data.username}
+            {data.isVerified && <span className="ml-2 text-sm font-medium text-success">✓ verified</span>}
+          </h1>
           <p className="text-muted-foreground">{who}</p>
         </div>
         <StatusBadge status={data.status} />
@@ -197,6 +200,25 @@ export default function User() {
               {data.activeSessions === 0 && (
                 <p className="text-muted-foreground">They are not signed in anywhere.</p>
               )}
+
+              <Button
+                variant="outline"
+                onClick={() => setPending(data.isVerified ? {
+                  action: 'unverifyUser',
+                  title: `Remove ${who}’s verified mark?`,
+                  description: 'The account no longer shows the verified mark in the app.',
+                  confirmLabel: 'Remove mark',
+                  done: 'Verified mark removed',
+                } : {
+                  action: 'verifyUser',
+                  title: `Verify ${who}?`,
+                  description: 'The account shows a verified mark in the app (BR-UD-11). Nobody can ask for it; only an admin gives it.',
+                  confirmLabel: 'Verify',
+                  done: 'Account verified',
+                })}
+              >
+                {data.isVerified ? 'Remove the verified mark' : 'Verify the account'}
+              </Button>
             </div>
           </Card>
         </div>

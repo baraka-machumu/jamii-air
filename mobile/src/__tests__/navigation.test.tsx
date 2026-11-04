@@ -42,18 +42,18 @@ describe('bottom bar (BR-BN-02)', () => {
     expect(screen.queryByTestId('tab-activity')).toBeNull();
   });
 
-  it('shows Udaku as coming soon until its stage, and Chat', async () => {
+  it('opens Udaku and Chat', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-udaku'));
-    expect(await screen.findByText(/a host posts the news/)).toBeTruthy();
+    expect(await screen.findByText('Join a room to see updates here')).toBeTruthy();
     fireEvent.press(screen.getByTestId('tab-chat'));
     expect(await screen.findByTestId('chat-list')).toBeTruthy();
   });
 });
 
 describe('Create menu (§16.5)', () => {
-  it('opens from the +, with Post, Ocean video and Story live and the rest coming soon', async () => {
+  it('opens from the +, with Post, Ocean video, Story and Udaku update live and Sell coming soon', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-create'));
@@ -63,10 +63,9 @@ describe('Create menu (§16.5)', () => {
     expect(within(sheet).getByText('A short vertical video for The Ocean')).toBeTruthy();
     expect(screen.getByTestId('create-ocean').props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByTestId('create-story').props.accessibilityState).toMatchObject({ disabled: false });
-    for (const key of ['udaku', 'sell']) {
-      expect(screen.getByTestId(`create-${key}`).props.accessibilityState).toMatchObject({ disabled: true });
-    }
-    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(2);
+    expect(screen.getByTestId('create-udaku').props.accessibilityState).toMatchObject({ disabled: false });
+    expect(screen.getByTestId('create-sell').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(1);
   });
 
   it('Post opens New post', async () => {

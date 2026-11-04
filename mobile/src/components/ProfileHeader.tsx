@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { squircle } from '@/theme/tokens';
 import type { Ring } from '@/api/stories';
 import { KangaBand } from './KangaBand';
+import { Verified } from './rooms/Verified';
 import { StoryAvatar } from './StoryRing';
 import { Text } from './Text';
 
@@ -19,7 +20,7 @@ const PHOTO = 88;
 const RING = 4;
 
 export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, photo, actions, ring = null, onStory }: {
-  user: { username: string; displayName: string | null; bio: string | null; avatarUrl: string | null; avatarLargeUrl: string | null; postCount: number; followerCount: number; followingCount: number };
+  user: { username: string; displayName: string | null; bio: string | null; isVerified?: boolean; avatarUrl: string | null; avatarLargeUrl: string | null; postCount: number; followerCount: number; followingCount: number };
   /** Shown instead of user.followerCount (an optimistic follow moves it). */
   followerCount?: number;
   onFollowers?: () => void;
@@ -63,7 +64,10 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
       </View>
 
       <View style={{ marginTop: space.xs, gap: 2 }}>
-        <Text variant="heading" numberOfLines={2}>{user.displayName || user.username}</Text>
+        <View style={styles.nameLine}>
+          <Text variant="heading" numberOfLines={2} style={styles.shrink}>{user.displayName || user.username}</Text>
+          {user.isVerified ? <Verified size={20} /> : null}
+        </View>
         <Text muted>@{user.username}</Text>
       </View>
       {user.bio ? <Text style={{ marginTop: space.xs }}>{user.bio}</Text> : null}
@@ -78,6 +82,8 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
 }
 
 const styles = StyleSheet.create({
+  nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  shrink: { flexShrink: 1 },
   cover: { height: COVER, overflow: 'hidden' },
   actions: { position: 'absolute', top: 10, flexDirection: 'row', gap: 8 },
   band: { position: 'absolute', left: 0, right: 0, bottom: 0 },

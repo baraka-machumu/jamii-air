@@ -155,6 +155,11 @@ function RootStack() {
           <Stack.Screen name="chat/[userId]" />
           <Stack.Screen name="chat/c/[id]" />
           <Stack.Screen name="chat/new" />
+          <Stack.Screen name="r/[id]" />
+          <Stack.Screen name="room/new" />
+          <Stack.Screen name="room/pick" />
+          <Stack.Screen name="room/poll/[id]" />
+          <Stack.Screen name="room/members/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarding}>
           <Stack.Screen name="onboarding/index" />

@@ -362,6 +362,7 @@ describe('Deep links (§12)', () => {
     expect(linkTarget('https://jamii.test/p/abc')).toBe('/p/abc');
     expect(linkTarget('http://192.168.0.65:3000/u/amina?ref=x')).toBe('/u/amina');
     expect(linkTarget('jamiiair://p/abc')).toBe('/p/abc');
+    expect(linkTarget('https://kidili.test/r/room-1')).toBe('/r/room-1'); // an Udaku room (BR-UD-03)
     expect(linkTarget('jamiiair:///u/amina/')).toBe('/u/amina');
     expect(linkTarget('/p/abc')).toBe('/p/abc');
     expect(linkTarget('https://jamii.test/settings')).toBeNull();

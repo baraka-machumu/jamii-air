@@ -35,6 +35,11 @@ import StoryViewers from '@/app/story/viewers/[id]';
 import ChatWith from '@/app/chat/[userId]';
 import ChatById from '@/app/chat/c/[id]';
 import NewChat from '@/app/chat/new';
+import RoomScreen from '@/app/r/[id]';
+import RoomMembers from '@/app/room/members/[id]';
+import StartRoom from '@/app/room/new';
+import PickRoom from '@/app/room/pick';
+import NewPoll from '@/app/room/poll/[id]';
 
 export const routes = {
   _layout: RootLayout,
@@ -73,4 +78,9 @@ export const routes = {
   'chat/[userId]': ChatWith,
   'chat/c/[id]': ChatById,
   'chat/new': NewChat,
+  'r/[id]': RoomScreen,
+  'room/new': StartRoom,
+  'room/pick': PickRoom,
+  'room/poll/[id]': NewPoll,
+  'room/members/[id]': RoomMembers,
 };

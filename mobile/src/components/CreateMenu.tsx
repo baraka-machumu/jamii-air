@@ -20,6 +20,7 @@ const HREF: Partial<Record<Key, Href>> = {
   post: '/create',
   story: '/story/new',
   ocean: { pathname: '/create', params: { kind: 'video' } },
+  udaku: '/room/pick',
 };
 
 export function openCreateMenu(): void {

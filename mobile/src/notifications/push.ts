@@ -21,6 +21,7 @@ import { api, appVersion, call } from '@/api/client';
 import { notificationPath, notificationsKey } from '@/api/notifications';
 import { showToast } from '@/components/Toast';
 import { refreshChatLists } from '@/api/chat';
+import { refreshRoomLists } from '@/api/rooms';
 import { useOpenChat } from '@/chat/open';
 import i18n, { resolveLanguage } from '@/i18n';
 import { rememberLink } from '@/links/pendingLink';
@@ -112,12 +113,14 @@ export async function enablePush(): Promise<PushPermission> {
   return status;
 }
 
-type PushData = { type?: string; postId?: string; username?: string; conversationId?: string };
+type PushData = { type?: string; postId?: string; username?: string; conversationId?: string; roomId?: string };
 
 function pathOf(data: unknown): string | null {
   const d = (data ?? {}) as PushData;
   // A chat message (BR-CH-02): the chat it belongs to.
   if (d.type === 'MESSAGE') return d.conversationId ? `/chat/c/${encodeURIComponent(d.conversationId)}` : '/chat';
+  // A new post in an Udaku room (BR-UD-06): the room.
+  if (d.type === 'ROOM_POST') return d.roomId ? `/r/${encodeURIComponent(d.roomId)}` : '/udaku';
   return d.type ? notificationPath({ type: d.type, postId: d.postId, username: d.username }) : null;
 }
 
@@ -154,6 +157,7 @@ export function usePushHandling(signedIn: boolean): void {
         refreshChatLists(queryClient);
         if (chat.conversationId && useOpenChat.getState().conversationId === chat.conversationId) return;
       }
+      if (chat.type === 'ROOM_POST') refreshRoomLists(queryClient);
       showToast(body || title || i18n.t('notifications.new'), { position: 'top' });
       void queryClient.invalidateQueries({ queryKey: notificationsKey });
     });

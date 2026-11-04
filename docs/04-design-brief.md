@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -421,7 +421,7 @@ alternating sides; Saved and hashtag grids use it too.
 
 The Create sheet says "Share something" with ✕, then **tiles**: Post (terracotta) and Ocean video
 (deep water) large, Story (lilac) and Udaku update (teal) below, Sell a product as a wide row.
-Items not built yet are faded and say "Coming soon" — since K3 only Udaku update and Sell a product.
+Items not built yet are faded and say "Coming soon" — since K4.4 only Sell a product.
 
 ### 16.11 Stories (K3.4, 2026-11-03)
 
@@ -449,6 +449,19 @@ reply shows the story's thumbnail above the words. A **request** opens with a `b
 heading style with a white **+** squircle, the section pills (All · Unread · Requests (N)), rows
 with a 52 pt squircle avatar, the last message muted (bold and dark while unread), *typing…* in
 `brand`, and the unread count in a `brand` pill. The dock's Chat tab carries a terracotta dot.
+
+### 16.13 Udaku rooms (K4.4, 2026-11-04)
+
+Udaku is the **teal** (`accent`) feature, as its Create tile already was: the verified mark is a
+small teal disc with a white check; topic chips, the unread pill, the Host chip (`accentSoft`) and
+the composer's photo, video and poll buttons are teal; Join and Joined use the shared soft and
+secondary buttons. Rooms to join are white 156 pt cards with 20 pt corners and a 56 pt squircle;
+Your rooms are rows like the Chats list. A room post is a white card (20 pt corners, hairline) —
+media edge to edge, then text, then a footer of reaction chips (emoji and count, 14 pt pill, yours
+`brandSoft` with a `brand` border) and the views and time in muted caption. A poll's options are
+`brand`-outlined 44 pt buttons that become bars (`brandSoft` for yours, sand for the rest) with
+the percentage on the right. A closed room is a lock in `danger` with the notice centred. The
+composer reuses Chat's input and terracotta Send bubble.
 
 ### 16.10 Not changed
 

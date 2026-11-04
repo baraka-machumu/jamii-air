@@ -13,6 +13,7 @@ import { useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bubble, maxFontScale, overlay, squircle, touchTarget } from '@/theme/tokens';
 import { useChatCounts } from '@/api/chat';
+import { useUdakuCounts } from '@/api/rooms';
 import { openCreateMenu } from './CreateMenu';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -35,13 +36,14 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
   const ocean = useHomeSection((s) => s.section === 'ocean') && state.routes[state.index]?.name === 'index';
   const counts = useChatCounts().data;
   const chatDot = (counts?.unreadChats ?? 0) + (counts?.requests ?? 0) > 0;
+  const udakuDot = (useUdakuCounts().data?.unreadRooms ?? 0) > 0;
 
   const tabs = state.routes.map((route, index) => {
     const tab = TABS[route.name];
     if (!tab) return null;
     const focused = state.index === index;
     const color = ocean ? (focused ? overlay.onScrim : overlay.onOceanMuted) : focused ? colors.brand : colors.textMuted;
-    const label = route.name === 'chat' && chatDot ? t('chat.tabUnread') : t(tab.label);
+    const label = route.name === 'chat' && chatDot ? t('chat.tabUnread') : route.name === 'udaku' && udakuDot ? t('rooms.tabUnread') : t(tab.label);
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
@@ -66,6 +68,7 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
           <Text variant="chip" color={color} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}>{t(tab.label)}</Text>
         ) : null}
         {route.name === 'chat' && chatDot ? <View testID="chat-dot" style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.surface }]} /> : null}
+        {route.name === 'udaku' && udakuDot ? <View testID="udaku-dot" style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.surface }]} /> : null}
       </Pressable>
     );
   });

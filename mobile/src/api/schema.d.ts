@@ -1003,6 +1003,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start an Udaku room (BR-UD-01); you are its host and first member. At most 20 rooms */
+        post: operations["RoomsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your rooms, latest post first, with unread counts (BR-UD-07) */
+        get: operations["RoomsController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rooms to join: listed open rooms you are not in, most members first, by topic or name */
+        get: operations["RoomsController_discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** For the Udaku tab’s dot: open, unmuted rooms with unseen posts (BR-UD-06) */
+        get: operations["RoomsController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A room’s header and your place in it; listed or not (an unlisted room opens by link) */
+        get: operations["RoomsController_get"];
+        put?: never;
+        post?: never;
+        /** Delete your room (host): gone for everyone, with its posts */
+        delete: operations["RoomsController_delete"];
+        options?: never;
+        head?: never;
+        /** Edit your room (host): only the fields sent change */
+        patch: operations["RoomsController_update"];
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Join a room (idempotent; BR-UD-03) */
+        put: operations["RoomsController_join"];
+        post?: never;
+        /** Leave a room (idempotent); the host cannot */
+        delete: operations["RoomsController_leave"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mute a room’s pushes (members; BR-UD-06) */
+        put: operations["RoomsController_mute"];
+        post?: never;
+        /** Unmute a room */
+        delete: operations["RoomsController_unmute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** You have seen the room up to a post (default its latest): unread and views follow */
+        post: operations["RoomsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A room’s posts, newest first, with reactions, views and polls */
+        get: operations["RoomsController_posts"];
+        put?: never;
+        /** Post in your room (host only, BR-UD-02): text, 1–10 photos, one video or a poll */
+        post: operations["RoomsController_createPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The members of your room, or the people you banned (host only) */
+        get: operations["RoomsController_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/members/{userId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a member (host); they may rejoin */
+        post: operations["RoomsController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/members/{userId}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove and ban a member (host; BR-UD-10): the room is gone for them */
+        post: operations["RoomsController_ban"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}/members/{userId}/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lift a ban (host): they may join again */
+        post: operations["RoomsController_unban"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/room-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a post in your room (host) */
+        delete: operations["RoomsController_deletePost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/room-posts/{id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** React to a room post with one of six reactions, or change it (members; BR-UD-04) */
+        put: operations["RoomsController_react"];
+        post?: never;
+        /** Remove your reaction (idempotent) */
+        delete: operations["RoomsController_unreact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/room-posts/{id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote in a poll, once (members; BR-UD-05); returns the results */
+        post: operations["RoomsController_vote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1361,6 +1639,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Udaku rooms, newest first, with members and open reports (App Flow §16.11) */
+        get: operations["AdminController_rooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A room: host, latest posts in any state, open reports, moderation history */
+        get: operations["AdminController_room"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rooms/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a room for breaking the rules (BR-UD-09); the host sees the note as the reason */
+        post: operations["AdminController_closeRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rooms/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen a closed room */
+        post: operations["AdminController_reopenRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rooms/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a room the verified mark (BR-UD-11) */
+        post: operations["AdminController_verifyRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/rooms/{id}/unverify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a room’s verified mark */
+        post: operations["AdminController_unverifyRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/room-posts/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a room post from its members (BR-UD-09); the host sees the note as the reason */
+        post: operations["AdminController_hideRoomPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/room-posts/{id}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a hidden room post */
+        post: operations["AdminController_unhideRoomPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give an account the verified mark (BR-UD-11) */
+        post: operations["AdminController_verifyUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/unverify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove an account’s verified mark */
+        post: operations["AdminController_unverifyUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/invites": {
         parameters: {
             query?: never;
@@ -1609,6 +2057,8 @@ export interface components {
             followRequested: boolean;
             /** @description People waiting for you to accept; only ever non-zero on your own profile */
             followRequestCount: number;
+            /** @description The verified mark, given by an admin only (BR-UD-11) */
+            isVerified: boolean;
             /** @description "Copy profile link": opens the profile in the app, else a landing page */
             shareUrl: string;
             createdAt: string;
@@ -1652,15 +2102,15 @@ export interface components {
         };
         CreateUploadDto: {
             /**
-             * @description VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR or a MESSAGE
+             * @description VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR or a MESSAGE
              * @enum {string}
              */
             kind: "IMAGE" | "VIDEO";
             /**
-             * @description MESSAGE: a photo in a chat, private to its two people
+             * @description MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts. A room photo is an AVATAR
              * @enum {string}
              */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST";
             /**
              * @description Must match `kind`: images are JPEG/PNG/HEIC/WebP (the app sends JPEG after downscaling), video is MP4 or QuickTime
              * @enum {string}
@@ -1690,7 +2140,7 @@ export interface components {
             /** @enum {string} */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST";
             /** @enum {string} */
             status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETED";
             /** @description Video only, once processed */
@@ -1966,7 +2416,7 @@ export interface components {
         };
         CreateReportDto: {
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
             /** @description The user, post, comment, story or message id (a message: one sent to you) */
             targetId: string;
             /** @enum {string} */
@@ -2184,6 +2634,223 @@ export interface components {
         MuteState: {
             muted: boolean;
         };
+        CreateRoomDto: {
+            /** @description Unique among your rooms */
+            name: string;
+            /** @description What the room is about */
+            about?: string;
+            /** @enum {string} */
+            topic: "NEWS" | "ENTERTAINMENT" | "MUSIC" | "SPORTS" | "BUSINESS" | "FASHION" | "FOOD" | "TECH" | "FAITH" | "EDUCATION" | "COMMUNITY" | "OTHER";
+            /**
+             * @description Shown in Rooms to join; otherwise opened by link only (BR-UD-03)
+             * @default true
+             */
+            isListed: boolean;
+            /** @description An upload with purpose AVATAR: the room photo */
+            avatarMediaId?: string;
+        };
+        RoomHost: {
+            id: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            /** @description Given by an admin only (BR-UD-11) */
+            isVerified: boolean;
+        };
+        Room: {
+            id: string;
+            name: string;
+            about: string | null;
+            /** @enum {string} */
+            topic: "NEWS" | "ENTERTAINMENT" | "MUSIC" | "SPORTS" | "BUSINESS" | "FASHION" | "FOOD" | "TECH" | "FAITH" | "EDUCATION" | "COMMUNITY" | "OTHER";
+            avatarUrl: string | null;
+            /** @description The larger photo, for the room header */
+            avatarLargeUrl: string | null;
+            isListed: boolean;
+            /** @description Given by an admin only (BR-UD-11) */
+            isVerified: boolean;
+            memberCount: number;
+            postCount: number;
+            /** @description Closed by Kidili for breaking the rules (BR-UD-09): no posts, no joining */
+            closed: boolean;
+            /** @description Why it was closed; the host only */
+            closedReason: string | null;
+            host: components["schemas"]["RoomHost"];
+            isHost: boolean;
+            isMember: boolean;
+            muted: boolean;
+            /** @description Posts after your read mark, up to 100 */
+            unreadCount: number;
+            /** @description The link that opens this room, listed or not */
+            shareUrl: string;
+            createdAt: string;
+        };
+        MyRoom: {
+            id: string;
+            name: string;
+            avatarUrl: string | null;
+            isVerified: boolean;
+            memberCount: number;
+            isHost: boolean;
+            muted: boolean;
+            closed: boolean;
+            /** @enum {string|null} */
+            lastPostKind: "TEXT" | "PHOTO" | "VIDEO" | "POLL" | null;
+            /** @description The latest post’s text, up to 140 characters */
+            lastPostPreview: string | null;
+            lastPostAt: string | null;
+            /** @description Up to 100; 0 for a closed room */
+            unreadCount: number;
+        };
+        MyRoomPage: {
+            items: components["schemas"]["MyRoom"][];
+            nextCursor: string | null;
+        };
+        RoomCardHost: {
+            id: string;
+            username: string;
+            displayName: string | null;
+        };
+        RoomCard: {
+            id: string;
+            name: string;
+            about: string | null;
+            /** @enum {string} */
+            topic: "NEWS" | "ENTERTAINMENT" | "MUSIC" | "SPORTS" | "BUSINESS" | "FASHION" | "FOOD" | "TECH" | "FAITH" | "EDUCATION" | "COMMUNITY" | "OTHER";
+            avatarUrl: string | null;
+            isVerified: boolean;
+            memberCount: number;
+            lastPostAt: string | null;
+            host: components["schemas"]["RoomCardHost"];
+        };
+        RoomCardPage: {
+            items: components["schemas"]["RoomCard"][];
+            nextCursor: string | null;
+        };
+        UdakuCounts: {
+            /** @description Open, unmuted rooms with posts you have not seen (the dot on the Udaku tab) */
+            unreadRooms: number;
+        };
+        UpdateRoomDto: {
+            name?: string;
+            /** @description null or "" clears it */
+            about?: string | null;
+            /** @enum {string} */
+            topic?: "NEWS" | "ENTERTAINMENT" | "MUSIC" | "SPORTS" | "BUSINESS" | "FASHION" | "FOOD" | "TECH" | "FAITH" | "EDUCATION" | "COMMUNITY" | "OTHER";
+            isListed?: boolean;
+            /** @description An upload with purpose AVATAR; null removes the photo */
+            avatarMediaId?: string | null;
+        };
+        JoinState: {
+            joined: boolean;
+            memberCount: number;
+        };
+        MarkRoomReadDto: {
+            /** @description The newest post you have seen; omitted = the room’s latest */
+            upTo?: string;
+        };
+        RoomReadState: {
+            readUpTo: string | null;
+            unreadCount: number;
+        };
+        RoomPollOption: {
+            id: string;
+            label: string;
+            /** @description Once you have voted, or to the host */
+            voteCount: number | null;
+        };
+        RoomPoll: {
+            options: components["schemas"]["RoomPollOption"][];
+            /** @description Your vote; votes are final */
+            myOptionId: string | null;
+            /** @description All votes; once you have voted, or to the host */
+            voteCount: number | null;
+        };
+        RoomReactionCounts: {
+            LOVE?: number;
+            FIRE?: number;
+            LAUGH?: number;
+            WOW?: number;
+            SAD?: number;
+            CLAP?: number;
+        };
+        RoomPost: {
+            id: string;
+            /** @enum {string} */
+            kind: "TEXT" | "PHOTO" | "VIDEO" | "POLL";
+            body: string | null;
+            /**
+             * @description Not PUBLISHED: the host’s own view only
+             * @enum {string}
+             */
+            status: "PROCESSING" | "PUBLISHED" | "FAILED" | "HIDDEN";
+            media: components["schemas"]["PostMedia"][];
+            poll: components["schemas"]["RoomPoll"] | null;
+            reactionCount: number;
+            /** @description Only the reactions someone chose */
+            reactionCounts: components["schemas"]["RoomReactionCounts"];
+            /** @enum {string|null} */
+            myReaction: "LOVE" | "FIRE" | "LAUGH" | "WOW" | "SAD" | "CLAP" | null;
+            /** @description Members who have seen it (BR-UD-08) */
+            viewCount: number;
+            /** @description HIDDEN: why Kidili hid it; the host only */
+            hiddenReason: string | null;
+            createdAt: string;
+        };
+        RoomPostPage: {
+            /** @description Newest first */
+            items: components["schemas"]["RoomPost"][];
+            nextCursor: string | null;
+        };
+        CreateRoomPostDto: {
+            /**
+             * @description TEXT; PHOTO (1–10 photos); VIDEO (one, ≤ 60 s); POLL (body is the question)
+             * @enum {string}
+             */
+            kind: "TEXT" | "PHOTO" | "VIDEO" | "POLL";
+            /** @description Required for TEXT and POLL (a question of ≤ 300); optional with media */
+            body?: string;
+            /** @description Uploads with purpose ROOM_POST, in order */
+            mediaIds?: string[];
+            /** @description POLL only: 2–4 distinct options of ≤ 80 characters */
+            pollOptions?: string[];
+        };
+        CreatedRoomPost: {
+            id: string;
+            /**
+             * @description Text and polls are PUBLISHED at once; photos and videos PROCESSING until ready
+             * @enum {string}
+             */
+            status: "PROCESSING" | "PUBLISHED" | "FAILED" | "HIDDEN" | "DELETED";
+        };
+        RoomMember: {
+            user: components["schemas"]["RoomHost"];
+            isHost: boolean;
+            /** @description When they joined, or for the banned list when they were banned */
+            since: string;
+        };
+        RoomMemberPage: {
+            items: components["schemas"]["RoomMember"][];
+            nextCursor: string | null;
+        };
+        RoomMemberState: {
+            userId: string;
+            isMember: boolean;
+            banned: boolean;
+        };
+        RoomReactionDto: {
+            /** @enum {string} */
+            reaction: "LOVE" | "FIRE" | "LAUGH" | "WOW" | "SAD" | "CLAP";
+        };
+        RoomReactionState: {
+            /** @enum {string|null} */
+            myReaction: "LOVE" | "FIRE" | "LAUGH" | "WOW" | "SAD" | "CLAP" | null;
+            reactionCount: number;
+            reactionCounts: components["schemas"]["RoomReactionCounts"];
+        };
+        VoteDto: {
+            optionId: string;
+        };
         AdminLoginDto: {
             email: string;
             password: string;
@@ -2242,7 +2909,7 @@ export interface components {
             reportId: string;
             status: string;
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
             reason: string;
             details: string | null;
             createdAt: string;
@@ -2255,7 +2922,9 @@ export interface components {
             targetCommentId: string | null;
             targetStoryId: string | null;
             targetMessageId: string | null;
-            /** @description Caption, comment excerpt or story text */
+            targetRoomId: string | null;
+            targetRoomPostId: string | null;
+            /** @description Caption, comment excerpt, story or message text, room name or room post text */
             targetPreview: string | null;
             targetThumbUrl: string | null;
             openReportsOnTarget: number;
@@ -2283,14 +2952,12 @@ export interface components {
             userId?: string;
             status?: string;
             caption?: string | null;
-            body?: string;
+            /** @description A comment, message or room post; null for a photo without text */
+            body?: string | null;
             /** @description A story's text */
             text?: string | null;
-            /**
-             * @description A story's media kind
-             * @enum {string}
-             */
-            kind?: "IMAGE" | "VIDEO";
+            /** @description A story's media kind (IMAGE, VIDEO); a message's or a room post's kind */
+            kind?: string;
             bio?: string | null;
             postCount?: number;
             feedUrl?: string | null;
@@ -2302,6 +2969,26 @@ export interface components {
             expiresAt?: string | null;
             hiddenAt?: string | null;
             deletedAt?: string | null;
+            roomId?: string;
+            roomPostId?: string;
+            /** @description A room post: the room it is in */
+            roomName?: string;
+            /** @description A room's name */
+            name?: string;
+            about?: string | null;
+            topic?: string;
+            memberCount?: number;
+            isListed?: boolean;
+            avatarUrl?: string | null;
+            closedAt?: string | null;
+            closedReason?: string | null;
+            hiddenReason?: string | null;
+            /** @description A room post's photos or video */
+            media?: Record<string, never>[];
+            /** @description A room post's poll, with its votes */
+            poll?: {
+                [key: string]: unknown;
+            } | null;
         };
         ReportRef: {
             reportId: string;
@@ -2320,6 +3007,8 @@ export interface components {
             adminName: string | null;
             postId?: string | null;
             commentId?: string | null;
+            /** @description A room page: the room post it was about */
+            roomPostId?: string | null;
             createdAt: string;
         };
         AdminReportDetail: {
@@ -2338,7 +3027,7 @@ export interface components {
             reportedDisplayName: string | null;
             reportedUserStatus: string;
             reportedAvatarUrl: string | null;
-            /** @description Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content */
+            /** @description Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content */
             target: components["schemas"]["ReportTarget"];
             otherReports: components["schemas"]["ReportRef"][] | null;
             userHistory: components["schemas"]["ModerationEntry"][] | null;
@@ -2407,6 +3096,8 @@ export interface components {
             moderationHistory: components["schemas"]["ModerationEntry"][] | null;
             /** @description A private account (BR-PR-06); moderators still see all of it */
             isPrivate: boolean;
+            /** @description The verified mark (BR-UD-11): set here only */
+            isVerified: boolean;
         };
         ModerationDto: {
             /** @description Why (audit log) */
@@ -2482,6 +3173,90 @@ export interface components {
             messageId: string;
             conversationId: string;
             senderId: string;
+        };
+        AdminRoomItem: {
+            roomId: string;
+            name: string;
+            topic: string;
+            avatarUrl: string | null;
+            isListed: boolean;
+            isVerified: boolean;
+            memberCount: number;
+            postCount: number;
+            closedAt: string | null;
+            deletedAt: string | null;
+            createdAt: string;
+            hostId: string;
+            hostUsername: string;
+            /** @description Open reports on the room or any of its posts */
+            openReports: number;
+        };
+        AdminRoomPage: {
+            items: components["schemas"]["AdminRoomItem"][];
+            nextCursor: string | null;
+        };
+        AdminRoomPost: {
+            roomPostId: string;
+            /** @enum {string} */
+            kind: "TEXT" | "PHOTO" | "VIDEO" | "POLL";
+            body: string | null;
+            /** @enum {string} */
+            status: "PROCESSING" | "PUBLISHED" | "FAILED" | "HIDDEN" | "DELETED";
+            reactionCount: number;
+            viewCount: number;
+            createdAt: string;
+            hiddenAt: string | null;
+            hiddenReason: string | null;
+            deletedAt: string | null;
+            /** @description feedUrl, thumbUrl, posterUrl, videoUrl per item */
+            media: Record<string, never>[];
+            /** @description POLL: options with their votes */
+            poll: {
+                [key: string]: unknown;
+            } | null;
+        };
+        AdminRoomDetail: {
+            roomId: string;
+            name: string;
+            about: string | null;
+            topic: string;
+            /** @description 320 px */
+            avatarUrl: string | null;
+            isListed: boolean;
+            isVerified: boolean;
+            memberCount: number;
+            postCount: number;
+            closedAt: string | null;
+            closedReason: string | null;
+            deletedAt: string | null;
+            createdAt: string;
+            hostId: string;
+            hostUsername: string;
+            hostDisplayName: string | null;
+            hostStatus: string;
+            hostIsVerified: boolean;
+            /** @description The latest 50, any state */
+            posts: components["schemas"]["AdminRoomPost"][];
+            /** @description Open reports on the room or its posts */
+            openReports: Record<string, never>[];
+            moderationHistory: components["schemas"]["ModerationEntry"][];
+        };
+        RoomState: {
+            roomId: string;
+            closed: boolean;
+        };
+        RoomVerifiedState: {
+            roomId: string;
+            isVerified: boolean;
+        };
+        RoomPostState: {
+            roomPostId: string;
+            /** @enum {string} */
+            status: "PUBLISHED" | "HIDDEN";
+        };
+        UserVerifiedState: {
+            userId: string;
+            isVerified: boolean;
         };
         InviteUse: {
             userId: string;
@@ -2602,7 +3377,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_FOUND" | "NOT_OWNER" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_VOTED" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -4209,6 +4984,507 @@ export interface operations {
             };
         };
     };
+    RoomsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoomDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+        };
+    };
+    RoomsController_mine: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRoomPage"];
+                };
+            };
+        };
+    };
+    RoomsController_discover: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                topic?: "NEWS" | "ENTERTAINMENT" | "MUSIC" | "SPORTS" | "BUSINESS" | "FASHION" | "FOOD" | "TECH" | "FAITH" | "EDUCATION" | "COMMUNITY" | "OTHER";
+                /** @description Part of the room name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomCardPage"];
+                };
+            };
+        };
+    };
+    RoomsController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UdakuCounts"];
+                };
+            };
+        };
+    };
+    RoomsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+        };
+    };
+    RoomsController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoomsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRoomDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+        };
+    };
+    RoomsController_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinState"];
+                };
+            };
+        };
+    };
+    RoomsController_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinState"];
+                };
+            };
+        };
+    };
+    RoomsController_mute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuteState"];
+                };
+            };
+        };
+    };
+    RoomsController_unmute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuteState"];
+                };
+            };
+        };
+    };
+    RoomsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRoomReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomReadState"];
+                };
+            };
+        };
+    };
+    RoomsController_posts: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPostPage"];
+                };
+            };
+        };
+    };
+    RoomsController_createPost: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe create: a repeat within 24 h returns the same post */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRoomPostDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedRoomPost"];
+                };
+            };
+        };
+    };
+    RoomsController_members: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description The people you banned instead of the members */
+                banned?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMemberPage"];
+                };
+            };
+        };
+    };
+    RoomsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMemberState"];
+                };
+            };
+        };
+    };
+    RoomsController_ban: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMemberState"];
+                };
+            };
+        };
+    };
+    RoomsController_unban: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomMemberState"];
+                };
+            };
+        };
+    };
+    RoomsController_deletePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RoomsController_react: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomReactionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomReactionState"];
+                };
+            };
+        };
+    };
+    RoomsController_unreact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomReactionState"];
+                };
+            };
+        };
+    };
+    RoomsController_vote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPoll"];
+                };
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -4373,7 +5649,7 @@ export interface operations {
                 limit?: number;
                 /** @description Comma-separated statuses; default OPEN,REVIEWING */
                 status?: string;
-                type?: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
+                type?: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
             };
             header?: never;
             path?: never;
@@ -4726,6 +6002,254 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageState"];
+                };
+            };
+        };
+    };
+    AdminController_rooms: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Room name or host username (contains) */
+                q?: string;
+                /** @description Default: all */
+                state?: "OPEN" | "CLOSED" | "DELETED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoomPage"];
+                };
+            };
+        };
+    };
+    AdminController_room: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoomDetail"];
+                };
+            };
+        };
+    };
+    AdminController_closeRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomState"];
+                };
+            };
+        };
+    };
+    AdminController_reopenRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomState"];
+                };
+            };
+        };
+    };
+    AdminController_verifyRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomVerifiedState"];
+                };
+            };
+        };
+    };
+    AdminController_unverifyRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomVerifiedState"];
+                };
+            };
+        };
+    };
+    AdminController_hideRoomPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPostState"];
+                };
+            };
+        };
+    };
+    AdminController_unhideRoomPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomPostState"];
+                };
+            };
+        };
+    };
+    AdminController_verifyUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserVerifiedState"];
+                };
+            };
+        };
+    };
+    AdminController_unverifyUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserVerifiedState"];
                 };
             };
         };

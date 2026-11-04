@@ -4,7 +4,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName = 'home' | 'search' | 'create' | 'heart' | 'comment' | 'share' | 'more' | 'back'
   | 'close' | 'send' | 'camera' | 'check' | 'settings' | 'play' | 'video' | 'sound' | 'muted' | 'carousel' | 'reply' | 'lock'
-  | 'bell' | 'udaku' | 'ocean' | 'bag' | 'story' | 'tag' | 'image' | 'plus' | 'bookmark' | 'menu' | 'crop';
+  | 'bell' | 'udaku' | 'ocean' | 'bag' | 'story' | 'tag' | 'image' | 'plus' | 'bookmark' | 'menu' | 'crop' | 'poll' | 'eye';
 
 export function Icon({ name, size = 24, color, filled = false, fillColor, strokeWidth = 2 }: {
   name: IconName;
@@ -37,6 +37,8 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
       {name === 'sound' && (<><Path d="M4 9h3l4-3.5v13L7 15H4z" {...common} /><Path d="M16 8.5a5 5 0 0 1 0 7" {...common} /></>)}
       {name === 'muted' && (<><Path d="M4 9h3l4-3.5v13L7 15H4z" {...common} /><Path d="m16 9.5 5 5m0-5-5 5" {...common} /></>)}
       {name === 'carousel' && (<><Rect x={7} y={3} width={14} height={14} rx={3} {...common} /><Path d="M17 21H6a3 3 0 0 1-3-3V7" {...common} /></>)}
+      {name === 'poll' && (<><Rect x={3} y={3} width={18} height={18} rx={5} {...common} /><Path d="M8 16v-4M12 16V8M16 16v-6" {...common} /></>)}
+      {name === 'eye' && (<><Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" {...common} /><Circle cx={12} cy={12} r={3} {...common} /></>)}
       {name === 'lock' && (<><Rect x={4} y={10} width={16} height={11} rx={3} {...common} /><Path d="M8 10V7a4 4 0 0 1 8 0v3" {...common} /></>)}
       {name === 'reply' && <Path d="M10 9V5l-7 7 7 7v-4c4.5 0 7.5 1.5 10 5-1-5-4-10-10-10z" {...common} />}
       {name === 'bell' && (<><Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill={fill} {...common} /><Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" {...common} /></>)}

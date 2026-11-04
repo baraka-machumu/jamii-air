@@ -53,7 +53,7 @@ describe('bottom bar (BR-BN-02)', () => {
 });
 
 describe('Create menu (§16.5)', () => {
-  it('opens from the +, with Post, Ocean video, Story and Udaku update live and Sell coming soon', async () => {
+  it('opens from the +, with all five live: Post, Ocean video, Story, Udaku update and Sell a product', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-create'));
@@ -64,8 +64,8 @@ describe('Create menu (§16.5)', () => {
     expect(screen.getByTestId('create-ocean').props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByTestId('create-story').props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByTestId('create-udaku').props.accessibilityState).toMatchObject({ disabled: false });
-    expect(screen.getByTestId('create-sell').props.accessibilityState).toMatchObject({ disabled: true });
-    expect(within(sheet).getAllByText('Coming soon')).toHaveLength(1);
+    expect(screen.getByTestId('create-sell').props.accessibilityState).toMatchObject({ disabled: false });
+    expect(within(sheet).queryByText('Coming soon')).toBeNull();
   });
 
   it('Post opens New post', async () => {

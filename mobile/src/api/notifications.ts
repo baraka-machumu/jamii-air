@@ -39,12 +39,17 @@ export async function markAllRead(queryClient: QueryClient): Promise<void> {
 /** Notifications about a person rather than a post: they never become "no longer available". */
 export const PERSON_TYPES: ReadonlySet<string> = new Set(['FOLLOW', 'FOLLOW_REQUEST', 'FOLLOW_ACCEPTED']);
 
+/** Your seller application was decided (BR-SH-03): about you, from Kidili; the actor is you. */
+export const SELLER_TYPES: ReadonlySet<string> = new Set(['SELLER_APPROVED', 'SELLER_REJECTED']);
+
 /**
  * Where a notification leads: the post (like, comment, reply), the person (follow, an accepted
- * request) or the list of follow requests (someone asked to follow, BR-PR-07).
+ * request), the list of follow requests (someone asked to follow, BR-PR-07) or Apply to sell (a
+ * seller decision, which goes on to My shop once approved).
  */
 export function notificationPath(n: { type: string; postId?: string | null; username?: string | null }): string | null {
   if (n.type === 'FOLLOW_REQUEST') return '/follow-requests';
+  if (SELLER_TYPES.has(n.type)) return '/sell';
   if (PERSON_TYPES.has(n.type)) return n.username ? `/u/${encodeURIComponent(n.username)}` : null;
   return n.postId ? `/p/${encodeURIComponent(n.postId)}` : null;
 }

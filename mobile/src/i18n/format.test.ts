@@ -1,4 +1,4 @@
-import { formatCount } from './format';
+import { formatCount, formatTzs } from './format';
 
 describe('formatCount (Design Brief §9)', () => {
   it('abbreviates thousands and millions: 1.2K / elfu 1.2', () => {
@@ -12,5 +12,13 @@ describe('formatCount (Design Brief §9)', () => {
 
   it('never rounds a count up past what it is', () => {
     expect(formatCount(999_999, 'en')).toBe('999.9K');
+  });
+});
+
+describe('formatTzs (BR-SH-16)', () => {
+  it('shows shillings with thousands separators', () => {
+    expect(formatTzs(0)).toBe('TSh 0');
+    expect(formatTzs(3_000)).toBe('TSh 3,000');
+    expect(formatTzs(1_000_000)).toBe('TSh 1,000,000');
   });
 });

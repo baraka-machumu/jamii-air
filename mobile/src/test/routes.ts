@@ -40,6 +40,8 @@ import RoomMembers from '@/app/room/members/[id]';
 import StartRoom from '@/app/room/new';
 import PickRoom from '@/app/room/pick';
 import NewPoll from '@/app/room/poll/[id]';
+import ApplyToSell from '@/app/sell';
+import MyShop from '@/app/my-shop';
 
 export const routes = {
   _layout: RootLayout,
@@ -83,4 +85,6 @@ export const routes = {
   'room/pick': PickRoom,
   'room/poll/[id]': NewPoll,
   'room/members/[id]': RoomMembers,
+  sell: ApplyToSell,
+  'my-shop': MyShop,
 };

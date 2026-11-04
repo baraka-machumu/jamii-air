@@ -1,4 +1,5 @@
-// Uploads (App Flow §6.1), shared by the avatar (task 3.5) and posts (task 3.7). Photos:
+// Uploads (App Flow §6.1), shared by the avatar (task 3.5), posts (task 3.7) and the others since
+// (stories, chat, rooms, a seller's private ID photo). Photos:
 //  1. downscale on the phone to ≤ 2048 px long edge, JPEG quality 85 (also turns HEIC into JPEG);
 //  2. POST /media/uploads → a presigned PUT URL (15 min) and the headers it was signed with;
 //  3. PUT the file straight to storage (native upload from disk), never through the API. A network
@@ -11,7 +12,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { api, call } from '@/api/client';
 import { ApiError } from '@/api/errors';
 
-export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST';
+export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' | 'SELLER_ID';
 
 export const MAX_EDGE = 2048;
 export const JPEG_QUALITY = 0.85;

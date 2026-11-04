@@ -5,7 +5,9 @@
 // A row opens the post (like, comment) or the profile (follow); a post that is gone says so.
 // A private account (§8.5) also gets "neema asked to follow you" (→ Follow requests), a
 // "Follow requests · n" row above the list while anyone is waiting, and "accepted your follow
-// request" when its own request goes through.
+// request" when its own request goes through. A seller decision (K6a) reads "Your seller
+// application was approved / wasn't approved", with a shop icon rather than a person, and opens
+// Apply to sell (My shop once approved).
 import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { Image } from 'expo-image';
@@ -15,11 +17,12 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { useMe } from '@/api/me';
-import { markAllRead, type Notification, notificationPath, PERSON_TYPES, useNotifications } from '@/api/notifications';
+import { markAllRead, type Notification, notificationPath, PERSON_TYPES, SELLER_TYPES, useNotifications } from '@/api/notifications';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { FollowButton } from '@/components/FollowButton';
 import { Header } from '@/components/Header';
+import { Icon } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
@@ -51,7 +54,7 @@ export default function ActivityScreen() {
 
   const open = useCallback((item: Notification) => {
     const path = notificationPath({ type: item.type, postId: item.postId, username: item.actor.username });
-    if (!PERSON_TYPES.has(item.type) && !item.targetAvailable) { showToast(t('errors.POST_NOT_FOUND')); return; }
+    if (!PERSON_TYPES.has(item.type) && !SELLER_TYPES.has(item.type) && !item.targetAvailable) { showToast(t('errors.POST_NOT_FOUND')); return; }
     if (path) router.push(path as Href);
   }, [router, t]);
   const openProfile = useCallback((username: string) => router.push({ pathname: '/u/[username]', params: { username } }), [router]);
@@ -126,6 +129,18 @@ const ActivityRow = memo(function ActivityRow({ item, onOpen, onProfile }: {
   const thumb = { borderRadius: radius.sm, backgroundColor: colors.surfaceMuted };
   const time = formatRelative(item.createdAt, i18n.language);
 
+  if (SELLER_TYPES.has(item.type)) {
+    return (
+      <Pressable onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`${action} ${time}`}
+        style={({ pressed }) => [styles.row, { paddingHorizontal: space.md, opacity: pressed ? 0.7 : 1 }]}>
+        <View style={[styles.sellerIcon, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
+          <Icon name="bag" size={22} color={colors.primary} />
+        </View>
+        <Text style={styles.text}>{action} <Text variant="caption" muted>{time}</Text></Text>
+      </Pressable>
+    );
+  }
+
   return (
     <View style={[styles.row, { paddingHorizontal: space.md }]}>
       <Pressable onPress={() => onProfile(actor.username)} accessibilityRole="button" accessibilityLabel={actor.username} hitSlop={4}>
@@ -159,6 +174,8 @@ export function activityText(item: Pick<Notification, 'type' | 'commentExcerpt'>
     case 'REPLY': return t('activity.replied', { excerpt: item.commentExcerpt ?? '' });
     case 'FOLLOW_REQUEST': return t('activity.requested');
     case 'FOLLOW_ACCEPTED': return t('activity.accepted');
+    case 'SELLER_APPROVED': return t('activity.sellerApproved');
+    case 'SELLER_REJECTED': return t('activity.sellerRejected');
     default: return t('activity.followed');
   }
 }
@@ -170,4 +187,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 60 },
   text: { flex: 1 },
   thumb: { width: 44, height: 44 },
+  sellerIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

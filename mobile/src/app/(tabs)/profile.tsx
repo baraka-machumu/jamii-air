@@ -3,12 +3,14 @@
 // bio, the counts; Edit profile and Share profile side by side.
 // The counts open the follower lists; below, the posts grid (with processing / failed posts).
 // A private account with people waiting shows "Follow requests · n" under Edit profile (§8.5).
+// An approved seller has their shop card under the buttons; it opens My shop (§16.9 step 3, K6a).
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { useProfile } from '@/api/people';
+import { useMySeller } from '@/api/sellers';
 import { Button } from '@/components/Button';
 import { openCreateMenu } from '@/components/CreateMenu';
 import { openProfileMenu } from '@/components/ProfileMenu';
@@ -29,6 +31,7 @@ export default function MyProfile() {
   const { colors, space } = useTheme();
   const me = useMe();
   const ring = useStoryRing(me.data?.id);
+  const shop = useMySeller().data?.shop;
   // The share link lives on the public profile, not on /me.
   const shareUrl = useProfile(me.data?.username ?? '').data?.shareUrl;
 
@@ -83,6 +86,20 @@ export default function MyProfile() {
               <Button kind="tertiary" label={t('privacy.followRequestsCount', { count: user.followRequestCount })}
                 onPress={() => router.push('/follow-requests')} style={{ marginTop: space.xs, minHeight: 40 }} />
             ) : null}
+            {shop ? (
+              <Pressable onPress={() => router.push('/my-shop')} accessibilityRole="button"
+                accessibilityLabel={`${t('sellers.myShop')}, ${shop.shopName}`} testID="profile-shop"
+                style={({ pressed }) => [styles.shop, { marginTop: space.sm, backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}>
+                <View style={[styles.shopIcon, { backgroundColor: colors.primarySoft }]}>
+                  <Icon name="bag" size={20} color={colors.primary} />
+                </View>
+                <View style={styles.flex}>
+                  <Text variant="bodyStrong" numberOfLines={1}>{shop.shopName}</Text>
+                  <Text variant="caption" muted numberOfLines={1}>{shop.suspended ? t('sellers.suspendedTitle') : t('sellers.myShop')}</Text>
+                </View>
+                <View style={styles.chevron}><Icon name="back" size={18} color={colors.textMuted} /></View>
+              </Pressable>
+            ) : null}
           </>
         }
         empty={
@@ -102,6 +119,9 @@ const styles = StyleSheet.create({
   icon: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
+  shopIcon: { width: 40, height: 40, borderRadius: squircle(40), alignItems: 'center', justifyContent: 'center' },
+  chevron: { transform: [{ rotate: '180deg' }] },
   center: { flex: 1, justifyContent: 'center', gap: 16 },
   textCenter: { textAlign: 'center' },
 });

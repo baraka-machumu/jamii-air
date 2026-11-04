@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.19 (2026-11-04: §16.9 Apply to sell and My shop as built in K6a; Sell a product live in the Create menu; Start selling / My shop in the profile menu; seller decisions in Activity) · 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -647,7 +647,9 @@ posted. Every video post is in The Ocean (ADR-016), so there is nothing else to 
 
 **As built (K3, 2026-11-03):** **Story** is live too and opens New story (§16.3 step 2). **Udaku update** is
 live since K4.4: it lists the open rooms you host to post in one, with Start a room under them,
-and goes straight to Start a room when you host none. Only Sell a product still says "Coming soon" (K6).
+and goes straight to Start a room when you host none. **Sell a product** is live since K6a: it opens
+Apply to sell (§16.9), which sends an approved seller on to My shop until New product arrives (K6b).
+Nothing in the menu says "Coming soon" any more.
 
 ### 16.6 Udaku rooms (BR-UD-01…11) — *Udaku (rooms)*, *Udaku room*, *Start a room*
 
@@ -796,6 +798,25 @@ and goes straight to Start a room when you host none. Only Sell a product still 
    *Paid out TSh …* on the order.
 5. **Profile:** a seller's profile shows the shop card and a **Shop** tab next to Posts and Ocean.
 
+**As built (K6a, 2026-11-04):** *Apply to sell* (`/sell`) shows the three steps on top and is one of
+four things by where you stand (`GET /me/seller`): **the form** — Your shop (shop name, *What you
+sell* as category chips, an optional line about the shop, region), Getting paid (network M-Pesa ·
+Mixx by Yas · Airtel Money, and the number, typed as 0712 345 678 or +255…; the API gets
++255XXXXXXXXX), Your ID (the name on it, the 20-digit NIDA number with or without dashes, a photo
+from the camera or the library), the six seller rules and *I accept the seller rules*; a field says
+what is wrong once you leave it, and **Send application** stays off until all of it is right. The
+ID photo is uploaded with purpose `SELLER_ID` (private, never shown back). **In review** — step 2,
+*What you sent* (shop name, date) and that the NIDA number and photo are private and deleted on a
+rejection. **Not approved** — Kidili's reason, that the NIDA number and photo were deleted, and
+**Apply again** (the form, shop name kept). **Approved** — straight on to *My shop*. *My shop*
+(`/my-shop`): the shop card (name, category · region), a red notice with the reason while Kidili
+has suspended the shop, **Delivery** (the one fee per order in TSh, 0–1,000,000, and *Buyers can
+pick up*; Save), **Getting paid** (network and number; paid on *I received it* or 3 days after
+*Mark as sent*, no commission for now) and *Products and orders — coming soon* (K6b, K6c). Someone
+who is not a seller is sent to Apply to sell. My profile shows the shop card under Edit profile for
+a seller (it opens My shop); the public profile's shop card and Shop tab come with products (K6b).
+The seller rules' wording is a draft for the owner to confirm.
+
 ### 16.10 Profile changes — *Profile*
 
 Header as §8.3; a story ring on the avatar when there is a story; **Edit profile** and **Share
@@ -803,7 +824,8 @@ profile**; the shop card for sellers. Tabs **Posts · Ocean · Shop** (Shop only
 menu gains **Saved**, **My orders** and **Start selling** / **My shop**.
 
 **As built in K1.5:** ☰ on My profile opens that menu with **Saved** and **Settings** (My orders
-and My shop join it in K6). Saved (`/saved`) is the profile's 3-column grid of the posts you saved,
+and My shop join it in K6). **Since K6a:** **Start selling** (its line says *Application in review*
+while one is) opens Apply to sell; an approved seller has **My shop** with the shop's name instead. Saved (`/saved`) is the profile's 3-column grid of the posts you saved,
 most recently saved first; a post you can no longer see (deleted, hidden, a block, a private
 account you stopped following) is left out and comes back if it becomes visible again. Empty: "Nothing
 saved yet — Tap the bookmark on a post to keep it here. Only you can see what you save."
@@ -828,3 +850,7 @@ New Activity rows and pushes: someone replied to your story · your seller appli
 or rejected · new order (seller) · order sent / ready / completed (buyer) · payout sent (seller) ·
 problem raised on an order (seller) · a new post in a room you joined (subject to §16.6.7) · a new
 message or message request (push only; Chat has its own list).
+
+**As built (K6a):** the seller decisions read *Your seller application was approved. You can start
+selling.* / *…wasn't approved. Tap to see why.*, with a shop icon instead of a person (the actor is
+the applicant), and the row and its push open Apply to sell — My shop once approved.

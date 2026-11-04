@@ -10,3 +10,8 @@ export function formatCount(count: number, language: string): string {
   const [value, en, sw] = count < 1_000_000 ? [count / 1_000, 'K', 'elfu'] : [count / 1_000_000, 'M', 'milioni'];
   return language === 'sw' ? `${sw} ${oneDecimal(value)}` : `${oneDecimal(value)}${en}`;
 }
+
+/** Shillings as Shops show them (BR-SH-16), in both languages: TSh 12,500. */
+export function formatTzs(amount: number): string {
+  return `TSh ${Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+}

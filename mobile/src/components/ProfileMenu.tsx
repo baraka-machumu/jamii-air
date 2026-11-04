@@ -1,7 +1,8 @@
-// The menu behind ☰ on My profile (App Flow §16.10): Saved and Settings. My orders and Start
-// selling / My shop join it with Shops (Plan K6).
+// The menu behind ☰ on My profile (App Flow §16.10): Saved, Start selling — or My shop once Kidili
+// approved you (K6a) — and Settings. My orders joins it with orders (K6c).
 import { type Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useMySeller } from '@/api/sellers';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
 import { touchTarget } from '@/theme/tokens';
@@ -16,9 +17,16 @@ export function openProfileMenu(): void {
 function ProfileMenu() {
   const { t } = useTranslation();
   const { colors, space } = useTheme();
+  const seller = useMySeller().data;
+  const pending = seller?.application?.status === 'PENDING';
   return (
     <View accessibilityViewIsModal style={{ paddingBottom: space.xs }}>
       <Row icon="bookmark" label={t('saved.title')} body={t('saved.menuBody')} href="/saved" testID="menu-saved" />
+      {seller?.shop ? (
+        <Row icon="bag" label={t('sellers.myShop')} body={seller.shop.shopName} href="/my-shop" testID="menu-shop" />
+      ) : (
+        <Row icon="bag" label={t('sellers.startSelling')} body={pending ? t('sellers.menuPending') : t('sellers.menuBody')} href="/sell" testID="menu-sell" />
+      )}
       <Row icon="settings" label={t('settings.title')} href="/settings" testID="menu-settings" />
       <Pressable onPress={closeSheet} accessibilityRole="button" accessibilityLabel={t('common.cancel')}
         style={({ pressed }) => [styles.cancel, { borderColor: colors.border, marginTop: space.sm, opacity: pressed ? 0.7 : 1 }]}>

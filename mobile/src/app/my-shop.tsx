@@ -1,0 +1,140 @@
+// My shop (App Flow §16.9 steps 3–4; BR-SH-03/04, Q-K5, Kidili K6a), from Profile → the shop card
+// or the menu. The shop as Kidili approved it; a suspension and its reason (BR-SH-03: the products
+// are hidden, open orders go on); the one delivery fee per shop order and whether buyers may pick
+// up; where payouts go and when (D-20, Q-K3, D-22). Products and Orders join it in K6b and K6c.
+// Someone who is not a seller is sent to Apply to sell.
+import { useQueryClient } from '@tanstack/react-query';
+import { Redirect } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { errorMessage } from '@/api/errors';
+import { MAX_DELIVERY_FEE, type MyShop, NETWORK_NAME, type PayoutNetwork, updateShop, useMySeller } from '@/api/sellers';
+import { Button } from '@/components/Button';
+import { FormMessage } from '@/components/FormScreen';
+import { Header } from '@/components/Header';
+import { Icon } from '@/components/Icon';
+import { useAndroidKeyboardHeight } from '@/components/keyboard';
+import { Screen } from '@/components/Screen';
+import { Spinner } from '@/components/Spinner';
+import { Text } from '@/components/Text';
+import { TextField } from '@/components/TextField';
+import { showToast } from '@/components/Toast';
+import { formatTzs } from '@/i18n/format';
+import { useTheme } from '@/theme/ThemeProvider';
+
+export default function MyShopScreen() {
+  const { t } = useTranslation();
+  const { space } = useTheme();
+  const seller = useMySeller();
+
+  if (seller.data && !seller.data.isSeller) return <Redirect href="/sell" />;
+
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <Header title={t('sellers.myShop')} />
+      {seller.data?.shop ? <Shop shop={seller.data.shop} /> : seller.isError ? (
+        <View style={[styles.center, { gap: space.sm }]}>
+          <Text muted style={styles.textCenter}>{errorMessage(seller.error, t)}</Text>
+          <Button kind="secondary" label={t('common.retry')} onPress={() => void seller.refetch()} />
+        </View>
+      ) : <Spinner style={styles.center} />}
+    </Screen>
+  );
+}
+
+function Shop({ shop }: { shop: MyShop }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { colors, space, radius } = useTheme();
+  const keyboard = useAndroidKeyboardHeight();
+  const [fee, setFee] = useState(String(shop.deliveryFeeTzs));
+  const [pickup, setPickup] = useState(shop.offersPickup);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const feeValue = /^\d+$/.test(fee) ? Number(fee) : NaN;
+  const feeError = Number.isInteger(feeValue) && feeValue <= MAX_DELIVERY_FEE ? undefined : t('sellers.feeError', { max: formatTzs(MAX_DELIVERY_FEE) });
+  const changed = feeValue !== shop.deliveryFeeTzs || pickup !== shop.offersPickup;
+  const card = { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md };
+
+  const save = async () => {
+    if (feeError || !changed || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await updateShop(queryClient, {
+        ...(feeValue !== shop.deliveryFeeTzs && { deliveryFeeTzs: feeValue }),
+        ...(pickup !== shop.offersPickup && { offersPickup: pickup }),
+      });
+      showToast(t('sellers.saved'));
+    } catch (e) {
+      setError(errorMessage(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView style={[styles.fill, { paddingBottom: keyboard }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md, paddingBottom: space.lg }}>
+        <View style={[styles.shop, card, { gap: space.sm }]}>
+          <View style={[styles.tile, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
+            <Icon name="bag" color={colors.primary} />
+          </View>
+          <View style={styles.fill}>
+            <Text variant="title" numberOfLines={2}>{shop.shopName}</Text>
+            <Text variant="caption" muted>{t(`sellers.categories.${shop.category}`)} · {shop.region}</Text>
+          </View>
+        </View>
+
+        {shop.suspended ? (
+          <View accessibilityRole="alert" style={[styles.box, { borderColor: colors.danger, borderRadius: radius.md, gap: space.xs }]}>
+            <Text variant="bodyStrong" color={colors.danger}>{t('sellers.suspendedTitle')}</Text>
+            <Text>{t('sellers.suspendedBody')}</Text>
+            {shop.suspendedReason ? <Text muted>{t('sellers.suspendedReason', { reason: shop.suspendedReason })}</Text> : null}
+          </View>
+        ) : null}
+
+        <View style={{ gap: space.sm }}>
+          <Text variant="title" accessibilityRole="header">{t('sellers.delivery')}</Text>
+          <TextField label={t('sellers.deliveryFee')} value={fee} onChangeText={(v) => setFee(v.replace(/\D/g, ''))}
+            keyboardType="number-pad" maxLength={7} error={feeError}
+            helper={feeError ? undefined : `${formatTzs(feeValue)} · ${t('sellers.deliveryFeeHelper')}`} testID="shop-fee" />
+          <View style={styles.switchRow}>
+            <View style={styles.fill}>
+              <Text variant="bodyStrong">{t('sellers.pickup')}</Text>
+              <Text variant="caption" muted>{pickup ? t('sellers.pickupOn') : t('sellers.pickupOff')}</Text>
+            </View>
+            <Switch value={pickup} onValueChange={setPickup} accessibilityLabel={t('sellers.pickup')} testID="shop-pickup" />
+          </View>
+          <FormMessage text={error} />
+          <Button label={t('common.save')} onPress={() => void save()} loading={busy} disabled={!changed || !!feeError} testID="shop-save" />
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Text variant="title" accessibilityRole="header">{t('sellers.gettingPaid')}</Text>
+          <View style={[styles.box, card, { gap: space.xs }]}>
+            <Text variant="bodyStrong">{NETWORK_NAME[shop.payoutNetwork as PayoutNetwork] ?? shop.payoutNetwork} · {shop.payoutMsisdn}</Text>
+            <Text variant="caption" muted>{t('sellers.gettingPaidBody')}</Text>
+          </View>
+        </View>
+
+        <View style={[styles.box, card, { gap: space.xs }]}>
+          <Text variant="bodyStrong">{t('sellers.productsSoonTitle')}</Text>
+          <Text variant="caption" muted>{t('sellers.productsSoonBody')}</Text>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center' },
+  textCenter: { textAlign: 'center' },
+  shop: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 14 },
+  tile: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  box: { borderWidth: 1, padding: 14 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+});

@@ -3682,6 +3682,105 @@
         ]
       }
     },
+    "/api/v1/sellers/applications": {
+      "post": {
+        "operationId": "SellersController_apply",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySeller"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply to sell (BR-SH-02): shop, payout number, NIDA number and an ID photo; Kidili reviews it",
+        "tags": [
+          "sellers"
+        ]
+      }
+    },
+    "/api/v1/me/seller": {
+      "get": {
+        "operationId": "SellersController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySeller"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where you stand as a seller: your shop if approved, and your latest application",
+        "tags": [
+          "sellers"
+        ]
+      },
+      "patch": {
+        "operationId": "SellersController_settings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My shop: the one delivery fee per shop order and pick-up (Q-K5)",
+        "tags": [
+          "sellers"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -4624,6 +4723,324 @@
           }
         ],
         "summary": "Remove a reported message: deleted for both people (BR-CH-08)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/seller-applications": {
+      "get": {
+        "operationId": "AdminController_sellerApplications",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "PENDING",
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSellerApplicationPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Seller applications by state: pending oldest first (App Flow §16.11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/seller-applications/{id}": {
+      "get": {
+        "operationId": "AdminController_sellerApplication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSellerApplication"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One application: shop, payout number, the name on the ID, the NIDA number masked",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/seller-applications/{id}/id-photo": {
+      "post": {
+        "operationId": "AdminController_sellerIdPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerIdPhoto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Show ID photo: a 5-minute link; every look is written to the audit log (NFR-11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/seller-applications/{id}/approve": {
+      "post": {
+        "operationId": "AdminController_approveSeller",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerApplicationDecision"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve: the applicant becomes a seller and is told (BR-SH-03)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/seller-applications/{id}/reject": {
+      "post": {
+        "operationId": "AdminController_rejectSeller",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerApplicationDecision"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject: the note is the reason the applicant reads; the NIDA number and ID photo are deleted",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sellers/{userId}/suspend": {
+      "post": {
+        "operationId": "AdminController_suspendSeller",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suspend a seller: their products are hidden; open orders continue (D-17)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sellers/{userId}/reinstate": {
+      "post": {
+        "operationId": "AdminController_reinstateSeller",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Let a suspended seller sell again",
         "tags": [
           "admin"
         ]
@@ -6103,7 +6520,7 @@
               "IMAGE",
               "VIDEO"
             ],
-            "description": "VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR or a MESSAGE"
+            "description": "VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE or a SELLER_ID"
           },
           "purpose": {
             "type": "string",
@@ -6112,9 +6529,10 @@
               "AVATAR",
               "STORY",
               "MESSAGE",
-              "ROOM_POST"
+              "ROOM_POST",
+              "SELLER_ID"
             ],
-            "description": "MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts. A room photo is an AVATAR"
+            "description": "MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins"
           },
           "mimeType": {
             "type": "string",
@@ -6194,7 +6612,8 @@
               "AVATAR",
               "STORY",
               "MESSAGE",
-              "ROOM_POST"
+              "ROOM_POST",
+              "SELLER_ID"
             ]
           },
           "status": {
@@ -6936,9 +7355,11 @@
               "COMMENT",
               "REPLY",
               "FOLLOW_REQUEST",
-              "FOLLOW_ACCEPTED"
+              "FOLLOW_ACCEPTED",
+              "SELLER_APPROVED",
+              "SELLER_REJECTED"
             ],
-            "description": "REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07)"
+            "description": "REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)"
           },
           "actor": {
             "$ref": "#/components/schemas/NotificationActor"
@@ -8768,6 +9189,257 @@
           "optionId"
         ]
       },
+      "SellerApplicationDto": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What you sell"
+          },
+          "region": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Your region, e.g. Dar es Salaam"
+          },
+          "payoutNetwork": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL_MONEY"
+            ]
+          },
+          "payoutMsisdn": {
+            "type": "string",
+            "example": "+255712345678",
+            "description": "The mobile-money number payouts go to, in your own name"
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "description": "Your name as it is on your ID"
+          },
+          "nidaNumber": {
+            "type": "string",
+            "example": "19900101123450000123",
+            "description": "Your 20-digit NIDA number. Stored encrypted; never shown in the app (NFR-11)"
+          },
+          "idMediaId": {
+            "type": "string",
+            "description": "An upload with purpose SELLER_ID: a photo of your ID"
+          },
+          "rulesAccepted": {
+            "type": "boolean",
+            "description": "You accept the seller rules"
+          }
+        },
+        "required": [
+          "shopName",
+          "category",
+          "region",
+          "payoutNetwork",
+          "payoutMsisdn",
+          "legalName",
+          "nidaNumber",
+          "idMediaId",
+          "rulesAccepted"
+        ]
+      },
+      "MyShop": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "payoutNetwork": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL_MONEY"
+            ]
+          },
+          "payoutMsisdn": {
+            "type": "string"
+          },
+          "deliveryFeeTzs": {
+            "type": "number",
+            "description": "One fee per shop order, in TSh (Q-K5)"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          },
+          "approvedAt": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Suspended by Kidili: your products are hidden"
+          },
+          "suspendedReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it was suspended"
+          }
+        },
+        "required": [
+          "shopName",
+          "category",
+          "region",
+          "payoutNetwork",
+          "payoutMsisdn",
+          "deliveryFeeTzs",
+          "offersPickup",
+          "approvedAt",
+          "suspended",
+          "suspendedReason"
+        ]
+      },
+      "SellerApplicationState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "A rejection’s reason"
+          },
+          "appliedAt": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "shopName",
+          "reason",
+          "appliedAt",
+          "reviewedAt"
+        ]
+      },
+      "MySeller": {
+        "type": "object",
+        "properties": {
+          "isSeller": {
+            "type": "boolean"
+          },
+          "shop": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyShop"
+              }
+            ]
+          },
+          "application": {
+            "nullable": true,
+            "description": "Your latest application",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SellerApplicationState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "isSeller",
+          "shop",
+          "application"
+        ]
+      },
+      "SellerSettingsDto": {
+        "type": "object",
+        "properties": {
+          "deliveryFeeTzs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "One delivery fee per shop order, in TSh"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SellerSettings": {
+        "type": "object",
+        "properties": {
+          "deliveryFeeTzs": {
+            "type": "number"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deliveryFeeTzs",
+          "offersPickup"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -9990,6 +10662,299 @@
           "senderId"
         ]
       },
+      "AdminSellerApplicationItem": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "userStatus": {
+            "type": "string"
+          },
+          "accountCreatedAt": {
+            "type": "string",
+            "description": "When the account was made: a new one is a reason to look closer"
+          },
+          "reportsAgainst": {
+            "type": "number"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Approved and since suspended"
+          }
+        },
+        "required": [
+          "applicationId",
+          "status",
+          "shopName",
+          "category",
+          "region",
+          "createdAt",
+          "reviewedAt",
+          "userId",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "userStatus",
+          "accountCreatedAt",
+          "reportsAgainst",
+          "suspended"
+        ]
+      },
+      "AdminSellerApplicationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSellerApplicationItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminSellerApplication": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "type": "string"
+          },
+          "payoutNetwork": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL_MONEY"
+            ]
+          },
+          "payoutMsisdn": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string",
+            "description": "The name on the ID"
+          },
+          "nidaLast4": {
+            "type": "string",
+            "nullable": true,
+            "description": "The NIDA number’s last four digits; the number itself is never returned"
+          },
+          "hasIdPhoto": {
+            "type": "boolean",
+            "description": "Show ID photo asks for a short-lived link, and is audit-logged"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "A rejection’s reason, as the applicant reads it"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "userStatus": {
+            "type": "string"
+          },
+          "accountCreatedAt": {
+            "type": "string"
+          },
+          "postCount": {
+            "type": "number"
+          },
+          "followerCount": {
+            "type": "number"
+          },
+          "reportsAgainst": {
+            "type": "number"
+          },
+          "sellerSuspendedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerSuspendedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "earlier": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The applicant’s earlier applications"
+          }
+        },
+        "required": [
+          "applicationId",
+          "status",
+          "shopName",
+          "category",
+          "about",
+          "region",
+          "payoutNetwork",
+          "payoutMsisdn",
+          "legalName",
+          "nidaLast4",
+          "hasIdPhoto",
+          "createdAt",
+          "reviewedAt",
+          "reviewedByName",
+          "reason",
+          "userId",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "userStatus",
+          "accountCreatedAt",
+          "postCount",
+          "followerCount",
+          "reportsAgainst",
+          "sellerSuspendedAt",
+          "sellerSuspendedReason",
+          "earlier"
+        ]
+      },
+      "SellerIdPhoto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "A presigned link valid 5 minutes; null while the photo is still processing"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "SellerApplicationDecision": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          },
+          "notificationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "status",
+          "userId",
+          "notificationId"
+        ]
+      },
+      "SellerState": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "suspended"
+        ]
+      },
       "AdminRoomItem": {
         "type": "object",
         "properties": {
@@ -10744,7 +11709,11 @@
             "type": "string",
             "enum": [
               "ACCOUNT_NOT_ACTIVE",
+              "ALREADY_SELLER",
               "ALREADY_VOTED",
+              "APPLICATION_INVALID",
+              "APPLICATION_NOT_FOUND",
+              "APPLICATION_PENDING",
               "ACCOUNT_PENDING_DELETION",
               "ACCOUNT_SUSPENDED",
               "ADMIN_FORBIDDEN",
@@ -10762,10 +11731,12 @@
               "COMMENT_NOT_FOUND",
               "CONVERSATION_NOT_FOUND",
               "CSRF_CHECK_FAILED",
+              "DELIVERY_FEE_INVALID",
               "EMAIL_TAKEN",
               "FOLLOW_REQUEST_NOT_FOUND",
               "FORBIDDEN",
               "HOST_CANNOT_LEAVE",
+              "ID_PHOTO_NOT_FOUND",
               "IDEMPOTENCY_KEY_REUSED",
               "INTERNAL_ERROR",
               "INVALID_ACTION",
@@ -10788,6 +11759,7 @@
               "MESSAGE_REQUEST_PENDING",
               "MESSAGE_TOO_LONG",
               "NOT_A_MEMBER",
+              "NOT_A_SELLER",
               "NOT_FOUND",
               "NOT_OWNER",
               "NOT_ROOM_HOST",
@@ -10812,6 +11784,8 @@
               "ROOM_NOT_FOUND",
               "ROOM_POST_INVALID",
               "ROOM_POST_NOT_FOUND",
+              "RULES_NOT_ACCEPTED",
+              "SELLER_NOT_FOUND",
               "SERVICE_UNAVAILABLE",
               "SESSION_EXPIRED",
               "SESSION_INVALID",

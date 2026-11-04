@@ -106,7 +106,32 @@ PUT the photo to the presigned URL → create post → worker published it (blur
 variants) → feed → share landing page. The `.webp` variant is readable without auth (200) and the
 original is **not** (403), which is the intended policy.
 
-## Redeploying (done seven times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03)
+## Redeploying (done eight times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04)
+
+The 2026-11-04 run shipped Kidili **K3 Stories** and **K5 Chat** (with the live gateway), K2.7 and
+I.1. **The backend's dependencies changed this time** (the Socket.IO packages), but only by adding
+25 packages — none changed or removed against the deployed lockfile — and the `Dockerfile` had
+not changed, so the delta still worked, now carrying more than `dist`: the image was built
+locally, and `dist/`, `package.json`, `package-lock.json` and the new `node_modules` folders
+(`@nestjs/websockets`, `@nestjs/platform-socket.io`, `@socket.io/*`, `@types/cors`, `@types/ws`,
+`socket.io*`, `engine.io*`, `ws`, `base64id`, `notepack.io`, `object-hash`, `uid2`) were taken out of
+it — **1.1 MB gzipped** — and copied over a container of the running image (`docker cp
+build-delta/. jamii-api-delta:/app`) before the usual `docker commit`. Work out the list by
+comparing the deployed commit's `backend/package-lock.json` with the new one (production packages
+only); **if anything was changed or removed, ship the full image instead.** Before restarting,
+`node -e "require('@nestjs/platform-socket.io'); …"` inside the new image proved the packages load.
+Image config identical before and after. Rollback tag is now `jamii-air-api:uat-prev-20261104`;
+`uat-prev-20261103` was removed. Migrations `k_stories_enums`, `k_stories`, `k_chat_enums`,
+`k_chat` ran over the tunnel **before** the restart (the running API kept answering: every changed
+procedure keeps or extends its columns). `db:drift-check` against UAT: 129 functions. The worker
+registered 11 maintenance tasks (`expire-stories` is new). **The gateway needs no proxy change
+here**: phones reach the API on :4011 directly; checked from outside with a Socket.IO client — the
+WebSocket upgraded and a bad token got `auth.failed`. `/` was 1003 MB free before and 991 MB after.
+App half: EAS Update [fcad203f](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/fcad203f-0947-404d-9f69-09766950affe) on `preview`, runtime 1.0.1, bundle checked for the UAT URL.
+**Portal assets:** the old rule below removed the *new* `TrendChart` chunk too — it is loaded by the
+main script, not named in `index.html` — and it was put back from the bundle within the minute.
+Remove only what is **not in the new bundle**.
+
 
 The 2026-11-03 run shipped Kidili K2 (The Ocean, views on the portal's post detail), the owner
 having asked for it before K1's device checks. Same delta as 2026-11-01 (backend dependencies and
@@ -185,7 +210,9 @@ Two things the second run showed, worth keeping:
   captures the old id first and removes it after the containers are up. That is our own image, not
   another project's, so it is inside what the owner asked for.
 - **Clear stale portal assets.** Vite's filenames are content-hashed, so an upload adds files
-  rather than replacing them. Delete the hashes `index.html` no longer references.
+  rather than replacing them. Delete the files that are **not in the new `admin/dist/assets`** — not
+  "what `index.html` does not reference": lazily loaded chunks (the dashboard's `TrendChart`) are
+  named only inside the main script.
 
 After a redeploy, check the running API rather than the repository:
 
@@ -211,4 +238,4 @@ It answers from the image that is actually running, so it catches a build that d
 - **Share links** are `http://41.59.227.223:4011/p/…`, so Android App Links cannot verify
   (that needs the https domain, task 3.9.f). `jamiiair://` deep links still work.
 - **No backups** of `/home/jamii-air/data` (Plan 5.2) and no Sentry/PostHog (Plan 5.0).
-- `/` on the host is at 98% (1.1 GB free on 2026-11-03). Watch it: if it fills, it takes the other four projects down with us.
+- `/` on the host is at 99% (991 MB free on 2026-11-04). Watch it: if it fills, it takes the other four projects down with us.

@@ -60,7 +60,7 @@ Automation has gone as far as it can. These need a person, a real device and rea
 | B5 | **Update required** screen: point the app at an API started with `MIN_APP_VERSION=9.9.9` | 3.12.d | ☐ |
 | B6 | Accessibility on the real OS: maximum font and display size, plus a TalkBack pass | 3.12.c | ☐ |
 | B8 | **R1 scope change device checks** — carousels, video, replies, hashtags, a shared post on screen at once, the admin video player | [S.5.a–i](backlog/r1-scope-change.md#device-checks-s5) | ☐ |
-| B9 | **Kidili device checks** — K1 brand & navigation, K2 The Ocean, B Baraza, I.1 photo zoom, K3 Stories, K5 Chat (two phones for K5) — after the next UAT deploy and EAS Update | [Increment K device checks](backlog/kidili.md#device-checks) | ☐ |
+| B9 | **Kidili device checks** — K1 brand & navigation, K2 The Ocean, B Baraza, I.1 photo zoom, K3 Stories, K5 Chat (two phones for K5) — on UAT and the phone since 2026-11-04 | [Increment K device checks](backlog/kidili.md#device-checks) | ☐ |
 | B7 | **Run the Maestro core loop once** — it has never been run. Needs `adb` on PATH (`%LOCALAPPDATA%\Android\Sdk\platform-tools`) | 3.12.a | ☐ |
 
 B1–B4 are one browser session. B5–B8 are one phone session (B8 adds S.5.i in the browser).
@@ -127,7 +127,7 @@ Not tasks — things that are true today and should be said out loud before anyo
 | **No backups** | Losing the host loses the pilot's evidence, which is the point of running it (BO-1). |
 | Share links are `http://41.59.227.223:4011/p/…` | Android App Links cannot verify, so https links do not open the app. `jamiiair://` still works. |
 | iOS entirely unbuilt | Android-only pilot until D3. |
-| **Chat over plain HTTP** (once deployed) | BR-CH-09 promises messages encrypted in transit; on UAT they are not, until TLS (D2). Chat photos are private links, but the link itself travels in the clear. |
+| **Chat over plain HTTP** (since 2026-11-04) | BR-CH-09 promises messages encrypted in transit; on UAT they are not, until TLS (D2). Chat photos are private links, but the link itself travels in the clear. |
 | **Video on a shared host** | Each video is a CPU-bound transcode on the same host as four other projects, and roughly 8–15 MB stored against ~200 KB for a photo. Fine for ten pilot users; to be re-measured before R1.1 (BRS §6.1). |
 | **Local e2e and a running dev worker** | A `node dist/worker.js` left running against the local Redis consumes the e2e suite's jobs, so `notifications.e2e` fails locally. Stop it before `npm run test:e2e`; CI is unaffected. |
 

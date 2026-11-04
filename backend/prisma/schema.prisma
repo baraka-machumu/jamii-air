@@ -39,6 +39,7 @@ enum MediaPurpose {
   STORY // a 24-hour story (BR-ST-01, Kidili K3)
   MESSAGE // a photo in a chat, private to its two people (BR-CH-01, Kidili K5)
   ROOM_POST // a photo or video a host posts in an Udaku room (BR-UD-02, Kidili K4)
+  SELLER_ID // the photo of a seller applicant's ID, private to admins (NFR-11, Kidili K6a)
 
   @@map("media_purpose")
 }
@@ -89,6 +90,8 @@ enum NotificationType {
   REPLY // someone answered your comment (BR-NT-01)
   FOLLOW_REQUEST // someone asked to follow your private account (BR-PR-07)
   FOLLOW_ACCEPTED // a private account accepted your request (BR-PR-07)
+  SELLER_APPROVED // your seller application was approved (BR-SH-03, Kidili K6a); the actor is you
+  SELLER_REJECTED // your seller application was rejected, with a reason
 
   @@map("notification_type")
 }
@@ -146,6 +149,10 @@ enum ModerationActionType {
   UNVERIFY_ROOM
   VERIFY_USER
   UNVERIFY_USER
+  APPROVE_SELLER // BR-SH-03 (Kidili K6a)
+  REJECT_SELLER
+  SUSPEND_SELLER // D-17: hides the seller's products
+  REINSTATE_SELLER
 
   @@map("moderation_action_type")
 }
@@ -198,40 +205,42 @@ model User {
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime   @default(now()) @map("updated_at") @db.Timestamptz
 
-  inviteCode     InviteCode?          @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
-  avatar         MediaAsset?          @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
-  mediaAssets    MediaAsset[]         @relation("MediaOwner")
-  posts          Post[]
-  comments       Comment[]
-  likes          Like[]
-  savedPosts     SavedPost[]
-  postViews      PostView[]
-  stories        Story[]
-  storyViews     StoryView[]
-  chatsAsA       Conversation[]       @relation("ChatUserA")
-  chatsAsB       Conversation[]       @relation("ChatUserB")
-  chatsStarted   Conversation[]       @relation("ChatStarter")
-  chatMembers    ConversationMember[]
-  messagesSent   Message[]
-  roomsHosted    Room[]
-  roomMembers    RoomMember[]
-  roomPosts      RoomPost[]
-  roomReactions  RoomReaction[]
-  roomPollVotes  RoomPollVote[]
-  refreshTokens  RefreshToken[]
-  resetCodes     PasswordResetCode[]
-  devices        DevicePushToken[]
-  following      Follow[]             @relation("Follower")
-  followers      Follow[]             @relation("Following")
-  requestsSent   FollowRequest[]      @relation("Requester")
-  requestsGot    FollowRequest[]      @relation("RequestTarget")
-  blocking       Block[]              @relation("Blocker")
-  blockedBy      Block[]              @relation("Blocked")
-  notifications  Notification[]       @relation("NotificationRecipient")
-  actedNotifs    Notification[]       @relation("NotificationActor")
-  reportsFiled   Report[]             @relation("Reporter")
-  reportsAgainst Report[]             @relation("ReportedUser")
-  modTargeted    ModerationAction[]
+  inviteCode         InviteCode?          @relation(fields: [inviteCodeId], references: [id], onDelete: SetNull)
+  avatar             MediaAsset?          @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  mediaAssets        MediaAsset[]         @relation("MediaOwner")
+  posts              Post[]
+  comments           Comment[]
+  likes              Like[]
+  savedPosts         SavedPost[]
+  postViews          PostView[]
+  stories            Story[]
+  storyViews         StoryView[]
+  chatsAsA           Conversation[]       @relation("ChatUserA")
+  chatsAsB           Conversation[]       @relation("ChatUserB")
+  chatsStarted       Conversation[]       @relation("ChatStarter")
+  chatMembers        ConversationMember[]
+  messagesSent       Message[]
+  roomsHosted        Room[]
+  roomMembers        RoomMember[]
+  roomPosts          RoomPost[]
+  roomReactions      RoomReaction[]
+  roomPollVotes      RoomPollVote[]
+  sellerApplications SellerApplication[]
+  seller             Seller?
+  refreshTokens      RefreshToken[]
+  resetCodes         PasswordResetCode[]
+  devices            DevicePushToken[]
+  following          Follow[]             @relation("Follower")
+  followers          Follow[]             @relation("Following")
+  requestsSent       FollowRequest[]      @relation("Requester")
+  requestsGot        FollowRequest[]      @relation("RequestTarget")
+  blocking           Block[]              @relation("Blocker")
+  blockedBy          Block[]              @relation("Blocked")
+  notifications      Notification[]       @relation("NotificationRecipient")
+  actedNotifs        Notification[]       @relation("NotificationActor")
+  reportsFiled       Report[]             @relation("Reporter")
+  reportsAgainst     Report[]             @relation("ReportedUser")
+  modTargeted        ModerationAction[]
 
   @@index([status])
   @@index([createdAt(sort: Desc), id(sort: Desc)])
@@ -375,14 +384,15 @@ model MediaAsset {
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime     @default(now()) @map("updated_at") @db.Timestamptz
 
-  owner         User           @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User               @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   variants      MediaVariant[]
   postMedia     PostMedia?
-  avatarOf      User?          @relation("UserAvatar")
+  avatarOf      User?              @relation("UserAvatar")
   story         Story?
   message       Message?
-  roomAvatarOf  Room?          @relation("RoomAvatar")
+  roomAvatarOf  Room?              @relation("RoomAvatar")
   roomPostMedia RoomPostMedia?
+  sellerIdOf    SellerApplication?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
@@ -899,6 +909,97 @@ model RoomPollVote {
   @@map("room_poll_votes")
 }
 
+enum PayoutNetwork {
+  MPESA
+  MIXX // Mixx by Yas
+  AIRTEL_MONEY
+
+  @@map("payout_network")
+}
+
+enum ShopCategory {
+  FASHION
+  BEAUTY
+  PHONES
+  ELECTRONICS
+  HOME
+  FOOD
+  CRAFTS
+  BOOKS
+  KIDS
+  SPORTS
+  HEALTH
+  OTHER
+
+  @@map("shop_category")
+}
+
+enum SellerApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@map("seller_application_status")
+}
+
+/// Apply to sell (BR-SH-02, D-17, Kidili K6a). One PENDING at a time per person; a rejected applicant
+/// may apply again. The NIDA number is sealed in Node (AES-256-GCM, TRD §19.5) and only its last
+/// four digits are readable here; the ID photo (purpose SELLER_ID) is private. Both are deleted on
+/// rejection (NFR-11).
+model SellerApplication {
+  id              String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId          String                  @map("user_id") @db.Uuid
+  shopName        String                  @map("shop_name") @db.VarChar(60)
+  category        ShopCategory
+  about           String?                 @db.VarChar(300) // what they sell
+  region          String                  @db.VarChar(40)
+  payoutNetwork   PayoutNetwork           @map("payout_network")
+  payoutMsisdn    String                  @map("payout_msisdn") @db.VarChar(13) // +255XXXXXXXXX, in their own name
+  legalName       String                  @map("legal_name") @db.VarChar(100) // the name on the ID
+  nidaEnc         Bytes?                  @map("nida_enc") // sealed; null once rejected
+  nidaLast4       String?                 @map("nida_last4") @db.Char(4)
+  idMediaId       String?                 @unique @map("id_media_id") @db.Uuid
+  rulesAcceptedAt DateTime                @map("rules_accepted_at") @db.Timestamptz
+  status          SellerApplicationStatus @default(PENDING)
+  reason          String?                 @db.VarChar(500) // a rejection's reason, sent to the applicant
+  reviewedById    String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?               @map("reviewed_at") @db.Timestamptz
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idMedia    MediaAsset? @relation(fields: [idMediaId], references: [id], onDelete: SetNull)
+  reviewedBy AdminUser?  @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  seller     Seller?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("seller_applications")
+}
+
+/// An approved seller (BR-SH-03/04, D-17). Created on approval from the application. One delivery fee
+/// per shop order, and whether pick-up is offered (Q-K5). Suspended by an admin: their products are
+/// hidden, open orders continue.
+model Seller {
+  userId          String        @id @map("user_id") @db.Uuid
+  applicationId   String        @unique @map("application_id") @db.Uuid
+  shopName        String        @map("shop_name") @db.VarChar(60)
+  category        ShopCategory
+  region          String        @db.VarChar(40)
+  payoutNetwork   PayoutNetwork @map("payout_network")
+  payoutMsisdn    String        @map("payout_msisdn") @db.VarChar(13)
+  deliveryFeeTzs  BigInt        @default(0) @map("delivery_fee_tzs")
+  offersPickup    Boolean       @default(false) @map("offers_pickup")
+  approvedAt      DateTime      @default(now()) @map("approved_at") @db.Timestamptz
+  suspendedAt     DateTime?     @map("suspended_at") @db.Timestamptz
+  suspendedReason String?       @map("suspended_reason") @db.VarChar(500)
+  updatedAt       DateTime      @default(now()) @map("updated_at") @db.Timestamptz
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application SellerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@map("sellers")
+}
+
 // ───────────── Notifications (notifications, Plan 1.9) ─────────────
 
 model Notification {
@@ -1012,13 +1113,14 @@ model AdminUser {
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime    @default(now()) @map("updated_at") @db.Timestamptz
 
-  createdBy  AdminUser?         @relation("AdminCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  created    AdminUser[]        @relation("AdminCreatedBy")
-  sessions   AdminSession[]
-  invites    InviteCode[]
-  modActions ModerationAction[]
-  auditLog   AdminAuditLog[]
-  resolved   Report[]
+  createdBy     AdminUser?          @relation("AdminCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  created       AdminUser[]         @relation("AdminCreatedBy")
+  sessions      AdminSession[]
+  invites       InviteCode[]
+  modActions    ModerationAction[]
+  auditLog      AdminAuditLog[]
+  resolved      Report[]
+  sellerReviews SellerApplication[]
 
   @@map("admin_users")
 }

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.14 (2026-11-04: Kidili K6a sellers in the database — `seller_applications`, `sellers`, eight procedures, the sealed NIDA number and the private ID photo; see §27) · 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1244,9 +1244,7 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 
 | Stage | Table | Key columns (draft) | Notes |
 |---|---|---|---|
-| K6 Shops | `seller_applications` | `id`, `user_id`, `shop_name`, `category`, `region`, `payout_network`, `payout_msisdn`, `nida_enc`, `id_photo_key`, `status` (PENDING, APPROVED, REJECTED), `reason`, `reviewed_by`, `reviewed_at` | NIDA encrypted in Node; photo in a private prefix (TRD §19.5) |
-| | `sellers` | `user_id` PK, `shop_name`, `payout_network`, `payout_msisdn`, `delivery_fee_tzs`, `offers_pickup`, `approved_at`, `suspended_at` | Created on approval; **one delivery fee per shop order** (Q-K5) |
-| | `products` | `id`, `seller_id`, `name`, `category`, `description`, `price_tzs` (bigint), `pickup_allowed`, `status` (ACTIVE, PAUSED, HIDDEN, DELETED), `created_at` | Photos via `product_media` |
+| K6 Shops | `products` | `id`, `seller_id`, `name`, `category`, `description`, `price_tzs` (bigint), `pickup_allowed`, `status` (ACTIVE, PAUSED, HIDDEN, DELETED), `created_at` | Photos via `product_media` |
 | | `product_options` | `id`, `product_id`, `label` (e.g. "Terracotta"), `stock`, `reserved` | Stock reserved at payment start |
 | | `cart_items` | `user_id`, `product_option_id`, `quantity`, `added_at` | PK (user, option) |
 | | `orders` | `id`, `number` (human, e.g. 2051), `buyer_id`, `seller_id`, `status` (TRD §19.4), `items_tzs`, `delivery_tzs`, `total_tzs`, `fulfilment` (DELIVERY, PICKUP), `address` (jsonb), `checkout_id`, timestamps per step | One per shop per checkout |
@@ -1456,3 +1454,33 @@ for it in the app. Every action is a `moderation_actions` row.
 
 **Purge.** A purged host's rooms go with them (cascade). A purged member leaves other people's
 rooms, and their reactions and votes come off those posts' counts.
+
+## 27. Changes in version 1.14 (Kidili K6a of 2026-11-04, BRS §6.3)
+
+Sellers (BR-SH-02/03, D-17, NFR-11), built from the §20 draft rows `seller_applications` and
+`sellers`, which are removed. Two migrations; the procedure tests are in
+`test/db/sellers.db-spec.ts` (7).
+
+| Migration | What it does |
+|---|---|
+| `k_sellers_enums` | `media_purpose` + `SELLER_ID`; `notification_type` + `SELLER_APPROVED`, `SELLER_REJECTED`; `moderation_action_type` + `APPROVE_SELLER`, `REJECT_SELLER`, `SUSPEND_SELLER`, `REINSTATE_SELLER`. |
+| `k_sellers` | New enums `payout_network` (MPESA, MIXX, AIRTEL_MONEY), `shop_category` (FASHION, BEAUTY, PHONES, ELECTRONICS, HOME, FOOD, CRAFTS, BOOKS, KIDS, SPORTS, HEALTH, OTHER), `seller_application_status` (PENDING, APPROVED, REJECTED). `seller_applications` (`shop_name` 2–60, `category`, `about` ≤ 300, `region` 2–40, `payout_network`, `payout_msisdn` `+255[67]XXXXXXXX`, `legal_name`, `nida_enc` bytea, `nida_last4`, `id_media_id`, `rules_accepted_at`, `status`, `reason`, `reviewed_by_id`, `reviewed_at`; one PENDING per person; a rejection has a reason and keeps neither `nida_enc` nor `id_media_id`) and `sellers` (PK `user_id`; `application_id`, shop, category, region, payout network and number, `delivery_fee_tzs` bigint 0–1,000,000, `offers_pickup`, `approved_at`, `suspended_at` with `suspended_reason`). An ID photo is never a video. `notifications_no_self` and `notifications_target` allow the two seller decisions, whose actor is the applicant. No grants on the new tables. New: `fn_submit_seller_application`, `fn_get_my_seller`, `fn_update_seller_settings`, `fn_admin_list_seller_applications`, `fn_admin_get_seller_application`, `fn_admin_get_seller_id_photo`, `fn_admin_decide_seller_application`, `fn_admin_set_seller_suspended`. |
+
+**Identity data (NFR-11, TRD §19.5).** The NIDA number is sealed by the API (AES-256-GCM) before it
+reaches the database; only its last four digits are readable here, and the portal shows only
+those. The ID photo is an upload with purpose `SELLER_ID`, processed like a chat photo into
+variants without a file extension, so the bucket's public read never serves it; the admin API
+presigns a short-lived link. `fn_admin_get_seller_id_photo` writes an `admin_audit_log` row
+(`SELLER_ID_VIEWED`) on every look. A **rejection** deletes both at once (`nida_enc` cleared, the
+photo queued for deletion); an approved seller's are kept while they sell, and go with the account
+(cascade, and the purge's `users/{id}/` prefix).
+
+**Decisions (BR-SH-03).** Only a PENDING application is decided. Approve creates the `sellers` row
+from the application; reject records the note as the reason the applicant reads. Either way the
+applicant gets a notification (Activity row and push, actor = themselves) and the action is in
+`moderation_actions`. A rejected applicant may apply again; a seller may not. An admin suspends a
+seller with a reason the seller sees (`suspended_at` hides their products from K6b on) and
+reinstates them.
+
+**My shop (Q-K5).** `fn_update_seller_settings` sets the one delivery fee per shop order and
+whether pick-up is offered.

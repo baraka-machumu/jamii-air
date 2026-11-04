@@ -57,9 +57,11 @@ export class MediaProcessor {
 
     const variants: VariantRecord[] = [];
     for (const v of image.variants) {
-      // A chat photo's variants have no extension: the bucket's public read is for `*.webp`, so
-      // these stay private and the API hands out presigned links to the two people (TRD §19.2).
-      const objectKey = `${prefix}${v.variant.toLowerCase()}${purpose === 'MESSAGE' ? '' : '.webp'}`;
+      // A chat photo's and an ID photo's variants have no extension: the bucket's public read is for
+      // `*.webp`, so these stay private and the API hands out presigned links — to the chat's two
+      // people (TRD §19.2), or to an admin reviewing a seller (§19.5).
+      const priv = purpose === 'MESSAGE' || purpose === 'SELLER_ID';
+      const objectKey = `${prefix}${v.variant.toLowerCase()}${priv ? '' : '.webp'}`;
       await this.storage.putVariant(objectKey, v.body, 'image/webp');
       variants.push({ variant: v.variant, objectKey, width: v.width, height: v.height, mimeType: 'image/webp', byteSize: v.byteSize });
     }

@@ -10,7 +10,11 @@ import { newOpaqueToken } from '../../infrastructure/crypto/tokens.js';
 import { AdminProcedures } from '../../infrastructure/db-procedures/admin.procedures.js';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
-import type { AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, RoomsQuery, UpdateAdminDto, UsersQuery } from './admin.dto.js';
+import { SellersProcedures } from '../../infrastructure/db-procedures/sellers.procedures.js';
+import { NotificationJobs } from '../../infrastructure/queue/queue.module.js';
+import type {
+  AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UsersQuery,
+} from './admin.dto.js';
 
 const DAY_MS = 24 * 3_600_000;
 const MAX_DASHBOARD_DAYS = 366;
@@ -25,6 +29,8 @@ export class AdminService {
     private readonly hasher: PasswordHasher,
     private readonly statuses: UserStatusCache,
     private readonly storage: StorageService,
+    private readonly sellers: SellersProcedures,
+    private readonly notifications: NotificationJobs,
   ) {}
 
   async dashboard(adminId: string, from?: string, to?: string) {
@@ -96,6 +102,34 @@ export class AdminService {
 
   async removeStory(adminId: string, storyId: string, note: string, reportId?: string) {
     return this.toPortal(await this.procedures.removeStory(adminId, storyId, note, reportId ?? null));
+  }
+
+  // ── Seller applications (BR-SH-02/03, NFR-11) ──
+
+  async sellerApplications(adminId: string, q: SellerApplicationsQuery) {
+    const size = clampLimit(q.limit);
+    const rows = await this.sellers.listApplications(adminId, q.status ?? 'PENDING', decodeCursor(q.cursor), size);
+    return this.page(rows, size, (r) => ({ time: r.created_at!, id: r.application_id! }));
+  }
+
+  async sellerApplication(adminId: string, applicationId: string) {
+    return this.toPortal(await this.sellers.getApplication(adminId, applicationId));
+  }
+
+  /** TRD §19.5: a 5-minute link to the private ID photo; the procedure logs the look. */
+  async sellerIdPhoto(adminId: string, applicationId: string) {
+    const key = await this.sellers.idPhotoKey(adminId, applicationId);
+    return { url: key ? await this.storage.presignGet(key, 300) : null };
+  }
+
+  async decideSeller(adminId: string, applicationId: string, approve: boolean, note: string) {
+    const row = await this.sellers.decide(adminId, applicationId, approve, note);
+    await this.notifications.push(row.notification_id); // after commit; best effort
+    return this.toPortal(row);
+  }
+
+  async setSellerSuspended(adminId: string, userId: string, suspended: boolean, note: string) {
+    return this.toPortal(await this.sellers.setSuspended(adminId, userId, suspended, note));
   }
 
   async rooms(adminId: string, q: RoomsQuery) {

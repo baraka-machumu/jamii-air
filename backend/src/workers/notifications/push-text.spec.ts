@@ -20,6 +20,8 @@ describe('push text', () => {
     }
     expect(pushText('FOLLOW', 'neema', 'sw').body).toBe('neema ameanza kukufuata');
     expect(pushText('FOLLOW_REQUEST', 'neema', 'en').body).toBe('neema asked to follow you');
+    expect(pushText('SELLER_APPROVED', 'neema', 'en').body).not.toContain('neema'); // about your own application
+    expect(pushText('SELLER_REJECTED', 'neema', 'sw').body).toMatch(/^Ombi lako/);
   });
 });
 

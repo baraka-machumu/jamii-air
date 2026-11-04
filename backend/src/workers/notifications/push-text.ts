@@ -1,7 +1,8 @@
 // Localised push text (TRD NT-03, App Flow §9). English and Swahili; the device's app language
 // wins over the account setting so a shared phone shows what its user reads.
 
-export type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'FOLLOW_REQUEST' | 'FOLLOW_ACCEPTED';
+export type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'FOLLOW_REQUEST' | 'FOLLOW_ACCEPTED'
+  | 'SELLER_APPROVED' | 'SELLER_REJECTED';
 type Lang = 'en' | 'sw';
 
 const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>> = {
@@ -12,6 +13,9 @@ const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>>
     FOLLOW: (u) => `${u} started following you`,
     FOLLOW_REQUEST: (u) => `${u} asked to follow you`,
     FOLLOW_ACCEPTED: (u) => `${u} accepted your follow request`,
+    // A seller decision is about your own application (BR-SH-03): no actor to name.
+    SELLER_APPROVED: () => 'You can sell on Kidili now: your shop is approved',
+    SELLER_REJECTED: () => 'Your seller application was not approved. See why in Apply to sell',
   },
   sw: {
     LIKE: (u) => `${u} amependa chapisho lako`,
@@ -20,6 +24,8 @@ const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>>
     FOLLOW: (u) => `${u} ameanza kukufuata`,
     FOLLOW_REQUEST: (u) => `${u} ameomba kukufuata`,
     FOLLOW_ACCEPTED: (u) => `${u} amekubali ombi lako la kumfuata`,
+    SELLER_APPROVED: () => 'Sasa unaweza kuuza Kidili: duka lako limekubaliwa',
+    SELLER_REJECTED: () => 'Ombi lako la kuuza halikukubaliwa. Ona sababu kwenye Omba kuuza',
   },
 };
 

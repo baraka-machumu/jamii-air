@@ -87,6 +87,12 @@ export class UsersQuery extends PageQuery {
   @ApiPropertyOptional({ enum: USER_STATUSES }) @IsOptional() @IsIn(USER_STATUSES) status?: string;
 }
 
+export const SELLER_APPLICATION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
+
+export class SellerApplicationsQuery extends PageQuery {
+  @ApiPropertyOptional({ enum: SELLER_APPLICATION_STATUSES, default: 'PENDING' }) @IsOptional() @IsIn(SELLER_APPLICATION_STATUSES) status?: string;
+}
+
 export const ROOM_STATES = ['OPEN', 'CLOSED', 'DELETED'] as const;
 
 export class RoomsQuery extends PageQuery {

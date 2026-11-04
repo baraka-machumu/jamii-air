@@ -6,12 +6,13 @@ import { AdminAuth, type AuthAdmin, CurrentAdmin } from '../../common/admin-auth
 import { PageQuery } from '../users/users.dto.js';
 import {
   AuditQuery, CreateAdminDto, CreatedAdmin, CreateInviteDto, DashboardQuery, ModerationDto, NoteDto, ReportsQuery,
-  RevokeInviteDto, RoomsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
+  RevokeInviteDto, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
 } from './admin.dto.js';
 import {
   AdminAccountList, AdminAccountState, AdminDashboard, AdminPost, AdminReportDetail, AdminReportPage, AdminUserDetail, AdminUserPage,
   AdminRoomDetail, AdminRoomPage, AuditPage, CommentState, CreatedInvite, InvitePage, PostState, MessageState, ReportState, RevokedInvite,
   RevokedSessions, RoomPostState, RoomState, RoomVerifiedState, StoryState, UserState, UserVerifiedState,
+  AdminSellerApplication, AdminSellerApplicationPage, SellerApplicationDecision, SellerIdPhoto, SellerState,
 } from './admin.responses.js';
 import { AdminService } from './admin.service.js';
 
@@ -141,6 +142,60 @@ export class AdminController {
   @ApiResponse({ status: 200, type: MessageState })
   removeMessage(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
     return this.admin.removeMessage(a.id, id, dto.note, dto.reportId);
+  }
+
+  @Get('seller-applications')
+  @ApiOperation({ summary: 'Seller applications by state: pending oldest first (App Flow §16.11)' })
+  @ApiResponse({ status: 200, type: AdminSellerApplicationPage })
+  sellerApplications(@CurrentAdmin() a: AuthAdmin, @Query() q: SellerApplicationsQuery) {
+    return this.admin.sellerApplications(a.id, q);
+  }
+
+  @Get('seller-applications/:id')
+  @ApiOperation({ summary: 'One application: shop, payout number, the name on the ID, the NIDA number masked' })
+  @ApiResponse({ status: 200, type: AdminSellerApplication })
+  sellerApplication(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string) {
+    return this.admin.sellerApplication(a.id, id);
+  }
+
+  @Post('seller-applications/:id/id-photo')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Show ID photo: a 5-minute link; every look is written to the audit log (NFR-11)' })
+  @ApiResponse({ status: 200, type: SellerIdPhoto })
+  sellerIdPhoto(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string) {
+    return this.admin.sellerIdPhoto(a.id, id);
+  }
+
+  @Post('seller-applications/:id/approve')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Approve: the applicant becomes a seller and is told (BR-SH-03)' })
+  @ApiResponse({ status: 200, type: SellerApplicationDecision })
+  approveSeller(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.decideSeller(a.id, id, true, dto.note);
+  }
+
+  @Post('seller-applications/:id/reject')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reject: the note is the reason the applicant reads; the NIDA number and ID photo are deleted' })
+  @ApiResponse({ status: 200, type: SellerApplicationDecision })
+  rejectSeller(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.decideSeller(a.id, id, false, dto.note);
+  }
+
+  @Post('sellers/:userId/suspend')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Suspend a seller: their products are hidden; open orders continue (D-17)' })
+  @ApiResponse({ status: 200, type: SellerState })
+  suspendSeller(@CurrentAdmin() a: AuthAdmin, @Param('userId', ParseUUIDPipe) userId: string, @Body() dto: NoteDto) {
+    return this.admin.setSellerSuspended(a.id, userId, true, dto.note);
+  }
+
+  @Post('sellers/:userId/reinstate')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Let a suspended seller sell again' })
+  @ApiResponse({ status: 200, type: SellerState })
+  reinstateSeller(@CurrentAdmin() a: AuthAdmin, @Param('userId', ParseUUIDPipe) userId: string, @Body() dto: NoteDto) {
+    return this.admin.setSellerSuspended(a.id, userId, false, dto.note);
   }
 
   @Get('rooms')

@@ -23,6 +23,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { PostsModule } from './modules/posts/posts.module.js';
 import { SafetyModule } from './modules/safety/safety.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
+import { SellersModule } from './modules/sellers/sellers.module.js';
 import { StoriesModule } from './modules/stories/stories.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -56,6 +57,7 @@ import { UsersModule } from './modules/users/users.module.js';
     StoriesModule,
     ChatModule,
     RoomsModule,
+    SellersModule,
     AdminModule,
     LinksModule,
   ],

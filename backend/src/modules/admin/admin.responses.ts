@@ -356,6 +356,77 @@ export class UserVerifiedState {
   @ApiProperty() isVerified!: boolean;
 }
 
+// ── Seller applications (BR-SH-02/03, NFR-11, App Flow §16.11) ──
+
+export class AdminSellerApplicationItem {
+  @ApiProperty() applicationId!: string;
+  @ApiProperty({ enum: ['PENDING', 'APPROVED', 'REJECTED'] }) status!: string;
+  @ApiProperty() shopName!: string;
+  @ApiProperty() category!: string;
+  @ApiProperty() region!: string;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty(S) reviewedAt!: string | null;
+  @ApiProperty() userId!: string;
+  @ApiProperty() username!: string;
+  @ApiProperty(S) displayName!: string | null;
+  @ApiProperty(S) avatarUrl!: string | null;
+  @ApiProperty() userStatus!: string;
+  @ApiProperty({ description: 'When the account was made: a new one is a reason to look closer' }) accountCreatedAt!: string;
+  @ApiProperty() reportsAgainst!: number;
+  @ApiProperty({ description: 'Approved and since suspended' }) suspended!: boolean;
+}
+
+export class AdminSellerApplicationPage {
+  @ApiProperty({ type: [AdminSellerApplicationItem] }) items!: AdminSellerApplicationItem[];
+  @ApiProperty(S) nextCursor!: string | null;
+}
+
+export class AdminSellerApplication {
+  @ApiProperty() applicationId!: string;
+  @ApiProperty({ enum: ['PENDING', 'APPROVED', 'REJECTED'] }) status!: string;
+  @ApiProperty() shopName!: string;
+  @ApiProperty() category!: string;
+  @ApiProperty(S) about!: string | null;
+  @ApiProperty() region!: string;
+  @ApiProperty({ enum: ['MPESA', 'MIXX', 'AIRTEL_MONEY'] }) payoutNetwork!: string;
+  @ApiProperty() payoutMsisdn!: string;
+  @ApiProperty({ description: 'The name on the ID' }) legalName!: string;
+  @ApiProperty({ ...S, description: 'The NIDA number’s last four digits; the number itself is never returned' }) nidaLast4!: string | null;
+  @ApiProperty({ description: 'Show ID photo asks for a short-lived link, and is audit-logged' }) hasIdPhoto!: boolean;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty(S) reviewedAt!: string | null;
+  @ApiProperty(S) reviewedByName!: string | null;
+  @ApiProperty({ ...S, description: 'A rejection’s reason, as the applicant reads it' }) reason!: string | null;
+  @ApiProperty() userId!: string;
+  @ApiProperty() username!: string;
+  @ApiProperty(S) displayName!: string | null;
+  @ApiProperty(S) avatarUrl!: string | null;
+  @ApiProperty() userStatus!: string;
+  @ApiProperty() accountCreatedAt!: string;
+  @ApiProperty() postCount!: number;
+  @ApiProperty() followerCount!: number;
+  @ApiProperty() reportsAgainst!: number;
+  @ApiProperty(S) sellerSuspendedAt!: string | null;
+  @ApiProperty(S) sellerSuspendedReason!: string | null;
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'The applicant’s earlier applications' }) earlier!: object[];
+}
+
+export class SellerIdPhoto {
+  @ApiProperty({ ...S, description: 'A presigned link valid 5 minutes; null while the photo is still processing' }) url!: string | null;
+}
+
+export class SellerApplicationDecision {
+  @ApiProperty() applicationId!: string;
+  @ApiProperty({ enum: ['APPROVED', 'REJECTED'] }) status!: string;
+  @ApiProperty() userId!: string;
+  @ApiProperty() notificationId!: string;
+}
+
+export class SellerState {
+  @ApiProperty() userId!: string;
+  @ApiProperty() suspended!: boolean;
+}
+
 export class StoryState {
   @ApiProperty() storyId!: string;
   @ApiProperty({ enum: ['HIDDEN'] }) status!: string;

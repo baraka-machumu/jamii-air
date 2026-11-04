@@ -110,6 +110,11 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('MuteState', (await as(app, fan).put(`/api/v1/rooms/${room.id}/mute`).expect(200)).body);
     ok('RoomMemberPage', (await as(app, me).get(`/api/v1/rooms/${room.id}/members`).expect(200)).body);
     ok('RoomMemberState', (await as(app, me).post(`/api/v1/rooms/${room.id}/members/${fan.id}/remove`).expect(200)).body);
+    ok('MySeller', (await as(app, me).get('/api/v1/me/seller').expect(200)).body);
+    const idMediaId = await uploadPhoto(app, me, 'SELLER_ID');
+    ok('MySeller', (await as(app, me).post('/api/v1/sellers/applications').send({ shopName: 'Duka', category: 'FOOD', region: 'Arusha',
+      payoutNetwork: 'AIRTEL_MONEY', payoutMsisdn: '+255687654321', legalName: 'Juma Hassan', nidaNumber: '19900101123450001111', idMediaId,
+      rulesAccepted: true }).expect(201)).body);
 
     ok('NotificationPage', (await as(app, me).get('/api/v1/notifications').expect(200)).body);
     ok('UnreadCount', (await as(app, me).get('/api/v1/notifications/unread-count').expect(200)).body);
@@ -181,6 +186,18 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('RoomState', (await a('post', `/api/v1/admin/rooms/${room.id}/close`).send({ note: 'Spam room' }).expect(200)).body);
     ok('RoomVerifiedState', (await a('post', `/api/v1/admin/rooms/${room.id}/verify`).send({ note: 'Official' }).expect(200)).body);
     ok('AdminRoomDetail', (await a('get', `/api/v1/admin/rooms/${room.id}`).expect(200)).body);
+
+    const idMediaId = await uploadPhoto(app, reporter, 'SELLER_ID');
+    await as(app, reporter).post('/api/v1/sellers/applications').send({ shopName: 'Duka la Neema', category: 'CRAFTS', region: 'Mwanza',
+      payoutNetwork: 'MIXX', payoutMsisdn: '+255621234567', legalName: 'Neema Ally', nidaNumber: '19900101123450002222', idMediaId,
+      rulesAccepted: true }).expect(201);
+    const applications = (await a('get', '/api/v1/admin/seller-applications?status=PENDING&limit=50').expect(200)).body;
+    ok('AdminSellerApplicationPage', applications);
+    const application = applications.items.find((r: { userId: string }) => r.userId === reporter.id);
+    ok('AdminSellerApplication', (await a('get', `/api/v1/admin/seller-applications/${application.applicationId}`).expect(200)).body);
+    ok('SellerIdPhoto', (await a('post', `/api/v1/admin/seller-applications/${application.applicationId}/id-photo`).send({}).expect(200)).body);
+    ok('SellerApplicationDecision', (await a('post', `/api/v1/admin/seller-applications/${application.applicationId}/approve`).send({ note: 'ID checked' }).expect(200)).body);
+    ok('SellerState', (await a('post', `/api/v1/admin/sellers/${reporter.id}/suspend`).send({ note: 'Fakes' }).expect(200)).body);
 
     const invite = (await a('post', '/api/v1/admin/invites').send({ maxUses: 2 }).expect(201)).body;
     ok('CreatedInvite', invite);

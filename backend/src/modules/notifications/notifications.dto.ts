@@ -53,9 +53,10 @@ export class NotificationActor {
 export class Notification {
   @ApiProperty() id!: string;
   @ApiProperty({
-    enum: ['FOLLOW', 'LIKE', 'COMMENT', 'REPLY', 'FOLLOW_REQUEST', 'FOLLOW_ACCEPTED'],
+    enum: ['FOLLOW', 'LIKE', 'COMMENT', 'REPLY', 'FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'SELLER_APPROVED', 'SELLER_REJECTED'],
     description: 'REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to '
-      + 'follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07)',
+      + 'follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); '
+      + 'SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)',
   }) type!: string;
   @ApiProperty({ type: NotificationActor }) actor!: NotificationActor;
   @ApiProperty({ nullable: true, type: String }) postId!: string | null;

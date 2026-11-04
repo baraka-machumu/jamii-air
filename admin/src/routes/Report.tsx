@@ -224,6 +224,24 @@ function Actions({ report, target, onPick }: {
         </Button>
       )}
 
+      {report.targetType === 'MESSAGE' && contentId && !deleted && (
+        <Button
+          variant="destructive"
+          onClick={() => onPick({
+            kind: 'moderation',
+            action: 'removeMessage',
+            id: contentId,
+            title: 'Remove this message?',
+            description: 'It is deleted for both people in the chat, as if its sender had deleted it. The sender is not told.',
+            confirmLabel: 'Remove',
+            destructive: true,
+            closes: true,
+          })}
+        >
+          Remove message
+        </Button>
+      )}
+
       {(report.targetType === 'POST' || report.targetType === 'COMMENT') && contentId && !deleted && (
         <Button
           variant={hidden ? 'outline' : 'destructive'}
@@ -351,7 +369,7 @@ function ModerationDialog({ pending, reportId, onError, onDone, onClose }: {
 function TargetPreview({ type, target, reason }: { type: string; target: Target; reason: string }) {
   const story = type === 'STORY';
   const gone = target.deletedAt
-    ? (story ? 'Deleted by the author, or it has ended and its media is gone.' : 'The author has deleted this.')
+    ? (story ? 'Deleted by the author, or it has ended and its media is gone.' : type === 'MESSAGE' ? 'Deleted for both people.' : 'The author has deleted this.')
     : target.hiddenAt ? (story ? 'Removed by a moderator.' : 'Hidden by a moderator.') : null;
 
   return (
@@ -417,6 +435,31 @@ function TargetPreview({ type, target, reason }: { type: string; target: Target;
             {target.createdAt ? `Posted ${when(target.createdAt)}` : null}
             {target.expiresAt ? ` · ${new Date(target.expiresAt) > new Date() ? 'ends' : 'ended'} ${when(target.expiresAt)}` : null}
           </p>
+        </>
+      )}
+
+      {type === 'MESSAGE' && (
+        <>
+          <p className="text-muted-foreground">
+            A private chat: only the reported message and the ten before it are shown (BR-CH-08).
+          </p>
+          {(target.context ?? []).length > 0 && (
+            <ol className="space-y-1 rounded-md bg-secondary/40 p-3" aria-label="Earlier messages">
+              {(target.context ?? []).map((c) => (
+                <li key={c.messageId} className="text-muted-foreground">
+                  <span className="font-medium">@{c.senderUsername}</span>{' '}
+                  {c.deleted ? <em>(deleted)</em> : c.body ?? `[${c.kind.toLowerCase()}]`}
+                </li>
+              ))}
+            </ol>
+          )}
+          {target.feedUrl ? (
+            <BlurredMedia src={target.feedUrl} alt="The reported photo" reason={reasonLabel(reason)} className="max-h-[420px]" />
+          ) : null}
+          <blockquote className="whitespace-pre-wrap rounded-md border-l-2 bg-secondary/40 p-3" aria-label="The reported message">
+            {target.body ?? (target.deletedAt ? '—' : '[photo]')}
+          </blockquote>
+          <Meta target={target} />
         </>
       )}
 

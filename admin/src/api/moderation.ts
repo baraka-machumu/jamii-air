@@ -31,6 +31,9 @@ const ACTIONS = {
   unhideComment: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/comments/{id}/unhide', { params: { path: { id } }, body })),
   // BR-ST-08: a story is removed for good; it would have ended within a day anyway.
+  // BR-CH-08: a reported message is deleted for both people.
+  removeMessage: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/messages/{id}/remove', { params: { path: { id } }, body })),
   removeStory: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/stories/{id}/remove', { params: { path: { id } }, body })),
   suspendUser: (id: string, body: NoteInput) =>

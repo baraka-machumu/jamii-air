@@ -373,6 +373,33 @@ describe('one report', () => {
     });
   });
 
+  it('shows a reported message with only the ten before it, and removes it for both (BR-CH-08)', async () => {
+    const user = userEvent.setup();
+    server((path, method) => {
+      if (path === '/api/v1/admin/messages/m1/remove') return json(200, { messageId: 'm1', conversationId: 'c1', senderId: 'u1' });
+      return queueAnd([], reportDetail({
+        targetType: 'MESSAGE',
+        reason: 'HARASSMENT',
+        target: {
+          messageId: 'm1', conversationId: 'c1', kind: 'TEXT', body: 'You will regret this', createdAt: '2026-10-15T08:00:00Z',
+          deletedAt: null, feedUrl: null,
+          context: [{ messageId: 'm0', senderUsername: 'amina', kind: 'TEXT', body: 'Please stop', createdAt: '2026-10-15T07:59:00Z', deleted: false }],
+        },
+      }))(path, method);
+    });
+    renderAt(<App />, '/reports/r1');
+
+    expect(await screen.findByText('You will regret this')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Earlier messages' })).getByText(/Please stop/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove message' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Reason'), 'Threats');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => {
+      expect(sent.find((call) => call.path.endsWith('/messages/m1/remove'))?.body).toEqual({ note: 'Threats', reportId: 'r1' });
+    });
+  });
+
   it('says when the author has already deleted the content', async () => {
     server(queueAnd([], reportDetail({
       target: { postId: 'p1', status: 'DELETED', caption: null, deletedAt: '2026-10-12T09:00:00Z', hiddenAt: null },

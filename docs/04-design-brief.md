@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -421,7 +421,34 @@ alternating sides; Saved and hashtag grids use it too.
 
 The Create sheet says "Share something" with ✕, then **tiles**: Post (terracotta) and Ocean video
 (deep water) large, Story (lilac) and Udaku update (teal) below, Sell a product as a wide row.
-Items not built yet are faded and say "Coming soon".
+Items not built yet are faded and say "Coming soon" — since K3 only Udaku update and Sell a product.
+
+### 16.11 Stories (K3.4, 2026-11-03)
+
+Built straight from the approved canvas and this section, without a new drawing (the owner asked
+to build at once). **Tab:** your own story as a white card — avatar, "Add to your story" or "Your
+story", a terracotta **+** squircle — and under it the story being shared as a sand strip with its
+percentage. People with a story are **squircle tiles, two to a row**: unseen ones on `brandSoft`
+with a `brand` ring, seen ones white with a `border` ring. **Rings** are squircles like the avatars
+they surround (2.5 pt, 2 pt gap); a story still processing has a dashed `textMuted` ring. **Viewer:**
+black, the media `contain`ed, thin white progress bars, the author on a glass row with ⋯ and ✕;
+the story's text in a `scrim` band low on the screen; a glass **reply pill** and a round glass
+heart (pink when liked) at the bottom; your own shows a glass *Seen by N* pill. **New story:** four
+white tiles (Photo · Take a photo · Video · Record a video), then the preview on black with the
+text band, a pill text field and the terracotta *Share to story* button.
+
+### 16.12 Chat (K5.4, 2026-11-04)
+
+The conversation looks the way comments already do (§16.7): **your bubbles `brand` with white text
+on the right, theirs white with a hairline on the left**, 18 pt corners with the tail corner at 6;
+time and ticks (✓ sent, ✓✓ grey delivered, ✓✓ `brand` read) small under each; a sand **day chip**
+between days; the terracotta **Send bubble** and a `brand` photo button. A photo sits in its
+bubble with 14 pt corners; a shared post is a small cream card with its squircle thumbnail; a story
+reply shows the story's thumbnail above the words. A **request** opens with a `brandSoft` panel —
+"X wants to send you a message", Accept (purple) · Delete · Block. **Chats list:** "Chats" in the
+heading style with a white **+** squircle, the section pills (All · Unread · Requests (N)), rows
+with a 52 pt squircle avatar, the last message muted (bold and dark while unread), *typing…* in
+`brand`, and the unread count in a `brand` pill. The dock's Chat tab carries a terracotta dot.
 
 ### 16.10 Not changed
 

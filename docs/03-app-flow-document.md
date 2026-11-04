@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -515,6 +515,10 @@ disabled. Udaku's dot and Chat's count arrive with K4 and K5. Search, Activity a
 pushed screens with a back button (their links, `/search`, `/activity`, `/create`, are unchanged).
 Signing out puts Home back on Posts.
 
+**Now (2026-11-04):** Posts, Stories (§16.3, K3) and The Ocean (§16.4, K2) are live on Home, and the
+Chat tab is (§16.7, K5) — with a terracotta dot while a chat is unread or a request waits. Only
+**Shops** on Home and the **Udaku** tab still show "Coming soon" (K6, K4).
+
 ### 16.2 Posts (the home feed) — *Main*, *Post and comments*, *New post*
 
 The feed of §5, restyled: full-width photos, the author's avatar with a story ring when they have
@@ -639,6 +643,9 @@ Cancel closes it.
 until their stage. Ocean video opens New post (§16.2) titled "Ocean video" with only *Choose a
 video* and *Record a video* — not straight on the camera, so a video already on the phone can be
 posted. Every video post is in The Ocean (ADR-016), so there is nothing else to choose.
+
+**As built (K3, 2026-11-03):** **Story** is live too and opens New story (§16.3 step 2). Udaku update
+and Sell a product still say "Coming soon" (K4, K6).
 
 ### 16.6 Udaku rooms (BR-UD-01…11) — *Udaku (rooms)*, *Udaku room*, *Start a room*
 

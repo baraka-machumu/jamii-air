@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
 import { bubble, maxFontScale, overlay, squircle, touchTarget } from '@/theme/tokens';
+import { useChatCounts } from '@/api/chat';
 import { openCreateMenu } from './CreateMenu';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -32,13 +33,15 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const ocean = useHomeSection((s) => s.section === 'ocean') && state.routes[state.index]?.name === 'index';
+  const counts = useChatCounts().data;
+  const chatDot = (counts?.unreadChats ?? 0) + (counts?.requests ?? 0) > 0;
 
   const tabs = state.routes.map((route, index) => {
     const tab = TABS[route.name];
     if (!tab) return null;
     const focused = state.index === index;
     const color = ocean ? (focused ? overlay.onScrim : overlay.onOceanMuted) : focused ? colors.brand : colors.textMuted;
-    const label = t(tab.label);
+    const label = route.name === 'chat' && chatDot ? t('chat.tabUnread') : t(tab.label);
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
@@ -60,8 +63,9 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
           <Icon name={tab.icon} color={color} filled={focused} fillColor={color} />
         )}
         {focused ? (
-          <Text variant="chip" color={color} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}>{label}</Text>
+          <Text variant="chip" color={color} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}>{t(tab.label)}</Text>
         ) : null}
+        {route.name === 'chat' && chatDot ? <View testID="chat-dot" style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.surface }]} /> : null}
       </Pressable>
     );
   });
@@ -104,6 +108,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 12, elevation: 4,
   },
+  dot: { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   avatar: { width: 26, height: 26, borderRadius: squircle(26), borderWidth: 2, padding: 1.5 },
   avatarInner: { flex: 1, borderRadius: squircle(20) },
 });

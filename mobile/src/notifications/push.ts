@@ -20,6 +20,8 @@ import { Platform } from 'react-native';
 import { api, appVersion, call } from '@/api/client';
 import { notificationPath, notificationsKey } from '@/api/notifications';
 import { showToast } from '@/components/Toast';
+import { refreshChatLists } from '@/api/chat';
+import { useOpenChat } from '@/chat/open';
 import i18n, { resolveLanguage } from '@/i18n';
 import { rememberLink } from '@/links/pendingLink';
 import { inExpoGo, nativeModuleAvailable } from '@/native/available';
@@ -110,10 +112,12 @@ export async function enablePush(): Promise<PushPermission> {
   return status;
 }
 
-type PushData = { type?: string; postId?: string; username?: string };
+type PushData = { type?: string; postId?: string; username?: string; conversationId?: string };
 
 function pathOf(data: unknown): string | null {
   const d = (data ?? {}) as PushData;
+  // A chat message (BR-CH-02): the chat it belongs to.
+  if (d.type === 'MESSAGE') return d.conversationId ? `/chat/c/${encodeURIComponent(d.conversationId)}` : '/chat';
   return d.type ? notificationPath({ type: d.type, postId: d.postId, username: d.username }) : null;
 }
 
@@ -144,7 +148,12 @@ export function usePushHandling(signedIn: boolean): void {
     if (launch) open(launch);
 
     const received = N.addNotificationReceivedListener((notification) => {
-      const { body, title } = notification.request.content;
+      const { body, title, data } = notification.request.content;
+      const chat = (data ?? {}) as PushData;
+      if (chat.type === 'MESSAGE') {
+        refreshChatLists(queryClient);
+        if (chat.conversationId && useOpenChat.getState().conversationId === chat.conversationId) return;
+      }
       showToast(body || title || i18n.t('notifications.new'), { position: 'top' });
       void queryClient.invalidateQueries({ queryKey: notificationsKey });
     });

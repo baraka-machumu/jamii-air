@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -555,7 +555,7 @@ keep their player. It shows the file already loaded, so it costs no data.
    move, hold to pause, swipe down to close, swipe left for the next person. Marks each story seen.
    A product tag opens the product.
 4. **Reply / like:** the reply field at the bottom sends a Chat message to the author with the
-   story attached (§16.7); the heart likes the story.
+   story attached (§16.7); the heart likes the story. (Built in K5.4.)
 5. **Your own story:** the viewer shows *Seen by N*; tapping it lists viewers. ⋯ → Delete.
 6. **Expiry:** after 24 h it leaves every list; opening an old link says "This story is no longer
    available".
@@ -678,6 +678,38 @@ posted. Every video post is in The Ocean (ADR-016), so there is nothing else to 
    Block, Report, Delete chat (for you).
 7. **States:** empty list → "No chats yet. Message someone from their profile"; offline → messages
    wait with *Waiting for network*.
+
+**As built (K5.4, 2026-11-04).** Differences from the steps above, and what they settle:
+- **List (step 1):** "Chats" with a **+** squircle for New chat (search people; a tap opens the chat),
+  and the pills **All · Unread · Requests (N)**. **Orders** arrives with Shops (K6c). A row: avatar,
+  name, the last message ("You: …", "Photo", "Shared a post", "Message deleted") or *typing…* in
+  purple, its time, your last message's ticks, a muted mark, the unread count. **No online dot or
+  "last seen"**, and no Shop badge yet (presence and sellers are not built). The Chat tab in the
+  dock carries a terracotta dot while a chat is unread or a request waits.
+- **Conversation (step 2):** a header with the person (a tap opens the profile; the line under the
+  name is *typing…* or @username) and ⋯. Bubbles as comments: yours purple on the right, theirs
+  white on the left, the time and ticks under each, a chip per day (Today, Yesterday, the date).
+  A photo opens full screen; a shared post shows its thumbnail and author and opens the post; a
+  story reply shows the story while it lasts. A chat with nobody yet shows their avatar and
+  "Say habari to …".
+- **Send (step 3):** text (2,000) and a photo from the library; **post and product attachments and
+  the camera are not built** (sharing a post into a chat exists in the API). *Sending…* →
+  ✓ (sent) → ✓✓ grey (delivered) → ✓✓ purple (read). A failed message shows *Not sent · Tap to
+  retry*; a hold discards it. Failed messages are sent again by themselves when the live
+  connection comes back. There is no separate *Waiting for network* state: an offline send shows
+  *Not sent* and goes when the connection returns.
+- **Live (step 4):** while the app is in the foreground it holds the live connection; a message,
+  read and delivered marks, deletes, *typing…* and an accepted request show at once. A push opens
+  the chat (`/chat/c/:id`); a push for the chat already on screen is not shown as a toast.
+- **Requests (step 5):** in Requests the chat opens with "X wants to send you a message — they won't
+  know you've read it until you accept" and **Accept · Delete · Block**; writing back accepts it.
+  The sender sees "X has not accepted your message request yet" in place of the composer after
+  their one message, and no ticks beyond one.
+- **Menus (step 6):** a long-press on a message: Copy, *Delete for everyone* (yours, confirm) or
+  Report (theirs). ⋯: Mute / Unmute, Block, Report (the account), Delete chat (for you, confirm).
+- **Message from a profile:** someone else's profile has **Message** beside Follow.
+- **Story reply (§16.3 step 4):** someone else's story has a *Reply to …* field beside the heart;
+  typing pauses the story; Send delivers it as a chat message with the story ("Reply sent").
 
 ### 16.8 Shops — buying (BR-SH-01, 05, 07–13) — *Home · Shops*, *Product*, *Cart*, *Checkout*, *Mobile money*
 

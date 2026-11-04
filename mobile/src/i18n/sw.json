@@ -90,8 +90,7 @@
   "soon": {
     "title": "Inakuja hivi karibuni",
     "shops": "Nunua kutoka kwa wauzaji walioidhinishwa na ulipe kwa pesa za simu.",
-    "udaku": "Vyumba ambamo mwenyeji anaweka habari na wanachama wanajibu.",
-    "chat": "Ujumbe wa moja kwa moja na watu unaowajua."
+    "udaku": "Vyumba ambamo mwenyeji anaweka habari na wanachama wanajibu."
   },
   "createMenu": {
     "title": "Shiriki kitu",
@@ -208,7 +207,13 @@
     "VALIDATION_FAILED": "Tafadhali kagua ulichoandika.",
     "FOLLOW_REQUEST_NOT_FOUND": "Ombi hilo la kufuata halipo tena.",
     "STORY_NOT_FOUND": "Hadithi hii haipatikani tena.",
-    "STORY_TEXT_TOO_LONG": "Maandishi ya hadithi yasizidi herufi 200."
+    "STORY_TEXT_TOO_LONG": "Maandishi ya hadithi yasizidi herufi 200.",
+    "CANNOT_MESSAGE_SELF": "Huwezi kujitumia ujumbe.",
+    "CONVERSATION_NOT_FOUND": "Gumzo hili halipatikani tena.",
+    "MESSAGE_EMPTY": "Andika kitu kwanza.",
+    "MESSAGE_NOT_FOUND": "Ujumbe huu haupatikani tena.",
+    "MESSAGE_REQUEST_PENDING": "Subiri hadi akubali ombi lako la ujumbe.",
+    "MESSAGE_TOO_LONG": "Ujumbe usizidi herufi 2,000."
   },
   "profile": {
     "posts": "Machapisho",
@@ -431,7 +436,8 @@
       "POST": "Ripoti chapisho",
       "COMMENT": "Ripoti maoni",
       "USER": "Ripoti akaunti",
-      "STORY": "Ripoti hadithi"
+      "STORY": "Ripoti hadithi",
+      "MESSAGE": "Ripoti ujumbe"
     },
     "reportSubtitle": "Kwa nini unaripoti hili? Hatajua ni wewe.",
     "reasons": {
@@ -557,6 +563,66 @@
     "delete": "Futa hadithi",
     "deleteTitle": "Ufute hadithi hii?",
     "deleted": "Hadithi imefutwa",
-    "deleteFailed": "Imeshindikana kufuta hadithi"
+    "deleteFailed": "Imeshindikana kufuta hadithi",
+    "replyTo": "Mjibu {{username}}…",
+    "replySent": "Jibu limetumwa"
+  },
+  "chat": {
+    "all": "Zote",
+    "unread": "Hazijasomwa",
+    "requests": "Maombi",
+    "requestsCount": "Maombi ({{count}})",
+    "filters": "Vichujio vya gumzo",
+    "new": "Gumzo jipya",
+    "noRequests": "Hakuna maombi ya ujumbe",
+    "emptyTitle": "Bado hakuna gumzo",
+    "emptyBody": "Mtumie mtu ujumbe kutoka kwenye wasifu wake, au gusa + kuanza.",
+    "typing": "anaandika…",
+    "deleted": "Ujumbe umefutwa",
+    "photo": "Picha",
+    "sharedPost": "Ameshiriki chapisho",
+    "youSaid": "Wewe: {{text}}",
+    "rowUnread_one": "{{name}}, ujumbe {{count}} haujasomwa",
+    "rowUnread_other": "{{name}}, jumbe {{count}} hazijasomwa",
+    "tick": {
+      "sent": "Umetumwa",
+      "delivered": "Umefika",
+      "read": "Umesomwa"
+    },
+    "copy": "Nakili",
+    "copied": "Imenakiliwa",
+    "deleteForEveryone": "Futa kwa wote",
+    "deleteMessageTitle": "Ufute ujumbe huu?",
+    "deleteMessageBody": "Utafutwa kwenu nyote wawili.",
+    "mute": "Nyamazisha",
+    "unmute": "Washa arifa",
+    "muted": "Gumzo limenyamazishwa",
+    "unmuted": "Arifa za gumzo zimewashwa",
+    "deleteChat": "Futa gumzo",
+    "deleteChatTitle": "Ufute gumzo hili?",
+    "deleteChatBody": "Jumbe zitafutwa kwako tu; mwenzako atabaki nazo.",
+    "options": "Chaguo za gumzo",
+    "requestTitle": "{{username}} anataka kukutumia ujumbe",
+    "requestBody": "Hatajua umeusoma hadi ukubali.",
+    "accept": "Kubali",
+    "startBody": "Msalimie {{username}}.",
+    "blocked": "Huwezi kutuma ujumbe kwa akaunti hii.",
+    "waiting": "{{username}} bado hajakubali ombi lako la ujumbe.",
+    "sendPhoto": "Tuma picha",
+    "placeholder": "Ujumbe…",
+    "send": "Tuma",
+    "photoFrom": "Picha kwenye gumzo lako na {{username}}",
+    "photoProcessing": "Picha inakuja…",
+    "postGone": "Chapisho hili halipatikani tena",
+    "repliedToTheirStory": "Umejibu hadithi yake",
+    "repliedToYourStory": "Amejibu hadithi yako",
+    "storyGone": "Hadithi haipatikani tena",
+    "retryHint": "Gusa kujaribu tena; shikilia kuondoa",
+    "notSent": "Haujatumwa · Gusa kujaribu tena",
+    "sending": "Inatuma…",
+    "searchPeople": "Tafuta watu",
+    "noPeople": "Hakuna aliyepatikana",
+    "message": "Ujumbe",
+    "tabUnread": "Gumzo, jumbe mpya"
   }
 }

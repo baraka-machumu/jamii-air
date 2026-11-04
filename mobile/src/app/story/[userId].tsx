@@ -3,8 +3,8 @@
 // photo shows for 5 s, a video for its length. Tap the right side for the next story, the left for
 // the previous; hold to pause; swipe down (or ✕, or Back) to close; swipe left or right for the
 // next or previous person in the tray when it was opened from there. Each story shown is marked
-// seen. Someone else's story: a heart to like it, ⋯ → Report. Your own: "Seen by N" opens the
-// viewers list, ⋯ → Delete. Replies arrive with Chat (K5). The bottom bar is not shown here.
+// seen. Someone else's story: a reply field (a Chat message to them with the story, BR-ST-07) and a
+// heart, ⋯ → Report. Your own: "Seen by N" opens the viewers list, ⋯ → Delete.
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,10 +12,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Easing, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/errors';
 import { deleteStory, markStorySeen, setStoryLike, type Story, storyTrayKey, type StoryTrayItem, useUserStories } from '@/api/stories';
+import { sendChat } from '@/chat/outbox';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { showActions } from '@/components/Sheet';
@@ -146,6 +147,16 @@ function Player({ userId, items, fromTray }: { userId: string; items: Story[]; f
     }
   };
 
+  const [reply, setReply] = useState('');
+  const sendReply = () => {
+    const body = reply.trim();
+    if (!body) return;
+    setReply('');
+    setPaused(false);
+    void sendChat(queryClient, { recipientId: story.author.id, conversationId: null, kind: 'STORY_REPLY', body, storyId: story.id })
+      .then((sent) => { if (sent) showToast(t('stories.replySent')); });
+  };
+
   const like = () => {
     void setStoryLike(queryClient, story, !story.likedByMe).catch((error: unknown) => showToast(errorMessage(error, t)));
   };
@@ -201,11 +212,26 @@ function Player({ userId, items, fromTray }: { userId: string; items: Story[]; f
               <Text variant="bodyStrong" color={overlay.onScrim}>{t('stories.seenBy', { count: story.viewCount ?? 0 })}</Text>
             </Pressable>
           ) : (
+            <View style={styles.replyRow}>
+              {/* Reply (BR-ST-07): a Chat message to the author, with the story attached. Typing pauses. */}
+              <TextInput value={reply} onChangeText={setReply} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+                placeholder={t('stories.replyTo', { username: story.author.username })} placeholderTextColor={overlay.onOceanMuted}
+                accessibilityLabel={t('stories.replyTo', { username: story.author.username })} maxLength={2000}
+                returnKeyType="send" onSubmitEditing={sendReply} testID="story-reply"
+                style={[styles.reply, { borderColor: overlay.glass, color: overlay.onScrim }]} />
+              {reply.trim() ? (
+                <Pressable onPress={sendReply} accessibilityRole="button" accessibilityLabel={t('chat.send')}
+                  style={[styles.round, { backgroundColor: overlay.glass }]}>
+                  <Icon name="send" size={22} color={overlay.onScrim} />
+                </Pressable>
+              ) : (
             <Pressable onPress={like} accessibilityRole="button" accessibilityState={{ selected: story.likedByMe }}
               accessibilityLabel={story.likedByMe ? t('stories.unlike') : t('stories.like')} testID="story-like"
               style={[styles.round, { backgroundColor: overlay.glass }]}>
               <Icon name="heart" size={26} color={story.likedByMe ? '#FF4D6D' : overlay.onScrim} filled={story.likedByMe} />
             </Pressable>
+              )}
+            </View>
           )}
         </View>
     </View>
@@ -255,5 +281,7 @@ const styles = StyleSheet.create({
   iconButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: 16 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touchTarget, borderRadius: 22, paddingHorizontal: 16 },
+  replyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
+  reply: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 15 },
   round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });

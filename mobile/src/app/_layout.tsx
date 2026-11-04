@@ -34,6 +34,8 @@ import { runPosting } from '@/posting/run';
 import { usePosting } from '@/posting/store';
 import { useHomeSection } from '@/stores/home';
 import { useStoryPosting } from '@/stories/post';
+import { useOutbox } from '@/chat/outbox';
+import { useChatConnection, useTyping } from '@/chat/socket';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -86,6 +88,8 @@ export default function RootLayout() {
     resetSaves();
     resetViews();
     resetStoryViews();
+    useOutbox.setState({ items: [] });
+    useTyping.setState({ at: {} });
     useStoryPosting.getState().discard();
     useRecentSearches.getState().clear();
     usePosting.getState().discard();
@@ -123,6 +127,7 @@ function RootStack() {
   const onboarding = useSession((s) => s.onboarding);
   useOpenPendingLink(signedIn && !onboarding);
   usePushHandling(signedIn && !onboarding);
+  useChatConnection(signedIn && !onboarding);
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
@@ -147,6 +152,9 @@ function RootStack() {
           <Stack.Screen name="story/new" />
           <Stack.Screen name="story/[userId]" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
           <Stack.Screen name="story/viewers/[id]" />
+          <Stack.Screen name="chat/[userId]" />
+          <Stack.Screen name="chat/c/[id]" />
+          <Stack.Screen name="chat/new" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarding}>
           <Stack.Screen name="onboarding/index" />

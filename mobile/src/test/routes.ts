@@ -32,6 +32,9 @@ import FollowListScreen from '@/app/u/[username]/[list]';
 import NewStory from '@/app/story/new';
 import StoryViewer from '@/app/story/[userId]';
 import StoryViewers from '@/app/story/viewers/[id]';
+import ChatWith from '@/app/chat/[userId]';
+import ChatById from '@/app/chat/c/[id]';
+import NewChat from '@/app/chat/new';
 
 export const routes = {
   _layout: RootLayout,
@@ -67,4 +70,7 @@ export const routes = {
   'story/new': NewStory,
   'story/[userId]': StoryViewer,
   'story/viewers/[id]': StoryViewers,
+  'chat/[userId]': ChatWith,
+  'chat/c/[id]': ChatById,
+  'chat/new': NewChat,
 };

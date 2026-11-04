@@ -27,6 +27,11 @@ export function sharePost(post: { shareUrl: string; author: { username: string }
  * otherwise the share sheet (which offers Copy) stands in.
  */
 export async function copyLink(url: string, t: TFunction): Promise<void> {
+  if (!(await copyText(url, t('share.copied')))) await shareLink(url);
+}
+
+/** Copies text and toasts `done`; false when the clipboard's native side is not in this build. */
+export async function copyText(text: string, done: string): Promise<boolean> {
   let clipboard: typeof import('expo-clipboard') | undefined;
   if (nativeModuleAvailable('ExpoClipboard')) {
     try {
@@ -36,7 +41,8 @@ export async function copyLink(url: string, t: TFunction): Promise<void> {
       clipboard = undefined;
     }
   }
-  if (!clipboard) { await shareLink(url); return; }
-  await clipboard.setStringAsync(url);
-  showToast(t('share.copied'));
+  if (!clipboard) return false;
+  await clipboard.setStringAsync(text);
+  showToast(done);
+  return true;
 }

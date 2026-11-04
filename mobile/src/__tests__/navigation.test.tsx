@@ -42,13 +42,13 @@ describe('bottom bar (BR-BN-02)', () => {
     expect(screen.queryByTestId('tab-activity')).toBeNull();
   });
 
-  it('shows Udaku and Chat as coming soon until their stage', async () => {
+  it('shows Udaku as coming soon until its stage, and Chat', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText('Your feed is empty');
     fireEvent.press(screen.getByTestId('tab-udaku'));
     expect(await screen.findByText(/a host posts the news/)).toBeTruthy();
     fireEvent.press(screen.getByTestId('tab-chat'));
-    expect(await screen.findByText(/One-to-one messages/)).toBeTruthy();
+    expect(await screen.findByTestId('chat-list')).toBeTruthy();
   });
 });
 

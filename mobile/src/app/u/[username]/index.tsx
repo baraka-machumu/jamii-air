@@ -112,7 +112,13 @@ export default function UserProfile() {
                   <Button kind="secondary" label={t('safety.unblock')} onPress={() => void doUnblock()} loading={unblocking} style={styles.action} />
                 </View>
               ) : (
-                <FollowButton user={user} following={user.isFollowing} requested={user.followRequested} followsMe={user.followsMe} />
+                <View style={styles.buttons}>
+                  <View style={styles.flex}>
+                    <FollowButton user={user} following={user.isFollowing} requested={user.followRequested} followsMe={user.followsMe} />
+                  </View>
+                  <Button kind="soft" label={t('chat.message')} testID="profile-message" style={[styles.action, styles.flex]}
+                    onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: user.id } })} />
+                </View>
               )}
               {!user.isMe && user.followsMe && !blocked && (
                 <Text variant="caption" muted style={[styles.textCenter, { marginTop: space.xs }]}>{t('people.followsYou')}</Text>
@@ -143,5 +149,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', gap: 16, paddingBottom: 80 },
   textCenter: { textAlign: 'center' },
   action: { minHeight: 40 },
+  buttons: { flexDirection: 'row', gap: 8 },
+  flex: { flex: 1 },
   more: { width: touchTarget, height: touchTarget, alignItems: 'flex-end', justifyContent: 'center' },
 });

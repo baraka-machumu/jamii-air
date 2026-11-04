@@ -11,7 +11,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { api, call } from '@/api/client';
 import { ApiError } from '@/api/errors';
 
-export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY';
+export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE';
 
 export const MAX_EDGE = 2048;
 export const JPEG_QUALITY = 0.85;

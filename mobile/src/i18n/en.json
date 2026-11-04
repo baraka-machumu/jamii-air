@@ -90,8 +90,7 @@
   "soon": {
     "title": "Coming soon",
     "shops": "Shop from approved sellers and pay with mobile money.",
-    "udaku": "Rooms where a host posts the news and members react.",
-    "chat": "One-to-one messages with the people you know."
+    "udaku": "Rooms where a host posts the news and members react."
   },
   "createMenu": {
     "title": "Share something",
@@ -208,7 +207,13 @@
     "VALIDATION_FAILED": "Please check what you entered.",
     "FOLLOW_REQUEST_NOT_FOUND": "That follow request is no longer there.",
     "STORY_NOT_FOUND": "This story is no longer available.",
-    "STORY_TEXT_TOO_LONG": "Story text can be at most 200 characters."
+    "STORY_TEXT_TOO_LONG": "Story text can be at most 200 characters.",
+    "CANNOT_MESSAGE_SELF": "You can't message yourself.",
+    "CONVERSATION_NOT_FOUND": "This chat is no longer available.",
+    "MESSAGE_EMPTY": "Write something first.",
+    "MESSAGE_NOT_FOUND": "This message is no longer available.",
+    "MESSAGE_REQUEST_PENDING": "Wait until they accept your message request.",
+    "MESSAGE_TOO_LONG": "A message can be at most 2,000 characters."
   },
   "profile": {
     "posts": "Posts",
@@ -431,7 +436,8 @@
       "POST": "Report post",
       "COMMENT": "Report comment",
       "USER": "Report account",
-      "STORY": "Report story"
+      "STORY": "Report story",
+      "MESSAGE": "Report message"
     },
     "reportSubtitle": "Why are you reporting this? They won't know it was you.",
     "reasons": {
@@ -557,6 +563,66 @@
     "delete": "Delete story",
     "deleteTitle": "Delete this story?",
     "deleted": "Story deleted",
-    "deleteFailed": "Couldn't delete the story"
+    "deleteFailed": "Couldn't delete the story",
+    "replyTo": "Reply to {{username}}…",
+    "replySent": "Reply sent"
+  },
+  "chat": {
+    "all": "All",
+    "unread": "Unread",
+    "requests": "Requests",
+    "requestsCount": "Requests ({{count}})",
+    "filters": "Chat filters",
+    "new": "New chat",
+    "noRequests": "No message requests",
+    "emptyTitle": "No chats yet",
+    "emptyBody": "Message someone from their profile, or tap + to start.",
+    "typing": "typing…",
+    "deleted": "Message deleted",
+    "photo": "Photo",
+    "sharedPost": "Shared a post",
+    "youSaid": "You: {{text}}",
+    "rowUnread_one": "{{name}}, {{count}} unread message",
+    "rowUnread_other": "{{name}}, {{count}} unread messages",
+    "tick": {
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "deleteForEveryone": "Delete for everyone",
+    "deleteMessageTitle": "Delete this message?",
+    "deleteMessageBody": "It will be deleted for both of you.",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "muted": "Chat muted",
+    "unmuted": "Chat unmuted",
+    "deleteChat": "Delete chat",
+    "deleteChatTitle": "Delete this chat?",
+    "deleteChatBody": "The messages go for you only; the other person keeps theirs.",
+    "options": "Chat options",
+    "requestTitle": "{{username}} wants to send you a message",
+    "requestBody": "They won't know you've read it until you accept.",
+    "accept": "Accept",
+    "startBody": "Say habari to {{username}}.",
+    "blocked": "You can't message this account.",
+    "waiting": "{{username}} has not accepted your message request yet.",
+    "sendPhoto": "Send a photo",
+    "placeholder": "Message…",
+    "send": "Send",
+    "photoFrom": "Photo in your chat with {{username}}",
+    "photoProcessing": "Photo on its way…",
+    "postGone": "This post is no longer available",
+    "repliedToTheirStory": "You replied to their story",
+    "repliedToYourStory": "Replied to your story",
+    "storyGone": "Story no longer available",
+    "retryHint": "Tap to try again; hold to discard",
+    "notSent": "Not sent · Tap to retry",
+    "sending": "Sending…",
+    "searchPeople": "Search people",
+    "noPeople": "Nobody found",
+    "message": "Message",
+    "tabUnread": "Chat, new messages"
   }
 }

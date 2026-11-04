@@ -106,7 +106,16 @@ PUT the photo to the presigned URL → create post → worker published it (blur
 variants) → feed → share landing page. The `.webp` variant is readable without auth (200) and the
 original is **not** (403), which is the intended policy.
 
-## Redeploying (done nine times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04 twice)
+## Redeploying (done ten times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04 three times)
+
+The third 2026-11-04 run shipped the rest of Kidili **K6a sellers**: the app screens and the
+portal's Seller applications. **Portal and app only:** `backend/` and `deploy/` had not changed since
+the second run (whose image already served the 9 seller paths), so no image, no migrations and no
+restart. Portal: built from the commit, uploaded, and the three old assets removed (all three were
+absent from the new bundle). Smoke test green; the served bundle has the new page; the seller
+endpoint answers 401 without a session through the portal. `/` had 948 MB free (untouched: the
+portal is on `/home`). App half: EAS Update [015e46fe](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/015e46fe-4132-40b8-95d6-4fdb3bbb5e3d) on `preview`, runtime 1.0.1,
+bundle checked for the UAT URL. Rollback tag unchanged (`jamii-air-api:uat-prev-20261104b`).
 
 The second 2026-11-04 run shipped Kidili **K4 Udaku rooms** (all four layers) and the server half of
 **K6a sellers** (database and API; no app screen uses it yet). Backend dependencies, the
@@ -252,4 +261,4 @@ It answers from the image that is actually running, so it catches a build that d
 - **Share links** are `http://41.59.227.223:4011/p/…`, so Android App Links cannot verify
   (that needs the https domain, task 3.9.f). `jamiiair://` deep links still work.
 - **No backups** of `/home/jamii-air/data` (Plan 5.2) and no Sentry/PostHog (Plan 5.0).
-- `/` on the host is at 99% (991 MB free on 2026-11-04). Watch it: if it fills, it takes the other four projects down with us.
+- `/` on the host is at 99% (948 MB free on 2026-11-04, after the third run). Watch it: if it fills, it takes the other four projects down with us.

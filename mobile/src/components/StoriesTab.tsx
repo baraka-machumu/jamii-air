@@ -19,6 +19,7 @@ import { Icon } from './Icon';
 import { Spinner } from './Spinner';
 import { StoryAvatar } from './StoryRing';
 import { Text } from './Text';
+import { EmptyState } from './EmptyState';
 
 export function StoriesTab() {
   const { t } = useTranslation();
@@ -54,11 +55,7 @@ export function StoriesTab() {
       ListHeaderComponent={<MyStory row={mine} onOpen={mine && mine.storyCount > 0 ? () => open(mine) : undefined} />}
       renderItem={({ item }) => <Tile row={item} onPress={() => open(item)} />}
       ListEmptyComponent={list ?? (
-        <View style={[styles.empty, { padding: space.lg }]}>
-          <Icon name="story" size={32} color={colors.brand} />
-          <Text variant="bodyStrong" style={styles.textCenter}>{t('stories.emptyTitle')}</Text>
-          <Text muted style={styles.textCenter}>{t('stories.emptyBody')}</Text>
-        </View>
+        <EmptyState doodle="stories" title={t('stories.emptyTitle')} body={t('stories.emptyBody')} fill={false} />
       )}
       refreshControl={<RefreshControl refreshing={tray.isRefetching} onRefresh={() => void tray.refetch()}
         tintColor={colors.textMuted} colors={[colors.primary]} />}
@@ -137,7 +134,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { paddingVertical: 48, alignItems: 'center' },
   textCenter: { textAlign: 'center' },
-  empty: { alignItems: 'center', gap: 8 },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth },
   plus: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
   posting: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },

@@ -101,7 +101,7 @@ describe('Saved (§16.10)', () => {
   it('says how to save when nothing is saved, and that only you see it', async () => {
     renderRouter(routes, { initialUrl: '/saved' });
     expect(await screen.findByText('Nothing saved yet')).toBeTruthy();
-    expect(screen.getByText(/Only you can see what you save/)).toBeTruthy();
+    expect(screen.getByText(/Only you can see it/)).toBeTruthy();
   });
 
   it('offers Settings in the same menu', async () => {

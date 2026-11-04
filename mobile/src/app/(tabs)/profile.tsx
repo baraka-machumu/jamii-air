@@ -24,6 +24,7 @@ import { useStoryRing } from '@/api/stories';
 import { shareLink } from '@/engagement/share';
 import { useTheme } from '@/theme/ThemeProvider';
 import { overlay, squircle, touchTarget } from '@/theme/tokens';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function MyProfile() {
   const { t } = useTranslation();
@@ -103,10 +104,8 @@ export default function MyProfile() {
           </>
         }
         empty={
-          <>
-            <Text variant="bodyStrong">{t('profile.noPostsTitle')}</Text>
-            <Text muted style={styles.textCenter}>{t('profile.noPostsBody')}</Text>
-          </>
+          <EmptyState doodle="feed" tone="primary" title={t('profile.noPostsTitle')} body={t('profile.noPostsBody')}
+            action={{ label: t('feed.shareFirst'), onPress: () => router.push('/create') }} fill={false} />
         } />
     </Screen>
   );

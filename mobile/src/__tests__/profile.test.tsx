@@ -68,7 +68,7 @@ describe('My profile (§8.3)', () => {
     expect(screen.getByText('Amina')).toBeTruthy();
     expect(screen.getByText('1.2K')).toBeTruthy();
     expect(screen.getByLabelText('1250 Followers')).toBeTruthy();
-    expect(screen.queryByText('No posts yet')).toBeNull(); // 12 posts: the grid arrives with 3.8
+    expect(screen.queryByText('Your first photo goes here')).toBeNull(); // 12 posts: the grid arrives with 3.8
   });
 });
 

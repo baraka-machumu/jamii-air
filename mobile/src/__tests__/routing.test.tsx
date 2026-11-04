@@ -29,7 +29,7 @@ describe('routing', () => {
     await screen.findByText('Create account');
     act(() => useSession.getState().signIn('token'));
     expect(await screen.findByTestId('tab-index')).toBeTruthy();
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('tab-profile'));
     fireEvent.press(await screen.findByLabelText('Menu'));

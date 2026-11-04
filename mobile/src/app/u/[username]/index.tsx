@@ -29,6 +29,7 @@ import { confirmBlock, useUnblock } from '@/safety/block';
 import { openReport } from '@/safety/report';
 import { useTheme } from '@/theme/ThemeProvider';
 import { touchTarget } from '@/theme/tokens';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function UserProfile() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -126,7 +127,7 @@ export default function UserProfile() {
             </View>
           </>
         }
-        empty={!blocked && !canSee ? <PrivateNotice /> : <Text variant="bodyStrong">{t('profile.noPostsTitle')}</Text>} />
+        empty={!blocked && !canSee ? <PrivateNotice /> : <EmptyState doodle="feed" title={t('profile.noPostsOther', { name: user.displayName || user.username })} fill={false} />} />
     </Screen>
   );
 }

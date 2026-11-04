@@ -97,7 +97,7 @@ describe('Chats list (§16.7 step 1)', () => {
   it('says so when there are no chats', async () => {
     api({ list: [] });
     renderRouter(routes, { initialUrl: '/chat' });
-    expect(await screen.findByText('No chats yet')).toBeTruthy();
+    expect(await screen.findByText('No conversations yet')).toBeTruthy();
   });
 });
 

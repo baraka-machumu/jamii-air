@@ -18,6 +18,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { errorMessage } from '@/api/errors';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
+import { Doodle } from '@/components/Doodle';
 import { Icon, type IconName } from '@/components/Icon';
 import { useAndroidKeyboardHeight } from '@/components/keyboard';
 import { formatDuration } from '@/components/PostMedia';
@@ -109,10 +110,12 @@ export default function NewPost() {
     router.navigate('/(tabs)'); // explicit group: '/' is also Welcome's path
   };
 
-  const tile = (icon: IconName, label: string, onPress: () => void) => (
+  // Each tile says what it does under its icon: a bare camera, + and ▶ in a row leave people guessing.
+  const tile = (icon: IconName, label: string, short: string, onPress: () => void) => (
     <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-      style={[styles.thumb, styles.addTile, { borderColor: colors.border, backgroundColor: colors.surfaceMuted, borderRadius: radius.sm + 2 }]}>
-      <Icon name={icon} color={colors.textMuted} />
+      style={({ pressed }) => [styles.addTile, { borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.lg, opacity: pressed ? 0.7 : 1 }]}>
+      <Icon name={icon} color={colors.text} />
+      <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>{short}</Text>
     </Pressable>
   );
 
@@ -139,7 +142,7 @@ export default function NewPost() {
             <View style={[styles.empty, { backgroundColor: colors.surfaceMuted, gap: space.sm, padding: space.lg }]}>
               {busy ? <Spinner /> : (
                 <>
-                  <Icon name={videoOnly ? 'ocean' : 'image'} size={40} color={colors.textMuted} />
+                  <Doodle name="feed" tone={videoOnly ? 'accent' : 'primary'} />
                   <Text muted style={styles.textCenter}>{videoOnly ? t('create.introVideo') : t('create.intro')}</Text>
                 </>
               )}
@@ -148,11 +151,12 @@ export default function NewPost() {
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
             accessibilityLabel={t('create.pickHint', { count: MAX_PHOTOS })}
-            contentContainerStyle={{ paddingHorizontal: space.md, paddingVertical: space.sm, gap: 6 }}>
-            {canAdd && tile('camera', t('media.takePhoto'), () => void choosePhotos('camera'))}
-            {canAdd && tile('plus', photos.length ? t('create.addPhotos') : t('media.chooseFromLibrary'), () => void choosePhotos('library'))}
-            {!draft && tile('video', t('media.chooseVideo'), () => void chooseVideo('library'))}
-            {!draft && tile('play', t('media.recordVideo'), () => void chooseVideo('camera'))}
+            contentContainerStyle={{ paddingHorizontal: space.md, paddingVertical: space.sm, gap: 8, alignItems: 'center' }}>
+            {canAdd && tile('camera', t('media.takePhoto'), t('create.tileCamera'), () => void choosePhotos('camera'))}
+            {canAdd && tile('plus', photos.length ? t('create.addPhotos') : t('media.chooseFromLibrary'),
+              photos.length ? t('create.tileMore') : t('create.tileGallery'), () => void choosePhotos('library'))}
+            {!draft && tile('video', t('media.chooseVideo'), t('create.tileVideo'), () => void chooseVideo('library'))}
+            {!draft && tile('play', t('media.recordVideo'), t('create.tileRecord'), () => void chooseVideo('camera'))}
             {photos.map((item, i) => <Thumb key={item.source.uri} draft={draft!} index={i} />)}
           </ScrollView>
 
@@ -251,7 +255,7 @@ const styles = StyleSheet.create({
   topRight: { top: 10, right: 10 },
   cropButton: { position: 'absolute', left: 10, bottom: 10, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   thumb: { width: 64, height: 64 },
-  addTile: { borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  addTile: { width: 76, height: 76, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 },
   number: { position: 'absolute', top: 4, left: 4, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   numberText: { fontSize: 11, lineHeight: 13, fontWeight: '700' },
   remove: { position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

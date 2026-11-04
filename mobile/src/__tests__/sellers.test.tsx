@@ -85,7 +85,7 @@ beforeEach(async () => {
 describe('Apply to sell (§16.9 step 1)', () => {
   it('+ → Sell a product opens the form; Send application uploads the ID privately and shows the review', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-create'));
     fireEvent.press(await screen.findByTestId('create-sell'));
 

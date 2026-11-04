@@ -2,8 +2,9 @@
 // why: the account was suspended mid-session (§13), or it is scheduled for deletion (§10.4).
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { WelcomeDoodle } from '@/components/Doodle';
 import { Wordmark } from '@/components/Logo';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -18,6 +19,9 @@ export default function Welcome() {
   const { colors, radius, space } = useTheme();
   const setLanguage = useSettings((s) => s.setLanguage);
   const notice = useSession((s) => s.notice);
+  // The picture gives way on a short phone, so the buttons never leave the screen.
+  const { width, height } = useWindowDimensions();
+  const art = Math.min(width - 2 * space.md, 340, height * 0.4);
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -34,8 +38,10 @@ export default function Welcome() {
         })}
       </View>
       <View style={styles.body}>
+        <View style={styles.art}><WelcomeDoodle width={art} /></View>
         <Wordmark color={colors.brand} ink={colors.onBrand} />
-        <Text accessibilityRole="header" style={[styles.title, { fontFamily: displayFont, marginTop: space.lg }]}>{t('welcome.title')}</Text>
+        <Text variant="chip" color={colors.primary} style={{ marginTop: space.xxs }}>{t('brand.line')}</Text>
+        <Text accessibilityRole="header" style={[styles.title, { fontFamily: displayFont, marginTop: space.md }]}>{t('welcome.title')}</Text>
         <Text muted style={{ marginTop: space.xs }}>{t('welcome.body')}</Text>
       </View>
       {notice && (
@@ -60,6 +66,7 @@ const styles = StyleSheet.create({
   lang: { alignSelf: 'flex-end', flexDirection: 'row', borderRadius: 999, padding: 3, marginTop: 8 },
   langOption: { minWidth: 44, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, justifyContent: 'center' },
+  art: { alignItems: 'center', marginBottom: 8 },
   title: { fontSize: 30, lineHeight: 36 },
   center: { textAlign: 'center' },
   notice: { borderWidth: 1, gap: 4 },

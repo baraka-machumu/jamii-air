@@ -10,6 +10,7 @@ import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { emptyPage, json, me, stubApi } from '@/test/api';
 import { routes } from '@/test/routes';
+import { callName, greetingKey } from '@/app/(tabs)/index';
 
 jest.mock('@expo-google-fonts/nunito', () => ({ useFonts: () => [true], Nunito_800ExtraBold: 1 }));
 jest.mock('@/auth/tokenStore', () => jest.requireActual('@/test/memoryTokenStore'));
@@ -30,7 +31,7 @@ beforeEach(async () => {
 describe('bottom bar (BR-BN-02)', () => {
   it('is Home · Udaku · + · Chat · Profile, named, the open one labelled, and no Search or Activity tab', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     for (const [id, label] of [['index', 'Home'], ['udaku', 'Udaku'], ['chat', 'Chat'], ['profile', 'Profile']] as const) {
       expect(screen.getByTestId(`tab-${id}`).props.accessibilityLabel).toBe(label);
     }
@@ -44,9 +45,9 @@ describe('bottom bar (BR-BN-02)', () => {
 
   it('opens Udaku and Chat', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-udaku'));
-    expect(await screen.findByText('Join a room to see updates here')).toBeTruthy();
+    expect(await screen.findByText("You haven't joined a room yet")).toBeTruthy();
     fireEvent.press(screen.getByTestId('tab-chat'));
     expect(await screen.findByTestId('chat-list')).toBeTruthy();
   });
@@ -55,7 +56,7 @@ describe('bottom bar (BR-BN-02)', () => {
 describe('Create menu (§16.5)', () => {
   it('opens from the +, with all five live: Post, Ocean video, Story, Udaku update and Sell a product', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-create'));
 
     const sheet = await screen.findByTestId('sheet');
@@ -70,7 +71,7 @@ describe('Create menu (§16.5)', () => {
 
   it('Post opens New post', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-create'));
     fireEvent.press(await screen.findByTestId('create-post'));
     expect(await screen.findByText('New post')).toBeTruthy();
@@ -79,7 +80,7 @@ describe('Create menu (§16.5)', () => {
 
   it('Ocean video opens New post for a video only (K2)', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-create'));
     fireEvent.press(await screen.findByTestId('create-ocean'));
     expect(await screen.findByText('Ocean video')).toBeTruthy();
@@ -92,7 +93,7 @@ describe('Create menu (§16.5)', () => {
 describe("Home's top tabs (BR-BN-03)", () => {
   it('opens on Posts; Stories and The Ocean are live; Shops says it is coming', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
     expect(screen.getByTestId('home-posts').props.accessibilityState).toMatchObject({ selected: true });
 
     fireEvent.press(screen.getByTestId('home-stories'));
@@ -100,28 +101,28 @@ describe("Home's top tabs (BR-BN-03)", () => {
     fireEvent.press(screen.getByTestId('home-ocean'));
     expect(await screen.findByText('Nothing in the Ocean yet. Post a video')).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-shops'));
-    expect(await screen.findByText(/approved sellers/)).toBeTruthy();
-    expect(screen.queryByText('Your feed is empty')).toBeNull();
+    expect(await screen.findByText(/sellers Kidili has checked/)).toBeTruthy();
+    expect(screen.queryByText("It's quiet here, for now")).toBeNull();
 
     fireEvent.press(screen.getByTestId('home-posts'));
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
   });
 
   it('keeps the chosen tab while the app is open', async () => {
     useHomeSection.setState({ section: 'shops' });
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText(/approved sellers/)).toBeTruthy();
+    expect(await screen.findByText(/sellers Kidili has checked/)).toBeTruthy();
   });
 });
 
 describe("Home's header (BR-BN-04)", () => {
   it('opens Search, and Back returns to Home', async () => {
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByLabelText('Search'));
     expect(await screen.findByPlaceholderText('Search people')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Back'));
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
   });
 
   it('shows no dot on the bell when nothing is unread', async () => {
@@ -146,5 +147,21 @@ describe('My profile (§16.10)', () => {
     await waitFor(() => expect(button.props.accessibilityState).toMatchObject({ disabled: false }));
     fireEvent.press(button);
     expect(share).toHaveBeenCalledWith({ message: 'amina on Kidili: https://jamii.test/u/amina' });
+  });
+});
+
+describe("Home's greeting (Design Brief §16.14)", () => {
+  it('says good morning until 12, good afternoon until 17, then good evening', () => {
+    expect(greetingKey(9)).toBe('home.greetMorning');
+    expect(greetingKey(14)).toBe('home.greetAfternoon');
+    expect(greetingKey(20)).toBe('home.greetEvening');
+  });
+
+  it('calls you by the first word of your name, or by your username the way a friend would say it', () => {
+    expect(callName('Amina Juma', 'amina_ui')).toBe('Amina');
+    expect(callName(null, 'amina_ui')).toBe('Amina');
+    expect(callName('', 'neema.k')).toBe('Neema');
+    expect(callName(null, 'juma2026')).toBe('Juma');
+    expect(callName(undefined, undefined)).toBe('');
   });
 });

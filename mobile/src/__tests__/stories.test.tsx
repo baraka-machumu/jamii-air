@@ -110,7 +110,7 @@ describe('Stories tab (§16.3 step 1)', () => {
   it('says so when nobody you follow has a story', async () => {
     api({ tray: [] });
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('No new stories')).toBeTruthy();
+    expect(await screen.findByText('No new stories right now')).toBeTruthy();
   });
 
   it('shows your own story first, with a dashed ring while it processes', async () => {
@@ -174,7 +174,7 @@ describe('New story (§16.3 step 2)', () => {
   it('opens from the Create menu, takes a photo and text, and shares it in the background', async () => {
     useHomeSection.setState({ section: 'posts' });
     renderRouter(routes, { initialUrl: '/' });
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     fireEvent.press(screen.getByTestId('tab-create'));
     fireEvent.press(await screen.findByTestId('create-story'));
     expect(await screen.findByText('New story')).toBeTruthy();

@@ -88,7 +88,7 @@ describe('New post on one screen (§6, §16.2)', () => {
     expect(draft.photos[0]!.source.uri).toMatch(/\.jpg$/);
     expect(screen.getByText('2,194 characters left')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy(); // Home, visible
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy(); // Home, visible
     expect(requests.find((r) => r.path === '/api/v1/posts')!.body).toEqual({ mediaIds: ['media-1'], caption: 'Sokoni' });
     expect(usePosting.getState().draft).toBeNull();
   });
@@ -111,7 +111,7 @@ describe('New post on one screen (§6, §16.2)', () => {
 
     createReply = () => json(201, post('PUBLISHED'));
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     expect(screen.queryByText("Couldn't post")).toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe('New post on one screen (§6, §16.2)', () => {
     await waitFor(() => expect(usePosting.getState().draft!.photos.every((item) => item.image)).toBe(true));
 
     fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     expect(requests.find((r) => r.path === '/api/v1/posts')!.body)
       .toEqual({ mediaIds: ['media-1', 'media-1', 'media-1'], caption: 'Three of them' });
   });
@@ -169,7 +169,7 @@ describe('New post on one screen (§6, §16.2)', () => {
     expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull(); // photos and a video don't mix
 
     fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    await screen.findByText('Your feed is empty');
+    await screen.findByText("It's quiet here, for now");
     expect(requests.find((r) => r.path === '/api/v1/posts')!.body).toEqual({ mediaIds: ['video-1'], caption: 'Clip' });
   });
 
@@ -213,7 +213,7 @@ describe('New post on one screen (§6, §16.2)', () => {
 
     // No pull-to-refresh and no navigation: the post just shared is on Home, with its caption.
     expect(await screen.findByText('Sokoni')).toBeTruthy();
-    expect(screen.queryByText('Your feed is empty')).toBeNull();
+    expect(screen.queryByText("It's quiet here, for now")).toBeNull();
   });
 
   it('shows an unfinished post again, and the close button discards it', async () => {

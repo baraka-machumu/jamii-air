@@ -41,6 +41,7 @@ import { type SheetAction, showActions } from './Sheet';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
 import { showToast } from './Toast';
+import { EmptyState } from './EmptyState';
 
 /** A comment typed here that the server has not confirmed yet. */
 interface Pending { key: string; body: string; state: 'sending' | 'failed'; createdAt: string; parentId?: string }
@@ -146,10 +147,7 @@ export function CommentsPanel({ postId: id }: { postId: string }) {
     );
   } else if (rows.length === 0) {
     list = (
-      <View style={[styles.center, { padding: space.md }]}>
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('comments.emptyTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('comments.emptyBody')}</Text>
-      </View>
+      <EmptyState doodle="comments" title={t('comments.emptyTitle')} body={t('comments.emptyBody')} />
     );
   } else {
     list = (

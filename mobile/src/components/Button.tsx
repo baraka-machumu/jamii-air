@@ -34,7 +34,8 @@ export function Button({ label, kind = 'primary', loading, disabled, style, ...r
       disabled={inactive}
       style={(state) => [
         styles.base,
-        { backgroundColor: bg, borderColor: inactive ? bg : look.border, opacity: state.pressed ? 0.85 : 1 },
+        // Pressed, it gives a little under the thumb, as a real button would, as well as dimming.
+        { backgroundColor: bg, borderColor: inactive ? bg : look.border, opacity: state.pressed ? 0.88 : 1, transform: [{ scale: state.pressed ? 0.97 : 1 }] },
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}

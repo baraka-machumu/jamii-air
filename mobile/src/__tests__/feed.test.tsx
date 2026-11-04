@@ -72,7 +72,7 @@ describe('Home feed (§5)', () => {
     expect(screen.getByTestId('like-p1-count').props.children).toBe('12');
     expect(within(screen.getByLabelText('Post by amina')).getByLabelText('Comments')).toBeTruthy();
     expect(within(within(screen.getByLabelText('Post by amina')).getByLabelText('Comments')).getByText('3')).toBeTruthy();
-    expect(screen.getAllByText('2 h').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2h').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Post by amina')).toBeTruthy();
   });
 
@@ -81,15 +81,15 @@ describe('Home feed (§5)', () => {
     await screen.findByText(/Caption 1/);
     act(() => screen.UNSAFE_getByType(FlashList).props.onEndReached());
     expect(await screen.findByText(/Caption 3/)).toBeTruthy();
-    expect(await screen.findByText("You're all caught up ✓")).toBeTruthy();
+    expect(await screen.findByText("That's everything for now. Come back a bit later.")).toBeTruthy();
     expect(requests.filter((r) => r.path === '/api/v1/feed').map((r) => new URL(r.url).searchParams.get('cursor'))).toEqual([null, 'c2']);
   });
 
-  it('suggests Find people and a first post when empty', async () => {
+  it('suggests Find friends and a first post when empty', async () => {
     api((req) => (req.path === '/api/v1/feed' ? json(200, emptyPage) : undefined));
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Find people' }));
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Find friends' }));
     expect(await screen.findByLabelText('Search people')).toBeTruthy();
   });
 
@@ -97,7 +97,7 @@ describe('Home feed (§5)', () => {
     let fail = true;
     api((req) => (req.path === '/api/v1/feed' && fail ? apiError(503, 'SERVICE_UNAVAILABLE') : undefined));
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText("Couldn't load your feed.", {}, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByText("We couldn't load your feed.", {}, { timeout: 8000 })).toBeTruthy();
     fail = false;
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/Caption 1/)).toBeTruthy();

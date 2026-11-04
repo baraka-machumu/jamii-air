@@ -8,16 +8,16 @@ import { errorMessage } from '@/api/errors';
 import { useSaved } from '@/api/posts';
 import { Button } from '@/components/Button';
 import { Header } from '@/components/Header';
-import { Icon } from '@/components/Icon';
 import { GridRow, type MosaicRow, mosaicRows } from '@/components/PostGrid';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/theme/ThemeProvider';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function SavedScreen() {
   const { t } = useTranslation();
-  const { colors, space, radius } = useTheme();
+  const { colors, space } = useTheme();
   const saved = useSaved();
   const items = saved.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -34,13 +34,7 @@ export default function SavedScreen() {
     );
   } else if (items.length === 0) {
     body = (
-      <View style={[styles.center, styles.middle, { padding: space.lg, gap: space.sm }]}>
-        <View style={[styles.tile, { backgroundColor: colors.brandSoft, borderRadius: radius.lg }]}>
-          <Icon name="bookmark" size={32} color={colors.brand} />
-        </View>
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('saved.emptyTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('saved.emptyBody')}</Text>
-      </View>
+      <EmptyState doodle="saved" title={t('saved.emptyTitle')} body={t('saved.emptyBody')} />
     );
   } else {
     body = (
@@ -72,7 +66,5 @@ export default function SavedScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, justifyContent: 'center' },
-  middle: { alignItems: 'center' },
-  tile: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   textCenter: { textAlign: 'center' },
 });

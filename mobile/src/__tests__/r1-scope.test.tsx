@@ -290,7 +290,7 @@ describe('hashtags (BR-FD-10/11)', () => {
       : undefined));
     renderRouter(routes, { initialUrl: '/t/empty' });
 
-    expect(await screen.findByText('Nothing here yet')).toBeTruthy();
+    expect(await screen.findByText("No one's used this yet")).toBeTruthy();
   });
 });
 

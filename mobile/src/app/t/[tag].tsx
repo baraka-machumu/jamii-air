@@ -16,6 +16,7 @@ import { Text } from '@/components/Text';
 import { formatCount } from '@/i18n/format';
 import { normalizeTag } from '@/posting/hashtags';
 import { useTheme } from '@/theme/ThemeProvider';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function TagScreen() {
   const { tag: raw } = useLocalSearchParams<{ tag: string }>();
@@ -40,10 +41,7 @@ export default function TagScreen() {
     );
   } else if (items.length === 0) {
     body = (
-      <View style={[styles.center, { padding: space.lg, gap: space.sm }]}>
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('tags.emptyTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('tags.emptyBody')}</Text>
-      </View>
+      <EmptyState doodle="tag" title={t('tags.emptyTitle')} body={t('tags.emptyBody')} />
     );
   } else {
     body = (

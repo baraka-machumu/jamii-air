@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -462,6 +462,34 @@ media edge to edge, then text, then a footer of reaction chips (emoji and count,
 `brand`-outlined 44 pt buttons that become bars (`brandSoft` for yours, sand for the rest) with
 the percentage on the right. A closed room is a lock in `danger` with the notice centred. The
 composer reuses Chat's input and terracotta Send bubble.
+
+### 16.14 A human touch (stage H, 2026-11-05)
+
+The owner found the built screens correct but cold, "as if a robot made them". Baraza's shapes,
+palette and flows stay; this pass adds what a person would have put there.
+
+- **Hand-drawn doodles** (`Doodle`, `WelcomeDoodle`): small ink drawings on a soft blob, the
+  colour printed a few points off the line as a riso print or a hand-coloured sketch would be.
+  Eleven scenes (chat, feed, stories, bell, rooms, shop, saved, comments, people, shield, tag) in
+  the screen's colour (`brand`, `primary` terracotta, `accent` teal for Udaku and safety), ink in
+  `text` so they turn light in dark mode. Decoration only, hidden from screen readers.
+- **One empty state** (`EmptyState`): doodle, a short title in `title`, the sentence held to a
+  readable measure (300 pt), and the action when there is one (Find friends, New chat, Share your
+  first photo). It sits a little above the middle of a screen, or follows a header in a list.
+  It replaces the dozen hand-rolled "icon, bold line, grey line" blocks, and Coming soon.
+- **Copy in a person's voice**, English and Swahili: "It's quiet here, for now" / "Kimya kidogo
+  hapa, kwa sasa" instead of "Your feed is empty" / "Habari zako ni tupu"; "Almost ready" /
+  "Tunamalizia" instead of "Coming soon". Errors keep their plain wording.
+- **Welcome**: the doodle of a chat, a photo and a shop bag fills the space above the wordmark;
+  *Chat · Business · Shop* becomes the small terracotta line under it; the headline is "Pull up a
+  seat. Your people are here." / "Karibu barazani. Watu wako wako hapa."
+- **Home greeting** on two lines so the name is never cut short: the mark, "Good morning" and a
+  small sun (a moon in the evening), then the name large. Without a display name the username is
+  said as a friend would: "amina_ui" → "Amina" (`callName`).
+- **Smaller things**: the profile shows @username only under a display name (not the same word
+  twice); New post's tiles say Camera · Gallery · Video · Record under their icons; times read
+  "just now", "5m", "2h", "3d", "2w" ("sasa hivi", "dak 5"…); buttons give a little (scale 0.97)
+  as well as dimming when pressed.
 
 ### 16.10 Not changed
 

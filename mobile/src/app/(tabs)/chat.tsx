@@ -23,6 +23,7 @@ import { formatRelative } from '@/i18n/time';
 import { useSession } from '@/stores/session';
 import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, squircle, touchTarget } from '@/theme/tokens';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function ChatTab() {
   const { t } = useTranslation();
@@ -50,11 +51,10 @@ export default function ChatTab() {
     );
   } else {
     empty = (
-      <View style={[styles.center, { gap: space.xs, padding: space.lg }]}>
-        <Icon name="comment" size={32} color={colors.brand} />
-        <Text variant="bodyStrong" style={styles.textCenter}>{filter === 'REQUESTS' ? t('chat.noRequests') : t('chat.emptyTitle')}</Text>
-        {filter === 'REQUESTS' ? null : <Text muted style={styles.textCenter}>{t('chat.emptyBody')}</Text>}
-      </View>
+      filter === 'REQUESTS'
+        ? <EmptyState doodle="people" title={t('chat.noRequests')} body={t('chat.noRequestsBody')} />
+        : <EmptyState doodle="chat" title={t('chat.emptyTitle')} body={t('chat.emptyBody')}
+          action={{ label: t('chat.new'), onPress: () => router.push('/chat/new') }} />
     );
   }
 

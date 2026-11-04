@@ -19,6 +19,7 @@ import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
 import { UserRow } from '@/components/UserRow';
 import { useTheme } from '@/theme/ThemeProvider';
+import { EmptyState } from '@/components/EmptyState';
 
 type Answer = 'accepted' | 'declined';
 
@@ -43,10 +44,7 @@ export default function FollowRequests() {
     );
   } else if (items.length === 0) {
     body = (
-      <View style={[styles.center, { gap: space.xs }]}>
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('privacy.noRequestsTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('privacy.noRequestsBody')}</Text>
-      </View>
+      <EmptyState doodle="people" title={t('privacy.noRequestsTitle')} body={t('privacy.noRequestsBody')} />
     );
   } else {
     body = (

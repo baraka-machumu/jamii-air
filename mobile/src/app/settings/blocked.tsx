@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { UserRow } from '@/components/UserRow';
 import { useUnblock } from '@/safety/block';
 import { useTheme } from '@/theme/ThemeProvider';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function BlockedAccounts() {
   const { t } = useTranslation();
@@ -33,10 +34,7 @@ export default function BlockedAccounts() {
     );
   } else if (items.length === 0) {
     body = (
-      <View style={[styles.center, { gap: space.xs }]}>
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('safety.noBlockedTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('safety.noBlockedBody')}</Text>
-      </View>
+      <EmptyState doodle="shield" tone="accent" title={t('safety.noBlockedTitle')} body={t('safety.noBlockedBody')} />
     );
   } else {
     body = (

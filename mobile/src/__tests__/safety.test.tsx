@@ -137,7 +137,7 @@ describe('Blocked accounts (§10.1, §11)', () => {
 
   it('says so when nobody is blocked', async () => {
     renderRouter(routes, { initialUrl: '/settings/blocked' });
-    expect(await screen.findByText('No blocked accounts')).toBeTruthy();
+    expect(await screen.findByText("You haven't blocked anyone")).toBeTruthy();
   });
 });
 

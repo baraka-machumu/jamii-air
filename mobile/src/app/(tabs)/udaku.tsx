@@ -25,6 +25,7 @@ import { formatCount } from '@/i18n/format';
 import { formatRelative } from '@/i18n/time';
 import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, squircle, touchTarget } from '@/theme/tokens';
+import { EmptyState } from '@/components/EmptyState';
 
 type TopicFilter = RoomTopic | 'ALL';
 
@@ -81,11 +82,7 @@ export default function UdakuTab() {
     );
   } else {
     empty = (
-      <View style={[styles.center, { gap: space.xs, padding: space.lg }]}>
-        <Icon name="udaku" size={32} color={colors.accent} />
-        <Text variant="bodyStrong" style={styles.textCenter}>{t('rooms.emptyTitle')}</Text>
-        <Text muted style={styles.textCenter}>{t('rooms.emptyBody')}</Text>
-      </View>
+      <EmptyState doodle="rooms" tone="accent" title={t('rooms.emptyTitle')} body={t('rooms.emptyBody')} fill={false} />
     );
   }
 

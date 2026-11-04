@@ -208,7 +208,7 @@ describe('The Ocean (§16.4)', () => {
     await openOcean();
     fireEvent.press(screen.getByTestId('tab-index'));
     expect(useHomeSection.getState().section).toBe('posts');
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
     expect(screen.queryByTestId('ocean-root')).toBeNull();
   });
 
@@ -252,7 +252,7 @@ describe('The Ocean (§16.4)', () => {
   it('stops everything when you go back to Posts', async () => {
     await openOcean();
     fireEvent.press(screen.getByTestId('home-posts'));
-    expect(await screen.findByText('Your feed is empty')).toBeTruthy();
+    expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
     expect(useActiveVideo.getState().playing).toBeNull();
   });
 });

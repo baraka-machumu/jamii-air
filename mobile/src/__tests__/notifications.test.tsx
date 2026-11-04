@@ -138,7 +138,7 @@ describe('Activity (§9)', () => {
   it('says when there is nothing yet', async () => {
     api((req) => (req.path === '/api/v1/notifications' ? json(200, emptyPage) : undefined));
     renderRouter(routes, { initialUrl: '/activity' });
-    expect(await screen.findByText('No activity yet')).toBeTruthy();
+    expect(await screen.findByText('Nothing new yet')).toBeTruthy();
   });
 });
 

@@ -68,7 +68,7 @@ export function ProfileHeader({ user, followerCount, onFollowers, onFollowing, p
           <Text variant="heading" numberOfLines={2} style={styles.shrink}>{user.displayName || user.username}</Text>
           {user.isVerified ? <Verified size={20} /> : null}
         </View>
-        <Text muted>@{user.username}</Text>
+        {user.displayName ? <Text muted>@{user.username}</Text> : null}
       </View>
       {user.bio ? <Text style={{ marginTop: space.xs }}>{user.bio}</Text> : null}
 

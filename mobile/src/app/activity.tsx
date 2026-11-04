@@ -29,6 +29,7 @@ import { Text } from '@/components/Text';
 import { showToast } from '@/components/Toast';
 import { formatRelative } from '@/i18n/time';
 import { useTheme } from '@/theme/ThemeProvider';
+import { EmptyState } from '@/components/EmptyState';
 
 /** How long Activity is open before everything counts as read (App Flow §9). */
 export const MARK_READ_AFTER_MS = 1_000;
@@ -94,10 +95,7 @@ export default function ActivityScreen() {
           </Pressable>
         ) : null}
         ListEmptyComponent={waiting > 0 ? null : 
-          <View style={[styles.center, { padding: space.lg, gap: space.sm, marginTop: space.xl }]}>
-            <Text variant="bodyStrong" style={styles.textCenter}>{t('activity.emptyTitle')}</Text>
-            <Text muted style={styles.textCenter}>{t('activity.emptyBody')}</Text>
-          </View>
+          <EmptyState doodle="bell" tone="primary" title={t('activity.emptyTitle')} body={t('activity.emptyBody')} style={{ marginTop: space.xl }} />
         }
         onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
         onEndReachedThreshold={0.5}

@@ -5,16 +5,16 @@ const now = new Date(2026, 9, 12, 12, 0, 0).getTime();
 const ago = (seconds: number) => new Date(now - seconds * 1000).toISOString();
 
 describe('formatRelative (Design Brief §9)', () => {
-  it('counts up in minutes, hours, days and weeks', () => {
-    expect(formatRelative(ago(30), 'en', now)).toBe('now');
-    expect(formatRelative(ago(5 * 60), 'en', now)).toBe('5 min');
-    expect(formatRelative(ago(2 * 3600), 'en', now)).toBe('2 h');
-    expect(formatRelative(ago(3 * 86400), 'en', now)).toBe('3 d');
-    expect(formatRelative(ago(15 * 86400), 'en', now)).toBe('2 w');
+  it('counts up in minutes, hours, days and weeks, written as people write them', () => {
+    expect(formatRelative(ago(30), 'en', now)).toBe('just now');
+    expect(formatRelative(ago(5 * 60), 'en', now)).toBe('5m');
+    expect(formatRelative(ago(2 * 3600), 'en', now)).toBe('2h');
+    expect(formatRelative(ago(3 * 86400), 'en', now)).toBe('3d');
+    expect(formatRelative(ago(15 * 86400), 'en', now)).toBe('2w');
   });
 
-  it('speaks Swahili: sasa, dak 5, saa 2, siku 3, wiki 2', () => {
-    expect(formatRelative(ago(30), 'sw', now)).toBe('sasa');
+  it('speaks Swahili: sasa hivi, dak 5, saa 2, siku 3, wiki 2', () => {
+    expect(formatRelative(ago(30), 'sw', now)).toBe('sasa hivi');
     expect(formatRelative(ago(5 * 60), 'sw', now)).toBe('dak 5');
     expect(formatRelative(ago(2 * 3600), 'sw', now)).toBe('saa 2');
     expect(formatRelative(ago(3 * 86400), 'sw', now)).toBe('siku 3');

@@ -33,7 +33,7 @@ export function ProfilePosts({ username, header, postCount, empty, refreshing, o
       ListEmptyComponent={
         grid.isPending && postCount > 0 ? <Spinner style={{ marginTop: space.lg }} />
         : grid.isError ? <Text muted accessibilityLiveRegion="polite" style={[styles.center, { marginTop: space.lg }]}>{t('feed.loadFailed')}</Text>
-        : <View style={[styles.empty, { borderTopColor: colors.border }]}>{empty}</View>
+        : <View style={styles.empty}>{empty}</View>
       }
       ListFooterComponent={grid.isFetchingNextPage ? <ActivityIndicator style={{ margin: space.md }} color={colors.textMuted} /> : null}
       onEndReached={() => { if (grid.hasNextPage && !grid.isFetchingNextPage) void grid.fetchNextPage(); }}
@@ -45,5 +45,5 @@ export function ProfilePosts({ username, header, postCount, empty, refreshing, o
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  empty: { paddingTop: 32, borderTopWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: 4 },
+  empty: { paddingTop: 8, alignItems: 'center', gap: 4 },
 });

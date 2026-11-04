@@ -26,8 +26,10 @@ import { type Post, useFeed } from '@/api/posts';
 import { useStoryTray } from '@/api/stories';
 import { Button } from '@/components/Button';
 import { ComingSoon } from '@/components/ComingSoon';
+import { DayMark, type DoodleName } from '@/components/Doodle';
+import { EmptyState } from '@/components/EmptyState';
 import { Icon, type IconName } from '@/components/Icon';
-import { Wordmark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { OceanFeed } from '@/components/OceanFeed';
 import { PostCard, PostSkeleton } from '@/components/PostCard';
 import { PostingCard } from '@/components/PostingCard';
@@ -42,7 +44,7 @@ import { type HomeSection, useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale, overlay, squircle, touchTarget } from '@/theme/tokens';
 
-const SOON: Record<Exclude<HomeSection, 'posts' | 'stories' | 'ocean'>, IconName> = { shops: 'bag' };
+const SOON: Record<Exclude<HomeSection, 'posts' | 'stories' | 'ocean'>, DoodleName> = { shops: 'shop' };
 
 const SECTIONS: HomeSection[] = ['posts', 'stories', 'ocean', 'shops'];
 
@@ -78,7 +80,7 @@ export default function HomeTab() {
       <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>
         <TopTabs label={t('home.sections')} value={section} onChange={setSection} options={options} />
       </View>
-      {section === 'posts' ? <PostsFeed /> : section === 'stories' ? <StoriesTab /> : <ComingSoon icon={SOON[section]} body={t(`soon.${section}`)} />}
+      {section === 'posts' ? <PostsFeed /> : section === 'stories' ? <StoriesTab /> : <ComingSoon doodle={SOON[section]} body={t(`soon.${section}`)} />}
     </Screen>
   );
 }
@@ -114,13 +116,24 @@ export function greetingKey(hour: number): 'home.greetMorning' | 'home.greetAfte
   return 'home.greetEvening';
 }
 
+/**
+ * What to call you: the first word of your name, or else your username without its dots, underscores
+ * and digits, capitalised ("amina_ui" → "Amina"), the way a friend would say it.
+ */
+export function callName(displayName: string | null | undefined, username: string | null | undefined): string {
+  const first = (displayName ?? '').trim().split(/\s+/)[0];
+  if (first) return first;
+  const part = (username ?? '').split(/[._\d]+/).find(Boolean) ?? '';
+  return part.charAt(0).toUpperCase() + part.slice(1);
+}
+
 function HomeHeader() {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors, space } = useTheme();
   const unread = useUnreadCount(true).data ?? 0;
   const me = useMe().data;
-  const name = (me?.displayName || me?.username || '').trim().split(/\s+/)[0] ?? '';
+  const name = callName(me?.displayName, me?.username);
   const key = greetingKey(new Date().getHours());
   const button = (icon: IconName, label: string, onPress: () => void, dot = false) => (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
@@ -131,14 +144,24 @@ function HomeHeader() {
       {dot && <View testID="bell-dot" style={[styles.dot, { backgroundColor: colors.brand, borderColor: colors.surface }]} />}
     </Pressable>
   );
+  // Two lines, so the name is never cut short: "☀ Good morning," small, then "Amina" large.
   return (
     <View style={[styles.header, { paddingLeft: space.md, paddingRight: space.sm }]}>
-      <View style={styles.greeting}>
-        <Wordmark size={13} color={colors.brand} ink={colors.onBrand} />
-        <Text variant="heading" numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>
-          {name ? t(key, { name }) : t(`${key}Alone`)}
-        </Text>
-      </View>
+      {name ? (
+        <View style={styles.greeting} accessible accessibilityRole="header" accessibilityLabel={t(key, { name })}>
+          <View style={styles.greetLine}>
+            <LogoMark size={18} bubble={colors.brand} ink={colors.onBrand} />
+            <Text variant="chip" muted numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>{t(`${key}Alone`)}</Text>
+            <DayMark evening={key === 'home.greetEvening'} color={colors.primary} />
+          </View>
+          <Text variant="heading" numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>{name}</Text>
+        </View>
+      ) : (
+        <View style={styles.greeting}>
+          <Wordmark size={13} color={colors.brand} ink={colors.onBrand} />
+          <Text variant="heading" numberOfLines={1} maxFontSizeMultiplier={maxFontScale.compact}>{t(`${key}Alone`)}</Text>
+        </View>
+      )}
       <View style={styles.headerActions}>
         {button('search', t('tabs.search'), () => router.push('/search'))}
         {button('bell', unread > 0 ? t('home.notificationsUnread', { count: unread }) : t('home.notifications'),
@@ -204,12 +227,9 @@ function PostsFeed() {
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <View style={[styles.center, { padding: space.lg, gap: space.sm }]}>
-            <Text variant="bodyStrong" style={styles.textCenter}>{t('feed.emptyTitle')}</Text>
-            <Text muted style={styles.textCenter}>{t('feed.emptyBody')}</Text>
-            <Button label={t('feed.findPeople')} onPress={() => router.push('/search')} />
-            <Button kind="secondary" label={t('feed.shareFirst')} onPress={() => router.push('/create')} />
-          </View>
+          <EmptyState doodle="feed" tone="primary" title={t('feed.emptyTitle')} body={t('feed.emptyBody')}
+            action={{ label: t('feed.findPeople'), onPress: () => router.push('/search') }}
+            secondary={{ label: t('feed.shareFirst'), onPress: () => router.push('/create') }} />
         }
         ListFooterComponent={posts.length === 0 ? null : feed.isFetchingNextPage ? <PostSkeleton /> : !feed.hasNextPage ? (
           <Text muted style={[styles.textCenter, { padding: space.lg }]}>{t('feed.caughtUp')}</Text>
@@ -241,6 +261,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, paddingTop: 6, gap: 8 },
   greeting: { flex: 1, gap: 2 },
+  greetLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tile: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
   oceanHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 4 },
   headerActions: { flexDirection: 'row', gap: 8 },

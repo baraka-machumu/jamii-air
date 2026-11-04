@@ -100,7 +100,7 @@ describe('Udaku tab (§16.6 step 1)', () => {
 
   it('filters Rooms to join by topic; says what to do when you are in none', async () => {
     renderRouter(routes, { initialUrl: '/udaku' });
-    expect(await screen.findByText('Join a room to see updates here')).toBeTruthy();
+    expect(await screen.findByText("You haven't joined a room yet")).toBeTruthy();
     fireEvent.press(screen.getByTestId('topic-SPORTS'));
     await waitFor(() => expect(requests.some((r) => r.path === '/api/v1/rooms/discover' && r.url.includes('topic=SPORTS'))).toBe(true));
   });

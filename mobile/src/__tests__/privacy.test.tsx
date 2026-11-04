@@ -182,14 +182,14 @@ describe('Follow requests (§8.5)', () => {
 
   it('says when nobody is waiting', async () => {
     renderRouter(routes, { initialUrl: '/follow-requests' });
-    expect(await screen.findByText('No follow requests')).toBeTruthy();
+    expect(await screen.findByText('No one waiting')).toBeTruthy();
   });
 
   it('is on the own profile while people are waiting', async () => {
     api((req) => (req.path === '/api/v1/me' ? json(200, { ...me, isPrivate: true, followRequestCount: 2 }) : undefined));
     renderRouter(routes, { initialUrl: '/profile' });
     fireEvent.press(await screen.findByRole('button', { name: 'Follow requests · 2' }));
-    expect(await screen.findByText('No follow requests')).toBeTruthy();
+    expect(await screen.findByText('No one waiting')).toBeTruthy();
   });
 });
 
@@ -241,7 +241,7 @@ describe('Activity rows for requests, acceptances and replies (§9)', () => {
     expect(screen.queryByText(/started following you/)).toBeNull();
 
     fireEvent.press(await screen.findByRole('button', { name: 'Follow requests · 1' }));
-    expect(await screen.findByText('No follow requests')).toBeTruthy();
+    expect(await screen.findByText('No one waiting')).toBeTruthy();
   });
 
   it('leads a request to the list and an acceptance to the person', () => {

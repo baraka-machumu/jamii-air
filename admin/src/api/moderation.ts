@@ -58,6 +58,16 @@ const ACTIONS = {
     call(api.POST('/api/v1/admin/users/{id}/suspend', { params: { path: { id } }, body })),
   reinstateUser: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/users/{id}/reinstate', { params: { path: { id } }, body })),
+  // BR-SH-03: a seller application is approved or rejected (the note is the reason the applicant
+  // reads); an approved seller is suspended (their products hidden) or reinstated. A note alone.
+  approveSeller: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/seller-applications/{id}/approve', { params: { path: { id } }, body: { note: body.note } })),
+  rejectSeller: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/seller-applications/{id}/reject', { params: { path: { id } }, body: { note: body.note } })),
+  suspendSeller: (userId: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/sellers/{userId}/suspend', { params: { path: { userId } }, body: { note: body.note } })),
+  reinstateSeller: (userId: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/sellers/{userId}/reinstate', { params: { path: { userId } }, body: { note: body.note } })),
   // Revoking sessions is not about a report, so the server's body is the note alone.
   revokeSessions: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/users/{id}/revoke-sessions', { params: { path: { id } }, body: { note: body.note } })),

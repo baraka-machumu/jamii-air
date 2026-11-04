@@ -7,6 +7,7 @@ export const MODERATION_ACTIONS = [
   'SUSPEND_USER', 'REINSTATE_USER', 'REVOKE_USER_SESSIONS',
   'RESOLVE_REPORT', 'DISMISS_REPORT', 'REMOVE_STORY', 'REMOVE_MESSAGE',
   'HIDE_ROOM_POST', 'UNHIDE_ROOM_POST', 'CLOSE_ROOM', 'REOPEN_ROOM', 'VERIFY_ROOM', 'UNVERIFY_ROOM', 'VERIFY_USER', 'UNVERIFY_USER',
+  'APPROVE_SELLER', 'REJECT_SELLER', 'SUSPEND_SELLER', 'REINSTATE_SELLER',
 ] as const;
 
 /** What the admin side writes through `fn__admin_audit`. */
@@ -14,6 +15,7 @@ export const ADMIN_ACTIONS = [
   'ADMIN_BOOTSTRAPPED', 'ADMIN_CREATED', 'ADMIN_UPDATED',
   'INVITE_CREATED', 'INVITE_REVOKED',
   'PASSWORD_CHANGED', 'TOTP_ENABLED', 'TOTP_RESET',
+  'SELLER_ID_VIEWED',
 ] as const;
 
 const ACTIONS: Record<string, string> = {
@@ -36,6 +38,11 @@ const ACTIONS: Record<string, string> = {
   UNVERIFY_ROOM: 'Removed the room’s verified mark',
   VERIFY_USER: 'Verified the account',
   UNVERIFY_USER: 'Removed the account’s verified mark',
+  APPROVE_SELLER: 'Approved a seller application',
+  REJECT_SELLER: 'Rejected a seller application',
+  SUSPEND_SELLER: 'Suspended the seller',
+  REINSTATE_SELLER: 'Let the seller sell again',
+  SELLER_ID_VIEWED: 'Looked at a seller’s ID photo',
   INVITE_CREATED: 'Created an invite code',
   INVITE_REVOKED: 'Revoked an invite code',
   ADMIN_BOOTSTRAPPED: 'Created the first super-admin',

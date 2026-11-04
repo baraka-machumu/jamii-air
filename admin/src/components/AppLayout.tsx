@@ -8,10 +8,13 @@
 // the portal is usable on a laptop screen and does not break on a tablet. When it is collapsed,
 // each icon keeps its name in a tooltip *and* in aria-label: the tooltip is the convenience, the
 // label is what a screen reader and a touch user get.
+//
+// Seller applications carries the number waiting (App Flow §16.11), so a pending one is seen from
+// any page.
 import { useState } from 'react';
 import {
   ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, ScrollText,
-  Shield, Sun, Users, X,
+  Shield, Store, Sun, Users, X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { SessionExpiryWarning } from '@/components/SessionExpiryWarning';
@@ -23,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { KidiliMark } from '@/components/KidiliMark';
+import { usePendingApplications } from '@/api/sellers';
 import { cn } from '@/lib/utils';
 import { logout } from '@/auth/session';
 import { useSession } from '@/stores/session';
@@ -33,6 +37,8 @@ interface NavItem {
   label: string;
   icon: typeof Gauge;
   superAdminOnly?: boolean;
+  /** Shows how many are waiting beside the label. */
+  counted?: boolean;
 }
 
 /** Grouped the way the work runs: what you act on, then what you administer. */
@@ -44,6 +50,12 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
       { to: '/reports', label: 'Reports', icon: FileWarning },
       { to: '/users', label: 'Users', icon: Users },
       { to: '/rooms', label: 'Udaku rooms', icon: Megaphone },
+    ],
+  },
+  {
+    heading: 'Shops',
+    items: [
+      { to: '/seller-applications', label: 'Seller applications', icon: Store, counted: true },
     ],
   },
   {
@@ -76,6 +88,7 @@ export function AppLayout() {
     try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
   });
   const [drawer, setDrawer] = useState(false);
+  const waiting = usePendingApplications().data ?? null;
 
   const toggleCollapsed = () => setCollapsed((on) => {
     try { localStorage.setItem(COLLAPSE_KEY, on ? '0' : '1'); } catch { /* a preference, not data */ }
@@ -145,6 +158,7 @@ export function AppLayout() {
                           item={item}
                           collapsed={collapsed}
                           active={pathname === item.to}
+                          count={item.counted ? waiting : null}
                           onNavigate={() => setDrawer(false)}
                         />
                       </li>
@@ -220,10 +234,12 @@ export function AppLayout() {
   );
 }
 
-function SidebarLink({ item, collapsed, active, onNavigate }: {
+function SidebarLink({ item, collapsed, active, count, onNavigate }: {
   item: NavItem;
   collapsed: boolean;
   active: boolean;
+  /** How many are waiting, already formatted ("3", "50+"); null when none. */
+  count: string | null;
   /** Below lg the sidebar is an overlay, so following a link has to close it behind you. */
   onNavigate: () => void;
 }) {
@@ -233,7 +249,7 @@ function SidebarLink({ item, collapsed, active, onNavigate }: {
       end={item.to === '/'}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={collapsed ? `${item.label}${count ? `, ${count} waiting` : ''}` : undefined}
       className={({ isActive }) => cn(
         'flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors',
         collapsed && 'justify-center px-0',
@@ -244,6 +260,11 @@ function SidebarLink({ item, collapsed, active, onNavigate }: {
     >
       <item.icon aria-hidden className="size-4 shrink-0" />
       {!collapsed && <span className="truncate">{item.label}</span>}
+      {count && (collapsed
+        ? <span aria-hidden className="absolute ml-5 -mt-4 size-2 rounded-full bg-primary" />
+        : <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-xs font-semibold tabular-nums text-brand-deep dark:text-primary">
+          {count}<span className="sr-only"> waiting</span>
+        </span>)}
     </NavLink>
   );
 

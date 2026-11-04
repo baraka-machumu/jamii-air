@@ -26,6 +26,10 @@ const STATUSES: Record<string, { label: string; tone: Tone }> = {
   DELETED: { label: 'Deleted', tone: 'neutral' },
   // Udaku rooms (App Flow §16.11)
   CLOSED: { label: 'Closed', tone: 'attention' },
+  // Seller applications (App Flow §16.11)
+  PENDING: { label: 'Pending', tone: 'attention' },
+  APPROVED: { label: 'Approved', tone: 'done' },
+  REJECTED: { label: 'Rejected', tone: 'neutral' },
   // Invite codes (App Flow §15.6)
   USED_UP: { label: 'Used up', tone: 'neutral' },
   EXPIRED: { label: 'Expired', tone: 'neutral' },

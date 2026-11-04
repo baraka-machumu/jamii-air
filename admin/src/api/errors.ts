@@ -41,6 +41,11 @@ const MESSAGES: Record<string, string> = {
   ADMIN_NOT_FOUND: 'That admin no longer exists.',
   FORBIDDEN: 'You are not allowed to do that.',
   NOT_FOUND: 'That is no longer there.',
+  INVALID_STATE: 'That has changed since you opened it. Reload the page.',
+  // Seller applications (App Flow §16.11)
+  APPLICATION_NOT_FOUND: 'That seller application does not exist.',
+  ID_PHOTO_NOT_FOUND: 'There is no ID photo: it was deleted when the application was rejected.',
+  SELLER_NOT_FOUND: 'That account is not a seller.',
   // Input
   VALIDATION_FAILED: 'Some details need fixing.',
   NOTE_REQUIRED: 'A reason note is required.',

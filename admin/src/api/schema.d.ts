@@ -1281,6 +1281,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sellers/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply to sell (BR-SH-02): shop, payout number, NIDA number and an ID photo; Kidili reviews it */
+        post: operations["SellersController_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where you stand as a seller: your shop if approved, and your latest application */
+        get: operations["SellersController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** My shop: the one delivery fee per shop order and pick-up (Q-K5) */
+        patch: operations["SellersController_settings"];
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1633,6 +1668,125 @@ export interface paths {
         put?: never;
         /** Remove a reported message: deleted for both people (BR-CH-08) */
         post: operations["AdminController_removeMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seller applications by state: pending oldest first (App Flow §16.11) */
+        get: operations["AdminController_sellerApplications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One application: shop, payout number, the name on the ID, the NIDA number masked */
+        get: operations["AdminController_sellerApplication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-applications/{id}/id-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show ID photo: a 5-minute link; every look is written to the audit log (NFR-11) */
+        post: operations["AdminController_sellerIdPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve: the applicant becomes a seller and is told (BR-SH-03) */
+        post: operations["AdminController_approveSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-applications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject: the note is the reason the applicant reads; the NIDA number and ID photo are deleted */
+        post: operations["AdminController_rejectSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sellers/{userId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend a seller: their products are hidden; open orders continue (D-17) */
+        post: operations["AdminController_suspendSeller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sellers/{userId}/reinstate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let a suspended seller sell again */
+        post: operations["AdminController_reinstateSeller"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2102,15 +2256,15 @@ export interface components {
         };
         CreateUploadDto: {
             /**
-             * @description VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR or a MESSAGE
+             * @description VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE or a SELLER_ID
              * @enum {string}
              */
             kind: "IMAGE" | "VIDEO";
             /**
-             * @description MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts. A room photo is an AVATAR
+             * @description MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins
              * @enum {string}
              */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID";
             /**
              * @description Must match `kind`: images are JPEG/PNG/HEIC/WebP (the app sends JPEG after downscaling), video is MP4 or QuickTime
              * @enum {string}
@@ -2140,7 +2294,7 @@ export interface components {
             /** @enum {string} */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID";
             /** @enum {string} */
             status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETED";
             /** @description Video only, once processed */
@@ -2355,10 +2509,10 @@ export interface components {
         Notification: {
             id: string;
             /**
-             * @description REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07)
+             * @description REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)
              * @enum {string}
              */
-            type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED";
+            type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "SELLER_APPROVED" | "SELLER_REJECTED";
             actor: components["schemas"]["NotificationActor"];
             postId: string | null;
             /** @description 320 × 320; null when the post is gone */
@@ -2851,6 +3005,75 @@ export interface components {
         VoteDto: {
             optionId: string;
         };
+        SellerApplicationDto: {
+            shopName: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            /** @description What you sell */
+            about?: string;
+            /** @description Your region, e.g. Dar es Salaam */
+            region: string;
+            /** @enum {string} */
+            payoutNetwork: "MPESA" | "MIXX" | "AIRTEL_MONEY";
+            /**
+             * @description The mobile-money number payouts go to, in your own name
+             * @example +255712345678
+             */
+            payoutMsisdn: string;
+            /** @description Your name as it is on your ID */
+            legalName: string;
+            /**
+             * @description Your 20-digit NIDA number. Stored encrypted; never shown in the app (NFR-11)
+             * @example 19900101123450000123
+             */
+            nidaNumber: string;
+            /** @description An upload with purpose SELLER_ID: a photo of your ID */
+            idMediaId: string;
+            /** @description You accept the seller rules */
+            rulesAccepted: boolean;
+        };
+        MyShop: {
+            shopName: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            region: string;
+            /** @enum {string} */
+            payoutNetwork: "MPESA" | "MIXX" | "AIRTEL_MONEY";
+            payoutMsisdn: string;
+            /** @description One fee per shop order, in TSh (Q-K5) */
+            deliveryFeeTzs: number;
+            offersPickup: boolean;
+            approvedAt: string;
+            /** @description Suspended by Kidili: your products are hidden */
+            suspended: boolean;
+            /** @description Why it was suspended */
+            suspendedReason: string | null;
+        };
+        SellerApplicationState: {
+            id: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            shopName: string;
+            /** @description A rejection’s reason */
+            reason: string | null;
+            appliedAt: string;
+            reviewedAt: string | null;
+        };
+        MySeller: {
+            isSeller: boolean;
+            shop: components["schemas"]["MyShop"] | null;
+            /** @description Your latest application */
+            application: components["schemas"]["SellerApplicationState"] | null;
+        };
+        SellerSettingsDto: {
+            /** @description One delivery fee per shop order, in TSh */
+            deliveryFeeTzs?: number;
+            offersPickup?: boolean;
+        };
+        SellerSettings: {
+            deliveryFeeTzs: number;
+            offersPickup: boolean;
+        };
         AdminLoginDto: {
             email: string;
             password: string;
@@ -3174,6 +3397,81 @@ export interface components {
             conversationId: string;
             senderId: string;
         };
+        AdminSellerApplicationItem: {
+            applicationId: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            shopName: string;
+            category: string;
+            region: string;
+            createdAt: string;
+            reviewedAt: string | null;
+            userId: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            userStatus: string;
+            /** @description When the account was made: a new one is a reason to look closer */
+            accountCreatedAt: string;
+            reportsAgainst: number;
+            /** @description Approved and since suspended */
+            suspended: boolean;
+        };
+        AdminSellerApplicationPage: {
+            items: components["schemas"]["AdminSellerApplicationItem"][];
+            nextCursor: string | null;
+        };
+        AdminSellerApplication: {
+            applicationId: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            shopName: string;
+            category: string;
+            about: string | null;
+            region: string;
+            /** @enum {string} */
+            payoutNetwork: "MPESA" | "MIXX" | "AIRTEL_MONEY";
+            payoutMsisdn: string;
+            /** @description The name on the ID */
+            legalName: string;
+            /** @description The NIDA number’s last four digits; the number itself is never returned */
+            nidaLast4: string | null;
+            /** @description Show ID photo asks for a short-lived link, and is audit-logged */
+            hasIdPhoto: boolean;
+            createdAt: string;
+            reviewedAt: string | null;
+            reviewedByName: string | null;
+            /** @description A rejection’s reason, as the applicant reads it */
+            reason: string | null;
+            userId: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            userStatus: string;
+            accountCreatedAt: string;
+            postCount: number;
+            followerCount: number;
+            reportsAgainst: number;
+            sellerSuspendedAt: string | null;
+            sellerSuspendedReason: string | null;
+            /** @description The applicant’s earlier applications */
+            earlier: Record<string, never>[];
+        };
+        SellerIdPhoto: {
+            /** @description A presigned link valid 5 minutes; null while the photo is still processing */
+            url: string | null;
+        };
+        SellerApplicationDecision: {
+            applicationId: string;
+            /** @enum {string} */
+            status: "APPROVED" | "REJECTED";
+            userId: string;
+            notificationId: string;
+        };
+        SellerState: {
+            userId: string;
+            suspended: boolean;
+        };
         AdminRoomItem: {
             roomId: string;
             name: string;
@@ -3377,7 +3675,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_VOTED" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -5485,6 +5783,71 @@ export interface operations {
             };
         };
     };
+    SellersController_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellerApplicationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeller"];
+                };
+            };
+        };
+    };
+    SellersController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeller"];
+                };
+            };
+        };
+    };
+    SellersController_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SellerSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerSettings"];
+                };
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -6002,6 +6365,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageState"];
+                };
+            };
+        };
+    };
+    AdminController_sellerApplications: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                status?: "PENDING" | "APPROVED" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSellerApplicationPage"];
+                };
+            };
+        };
+    };
+    AdminController_sellerApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSellerApplication"];
+                };
+            };
+        };
+    };
+    AdminController_sellerIdPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerIdPhoto"];
+                };
+            };
+        };
+    };
+    AdminController_approveSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerApplicationDecision"];
+                };
+            };
+        };
+    };
+    AdminController_rejectSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerApplicationDecision"];
+                };
+            };
+        };
+    };
+    AdminController_suspendSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerState"];
+                };
+            };
+        };
+    };
+    AdminController_reinstateSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerState"];
                 };
             };
         };

@@ -24,5 +24,9 @@ export default defineConfig({
     // Without this, vitest's default pattern also collects the Playwright spec and every
     // `npm test` ends in a failed suite, which would hide a real one.
     include: ['src/**/*.test.{ts,tsx}'],
+    // The page tests drive the whole portal through user-event and take about 3 s alone; with every
+    // file running in parallel they crossed the 5 s default and failed now and then (the Dashboard
+    // KPI test since K1.6, the Rooms and Seller applications pages since K6a), never alone.
+    testTimeout: 15_000,
   },
 });

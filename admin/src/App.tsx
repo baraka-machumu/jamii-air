@@ -15,6 +15,8 @@ import Report from '@/routes/Report';
 import Reports from '@/routes/Reports';
 import Room from '@/routes/Room';
 import Rooms from '@/routes/Rooms';
+import SellerApplication from '@/routes/SellerApplication';
+import SellerApplications from '@/routes/SellerApplications';
 import User from '@/routes/User';
 import Users from '@/routes/Users';
 import { useSession } from '@/stores/session';
@@ -53,6 +55,8 @@ export function App() {
         <Route path="users/:id" element={<User />} />
         <Route path="rooms" element={<Rooms />} />
         <Route path="rooms/:id" element={<Room />} />
+        <Route path="seller-applications" element={<SellerApplications />} />
+        <Route path="seller-applications/:id" element={<SellerApplication />} />
         <Route path="invites" element={<Invites />} />
         <Route path="audit-log" element={<AuditLog />} />
         <Route path="admins" element={<Admins />} />

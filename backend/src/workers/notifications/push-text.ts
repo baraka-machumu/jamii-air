@@ -31,3 +31,20 @@ export function pushLanguage(deviceLocale: string | null, accountLocale: string 
 export function pushText(type: NotificationType, username: string, lang: Lang): { title: string; body: string } {
   return { title: 'Kidili', body: TEXT[lang][type](username) };
 }
+
+/**
+ * A chat push (BR-CH-02): the sender as the title and what they wrote, or a word for what they
+ * sent. A request names the sender only: what a stranger wrote is not shown on the lock screen
+ * before it is accepted (BR-CH-04).
+ */
+export function messagePushText(
+  m: { sender: string; kind: string; body: string | null; isRequest: boolean }, lang: Lang,
+): { title: string; body: string } {
+  const sw = lang === 'sw';
+  if (m.isRequest) return { title: 'Kidili', body: sw ? `${m.sender} amekutumia ombi la ujumbe` : `${m.sender} sent you a message request` };
+  const body = m.kind === 'PHOTO' ? (sw ? '📷 Picha' : '📷 Photo')
+    : m.kind === 'POST' ? (sw ? 'Ameshiriki chapisho' : 'Shared a post')
+      : m.kind === 'STORY_REPLY' ? `${sw ? 'Amejibu hadithi yako' : 'Replied to your story'}: ${m.body ?? ''}`
+        : m.body ?? '';
+  return { title: m.sender, body };
+}

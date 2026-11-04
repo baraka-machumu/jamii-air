@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { AdminAuthProcedures } from './admin-auth.procedures.js';
 import { AdminProcedures } from './admin.procedures.js';
 import { AuthProcedures } from './auth.procedures.js';
+import { ChatProcedures } from './chat.procedures.js';
 import { EngagementProcedures } from './engagement.procedures.js';
 import { MaintenanceProcedures } from './maintenance.procedures.js';
 import { MediaProcedures } from './media.procedures.js';
@@ -17,8 +18,8 @@ import { UsersProcedures } from './users.procedures.js';
 @Global()
 @Module({
   providers: [ProcedureRunner, SystemProcedures, AuthProcedures, UsersProcedures, MediaProcedures, PostsProcedures, EngagementProcedures, NotificationsProcedures, SafetyProcedures,
-    StoriesProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
+    StoriesProcedures, ChatProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
   exports: [ProcedureRunner, SystemProcedures, AuthProcedures, UsersProcedures, MediaProcedures, PostsProcedures, EngagementProcedures, NotificationsProcedures, SafetyProcedures,
-    StoriesProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
+    StoriesProcedures, ChatProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
 })
 export class DbProceduresModule {}

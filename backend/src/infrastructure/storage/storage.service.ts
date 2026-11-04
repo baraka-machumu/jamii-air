@@ -52,6 +52,14 @@ export class StorageService {
     };
   }
 
+  /**
+   * A short-lived GET for a private variant (a chat photo, TRD §19.2): only the people the API
+   * hands it to can open it, and only for `ttlSeconds` (SE-08: ≤ 15 min).
+   */
+  async presignGet(key: string, ttlSeconds = UPLOAD_URL_TTL_SECONDS): Promise<string> {
+    return getSignedUrl(this.presigner, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: ttlSeconds });
+  }
+
   /** Size and type of an object, or undefined when it does not exist (MD-02 re-check). */
   async head(key: string): Promise<{ byteSize: number; contentType: string | undefined } | undefined> {
     try {

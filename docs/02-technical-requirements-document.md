@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 02 — Technical Requirements Document |
-| **Version** | 1.16 (2026-11-03: Kidili K3.3 Stories in §5.1 — `/stories`, `/users/:id/stories`, views, likes, viewers, delete; upload purpose `STORY`; `POST /admin/stories/:id/remove`; story reports) · 1.15 (2026-11-03: Kidili K2.5 — `viewCount` on `GET /admin/posts/:id`) · 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
+| **Version** | 1.17 (2026-11-04: Kidili K5.1 + K5.3 Chat — `/chats` routes in §5.1, the live gateway as built in §19.2, chat pushes, private chat photos; ADR-014 accepted) · 1.16 (2026-11-03: Kidili K3.3 Stories in §5.1 — `/stories`, `/users/:id/stories`, views, likes, viewers, delete; upload purpose `STORY`; `POST /admin/stories/:id/remove`; story reports) · 1.15 (2026-11-03: Kidili K2.5 — `viewCount` on `GET /admin/posts/:id`) · 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-10 |
 | **Scope** | Release 1 (MVP) in detail; R1.1–R4 as forward-compatibility requirements |
@@ -239,7 +239,17 @@ admin/src/
 | GET | `/notifications/unread-count` | 🔒 | Badge | `fn_get_unread_count` | 120 / min |
 | POST | `/notifications/read` | 🔒 | Mark read `{ ids?, all? }` | `fn_mark_notifications_read` | — |
 | PUT / DELETE | `/me/devices/:installationId` | 🔒 | Register / remove push token | `fn_upsert_device_token` · `fn_remove_device_token` | 20 / h |
-| POST | `/reports` | 🔒 | Report user/post/comment/story (a story while it is live, BR-ST-08) | `fn_submit_report` | 20 / day |
+| POST | `/chats/messages` | 🔒 | Send `{ recipientId, clientId, kind, body?, mediaId?, postId?, storyId? }` — TEXT, PHOTO (upload purpose `MESSAGE`), POST (BR-CH-06), STORY_REPLY (BR-ST-07). The first message starts the chat, or a **request** (BR-CH-04: one message until accepted, else 403 `MESSAGE_REQUEST_PENDING`). A resend with the same `clientId` returns the first (BR-CH-10). Publishes `message.new`; queues the push | `fn_send_message` | 600 / h |
+| GET | `/chats?filter=` | 🔒 | Your chats, latest first: `ALL` · `UNREAD` · `REQUESTS` (BR-CH-05); the other side's read / delivered marks only once they accepted | `fn_get_conversations` | 120 / min |
+| GET | `/chats/counts` | 🔒 | `{ unreadChats, requests }` for the Chat tab badge | `fn_get_chat_counts` | 120 / min |
+| GET | `/chats/with/:userId` · `/chats/:id` | 🔒 | A chat's head (`conversationId` null before the first message; `canSend`, `blocked`, both sides' state) | `fn_get_conversation_with` | — |
+| GET | `/chats/:id/messages` | 🔒 | Newest first; a photo as a **presigned** link valid 15 min (private to the two people) | `fn_get_messages` | 240 / min |
+| POST | `/chats/:id/read` | 🔒 | Read up to `{ upTo? }`; publishes `message.read` once you accepted | `fn_mark_conversation_read` | 1200 / h |
+| POST | `/chats/:id/accept` · `/decline` | 🔒 | Answer a request; accept publishes `request.accepted` | `fn_answer_message_request` | — |
+| PUT | `/chats/:id/mute` | 🔒 | `{ muted }`: no pushes | `fn_update_conversation` | — |
+| DELETE | `/chats/:id` | 🔒 | Delete the chat for you (the other person keeps theirs) | `fn_update_conversation` | — |
+| DELETE | `/messages/:id` | 🔒 | Delete your message for both (BR-CH-07); publishes `message.deleted` | `fn_delete_message` | 120 / h |
+| POST | `/reports` | 🔒 | Report user/post/comment/story/message (a story while it is live, BR-ST-08; a message sent to you, BR-CH-08) | `fn_submit_report` | 20 / day |
 | GET | `/health/live`, `/health/ready` | 🔓 | Liveness / readiness | — | — |
 
 Follow/like/save/block use **PUT/DELETE** (idempotent) so retries on flaky networks are safe. A video view is a POST that is just as safe to repeat: only the first one per person counts.
@@ -265,6 +275,7 @@ Follow/like/save/block use **PUT/DELETE** (idempotent) so retries on flaky netwo
 | GET | `/admin/posts/:id` | 🛡 | Post incl. hidden; `viewCount` (BR-OC-04, 0 for a photo post) | `fn_admin_get_post` |
 | POST | `/admin/posts/:id/hide` · `/unhide` | 🛡 | Hide / restore | `fn_admin_set_post_hidden` |
 | POST | `/admin/comments/:id/hide` · `/unhide` | 🛡 | Hide / restore | `fn_admin_set_comment_hidden` |
+| POST | `/admin/messages/:id/remove` | 🛡 | Remove a reported message: deleted for both `{ note, reportId? }` (BR-CH-08). The report page shows it with the 10 messages before it, never the whole chat; a photo as a presigned link | `fn_admin_remove_message` |
 | POST | `/admin/stories/:id/remove` | 🛡 | Remove a story for every app user `{ note, reportId? }` (BR-ST-08); no restore — it would have ended within a day | `fn_admin_remove_story` |
 | GET / POST / DELETE | `/admin/invites` | 🛡 | List / create / revoke invite codes | `fn_admin_*_invite` |
 | GET | `/admin/audit-log` | 🛡 | Moderation & admin actions | `fn_admin_list_audit` |
@@ -627,6 +638,27 @@ NestJS API, one worker, PostgreSQL with stored procedures, Redis, MinIO and ngin
 - Rate limits per user on sends and typing events; message length cap; photos through the normal
   upload intent (`kind: MESSAGE`), private to the two people (presigned GET only for members).
 
+**As built (K5.1, K5.3, 2026-11-04).** `ChatGateway` at path `/api/v1/socket`, WebSocket transport
+only, `@nestjs/websockets` + `@nestjs/platform-socket.io` 12 and `@socket.io/redis-adapter` 8
+(`RedisIoAdapter`, two Redis connections of its own) — open-source, no cost. The token goes in
+`auth.token`; an invalid one gets `auth.failed` and is disconnected; the account must be ACTIVE
+(checked on connect; a suspension takes effect at the next connect, the REST calls refuse at
+once). Each socket joins `user:<id>`. **Sending is REST** (`POST /chats/messages`), not a socket
+event: one path, retry-safe by `clientId`, with the normal validation and rate limit; the API
+publishes after commit. Events out: `message.new` (to both people, so your other devices follow),
+`message.read`, `message.delivered`, `message.deleted`, `typing`, `request.accepted`. Events in:
+`typing { conversationId }` (passed on at most every 2 s per chat, only while you may write to
+them) and `delivered`; connecting counts as delivered. The HTTP guards (token, app version,
+throttler) pass over socket events: the gateway authenticates the connection itself.
+**Presence** ("online", "last seen") is not built. **Pushes**: a `message` job on the
+notifications queue, delayed 4 s, sent by `PushProcessor.pushMessage` unless the message was read
+(or deleted, muted, declined) meanwhile; a request shows only "X sent you a message request".
+**Private photos**: a `MESSAGE` upload's variants are written without a file extension, so the
+bucket's public read (`*.webp`, `video_720.mp4`) does not cover them, and the API signs a 15-minute
+GET for the two members (and for a moderator on a report). **UAT**: phones reach the API directly
+on :4011, so no proxy change is needed; behind nginx in production the `/api/` location must pass
+`Upgrade` / `Connection` headers.
+
 ### 19.3 Expiry and counters
 
 - Stories expire by a `expires_at` filter in every read (exact) and a worker job that deletes rows
@@ -671,7 +703,7 @@ and deleted with the photo on rejection or when a seller leaves.
 | ADR | Decision | Status |
 |---|---|---|
 | ADR-013 | Kidili is a rename of what users see only; app ID `tz.jamiiair.app`, scheme and code names stay (D-14) | Accepted |
-| ADR-014 | Real-time chat over WebSocket (Socket.IO + Redis adapter) inside the existing API; push when the app is closed | Proposed (K5) |
+| ADR-014 | Real-time chat over WebSocket (Socket.IO + Redis adapter) inside the existing API; push when the app is closed | Accepted (K5.1, 2026-11-04: §19.2 as built) |
 | ADR-015 | Payments through a licensed mobile-money aggregator behind a `PaymentProvider` adapter; order and money states in stored procedures with a double-entry ledger | Proposed (K6); provider pending (D-21) |
 | ADR-016 | The Ocean is a feed over existing video posts, not a new content type | Accepted (K2.1–K2.2: `fn_get_ocean_feed` over `posts`, Schema §22) |
 | ADR-009 | *Amended:* the vertical feed is now The Ocean (R1); only HLS, trim and resumable upload remain R2 | Amended 2026-10-31 |

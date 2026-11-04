@@ -27,7 +27,7 @@ export class AppVersionGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const min = this.config.minAppVersion;
-    if (!min) return true;
+    if (!min || context.getType() !== 'http') return true;
     if (this.reflector.getAllAndOverride<boolean>(IS_ADMIN_ROUTE, [context.getHandler(), context.getClass()])) return true;
 
     const header = context.switchToHttp().getRequest<Request>().headers['x-app-version'];

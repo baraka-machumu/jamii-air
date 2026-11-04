@@ -3,10 +3,11 @@
 // pushed or read, older than 24 h, block, target gone). Tokens Expo rejects are deleted at once
 // (ticket) or after the receipt check (receipt).
 import { Injectable, Logger } from '@nestjs/common';
+import { ChatProcedures, type MessagePushRow } from '../../infrastructure/db-procedures/chat.procedures.js';
 import { NotificationsProcedures, type PushRow } from '../../infrastructure/db-procedures/notifications.procedures.js';
 import { ExpoPushClient, type PushMessage } from '../../infrastructure/push/expo-push.client.js';
 import type { PushTicket } from '../../infrastructure/queue/queue.module.js';
-import { type NotificationType, pushLanguage, pushText } from './push-text.js';
+import { messagePushText, type NotificationType, pushLanguage, pushText } from './push-text.js';
 
 /** Android notification channel the app creates at startup (task 3.10). */
 export const ANDROID_CHANNEL = 'default';
@@ -24,6 +25,7 @@ export class PushProcessor {
   constructor(
     private readonly procedures: NotificationsProcedures,
     private readonly expo: ExpoPushClient,
+    private readonly chat: ChatProcedures,
   ) {}
 
   async push(notificationId: string): Promise<PushResult> {
@@ -45,6 +47,38 @@ export class PushProcessor {
     const deleted = await this.procedures.deleteDeviceTokens(invalid);
     this.logger.log({ notificationId, devices: messages.length, accepted: accepted.length, deleted }, 'push sent');
     return { result: 'SENT', tickets: accepted };
+  }
+
+  /**
+   * A chat message (BR-CH-02): every device of the recipient, unless it has been read, deleted or
+   * muted meanwhile (fn_get_message_push). A request says it is one, not what it says (BR-CH-04).
+   */
+  async pushMessage(messageId: string): Promise<PushResult> {
+    const devices = await this.chat.pushPayload(messageId);
+    if (devices.length === 0) return { result: 'SKIPPED', tickets: [] };
+    const messages = devices.map((d) => this.chatMessage(d));
+    const tickets = await this.expo.send(messages);
+    const accepted: PushTicket[] = [];
+    const invalid: string[] = [];
+    tickets.forEach((ticket, i) => {
+      const token = messages[i].to;
+      if (ticket.status === 'ok' && ticket.id) accepted.push({ id: ticket.id, token });
+      else if (ticket.details?.error === 'DeviceNotRegistered') invalid.push(token);
+    });
+    await this.procedures.deleteDeviceTokens(invalid);
+    this.logger.log({ messageId, devices: messages.length, accepted: accepted.length }, 'chat push sent');
+    return { result: 'SENT', tickets: accepted };
+  }
+
+  private chatMessage(d: MessagePushRow): PushMessage {
+    const { title, body } = messagePushText(
+      { sender: d.sender_username!, kind: d.kind!, body: d.body, isRequest: d.is_request ?? false },
+      pushLanguage(d.device_locale, d.recipient_locale),
+    );
+    return {
+      to: d.expo_push_token!, title, body, sound: 'default', priority: 'high', channelId: ANDROID_CHANNEL,
+      data: { type: 'MESSAGE', conversationId: d.conversation_id!, username: d.sender_username! },
+    };
   }
 
   /** Receipt check: deletes tokens of devices that are no longer registered. */

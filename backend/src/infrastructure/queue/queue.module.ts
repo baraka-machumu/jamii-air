@@ -22,7 +22,14 @@ export interface PushTicket {
 /** `push { notificationId }` (Schema §12) and the delayed receipt check that follows a send. */
 export type NotificationJob =
   | { kind: 'push'; notificationId: string }
+  | { kind: 'message'; messageId: string }
   | { kind: 'receipts'; tickets: PushTicket[] };
+
+/**
+ * A chat push waits this long (BR-CH-02): a message read in the open app meanwhile sends none,
+ * since the payload procedure skips what has been read.
+ */
+export const MESSAGE_PUSH_DELAY_MS = 4000;
 
 /** Expo keeps receipts for 24 h; they are usually ready within 15 minutes of the send. */
 export const RECEIPT_DELAY_MS = 15 * 60_000;
@@ -87,6 +94,22 @@ export class NotificationJobs implements OnApplicationShutdown {
       });
     } catch (error) {
       this.logger.warn({ notificationId, err: error }, 'push not enqueued');
+    }
+  }
+
+  /** A chat message's push, after the send committed; best effort like `push`. */
+  async pushMessage(messageId: string): Promise<void> {
+    try {
+      await this.queue.add('message', { kind: 'message', messageId }, {
+        jobId: `message-${messageId}`,
+        delay: MESSAGE_PUSH_DELAY_MS,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 10_000 },
+        removeOnComplete: true,
+        removeOnFail: { age: 24 * 3600 },
+      });
+    } catch (error) {
+      this.logger.warn({ messageId, err: error }, 'message push not enqueued');
     }
   }
 

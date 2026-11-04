@@ -27,6 +27,7 @@ import { ACCESS_TTL_SECONDS, AuthService } from './auth.service.js';
     // Every route requires a user access token unless marked @Public() (TRD §5.1).
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
-  exports: [UserStatusCache, PasswordHasher],
+  // JwtModule: the chat gateway checks the same access tokens on connect (TRD §19.2).
+  exports: [UserStatusCache, PasswordHasher, JwtModule],
 })
 export class AuthModule {}

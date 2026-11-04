@@ -2261,6 +2261,480 @@
         ]
       }
     },
+    "/api/v1/chats/messages": {
+      "post": {
+        "operationId": "ChatController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a message to a person; the first one starts the chat (or a request, BR-CH-04). A resend with the same clientId returns the first",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats": {
+      "get": {
+        "operationId": "ChatController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "description": "ALL (default) · UNREAD · REQUESTS (BR-CH-05)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "UNREAD",
+                "REQUESTS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your chats, latest first: ALL, UNREAD or REQUESTS (BR-CH-05)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/counts": {
+      "get": {
+        "operationId": "ChatController_counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCounts"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chats with unread messages, and requests waiting",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/with/{userId}": {
+      "get": {
+        "operationId": "ChatController_withUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatHead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your chat with a person (conversationId null before the first message): Message on a profile",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}": {
+      "get": {
+        "operationId": "ChatController_head",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatHead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A chat’s head: the other person, both sides’ state, can you send",
+        "tags": [
+          "chat"
+        ]
+      },
+      "delete": {
+        "operationId": "ChatController_clear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete the chat for you: what is there now is gone for you, the other person keeps theirs",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_messages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A chat’s messages, newest first; photos as private links valid 15 minutes",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}/read": {
+      "post": {
+        "operationId": "ChatController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "You read the chat up to a message (the newest when left out); the other person sees it once they accepted",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}/accept": {
+      "post": {
+        "operationId": "ChatController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a message request: it moves to your Chats (BR-CH-04)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}/decline": {
+      "post": {
+        "operationId": "ChatController_decline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a message request; the sender is not told and cannot send more",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chats/{id}/mute": {
+      "put": {
+        "operationId": "ChatController_mute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuteState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mute or unmute a chat (no pushes while muted)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/messages/{id}": {
+      "delete": {
+        "operationId": "ChatController_deleteMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your message for both people (BR-CH-07; idempotent)",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -2541,7 +3015,8 @@
                 "USER",
                 "POST",
                 "COMMENT",
-                "STORY"
+                "STORY",
+                "MESSAGE"
               ]
             }
           }
@@ -3154,6 +3629,52 @@
           }
         ],
         "summary": "Remove a story for every app user (BR-ST-08); it cannot be restored",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/messages/{id}/remove": {
+      "post": {
+        "operationId": "AdminController_removeMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a reported message: deleted for both people (BR-CH-08)",
         "tags": [
           "admin"
         ]
@@ -4153,15 +4674,17 @@
               "IMAGE",
               "VIDEO"
             ],
-            "description": "VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR"
+            "description": "VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR or a MESSAGE"
           },
           "purpose": {
             "type": "string",
             "enum": [
               "POST",
               "AVATAR",
-              "STORY"
-            ]
+              "STORY",
+              "MESSAGE"
+            ],
+            "description": "MESSAGE: a photo in a chat, private to its two people"
           },
           "mimeType": {
             "type": "string",
@@ -4239,7 +4762,8 @@
             "enum": [
               "POST",
               "AVATAR",
-              "STORY"
+              "STORY",
+              "MESSAGE"
             ]
           },
           "status": {
@@ -5189,12 +5713,13 @@
               "USER",
               "POST",
               "COMMENT",
-              "STORY"
+              "STORY",
+              "MESSAGE"
             ]
           },
           "targetId": {
             "type": "string",
-            "description": "The user, post, comment or story id"
+            "description": "The user, post, comment, story or message id (a message: one sent to you)"
           },
           "reason": {
             "type": "string",
@@ -5503,6 +6028,491 @@
           "nextCursor"
         ]
       },
+      "SendMessageDto": {
+        "type": "object",
+        "properties": {
+          "recipientId": {
+            "type": "string",
+            "description": "The person you are writing to; the chat is made on the first message"
+          },
+          "clientId": {
+            "type": "string",
+            "description": "Made by the app, 8–64 of A-Z a-z 0-9 _ . : -. A resend with the same one returns the first message (BR-CH-10)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "POST",
+              "STORY_REPLY"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "TEXT and STORY_REPLY: required; POST and PHOTO: optional words with it are not kept"
+          },
+          "mediaId": {
+            "type": "string",
+            "description": "PHOTO: an upload with purpose MESSAGE"
+          },
+          "postId": {
+            "type": "string",
+            "description": "POST: a post you can see (BR-CH-06)"
+          },
+          "storyId": {
+            "type": "string",
+            "description": "STORY_REPLY: the recipient’s live story (BR-ST-07)"
+          }
+        },
+        "required": [
+          "recipientId",
+          "clientId",
+          "kind"
+        ]
+      },
+      "MessagePhoto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "READY once processed; until then there is no url"
+          },
+          "blurhash": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Private: a link for the two of you, valid 15 minutes"
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "blurhash",
+          "url",
+          "thumbUrl",
+          "width",
+          "height"
+        ]
+      },
+      "MessagePostRef": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False when you can no longer open it"
+          },
+          "caption": {
+            "type": "string",
+            "nullable": true
+          },
+          "authorUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "postId",
+          "available",
+          "caption",
+          "authorUsername",
+          "thumbUrl"
+        ]
+      },
+      "MessageStoryRef": {
+        "type": "object",
+        "properties": {
+          "storyId": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False once the story has ended"
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "storyId",
+          "available",
+          "thumbUrl"
+        ]
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "POST",
+              "STORY_REPLY"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "Deleted for everyone (BR-CH-07): no body, no photo"
+          },
+          "photo": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MessagePhoto"
+              }
+            ]
+          },
+          "post": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MessagePostRef"
+              }
+            ]
+          },
+          "story": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MessageStoryRef"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "senderId",
+          "clientId",
+          "kind",
+          "body",
+          "deleted",
+          "photo",
+          "post",
+          "story",
+          "createdAt"
+        ]
+      },
+      "LastMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "PHOTO",
+              "POST",
+              "STORY_REPLY"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "senderId",
+          "kind",
+          "body",
+          "deleted"
+        ]
+      },
+      "ChatSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "other": {
+            "$ref": "#/components/schemas/PostAuthor"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REQUESTED",
+              "DECLINED"
+            ]
+          },
+          "unreadCount": {
+            "type": "number"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "lastMessage": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastMessage"
+              }
+            ]
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "theirReadUpTo": {
+            "type": "string",
+            "nullable": true,
+            "description": "How far they have read; null until they accepted the chat (BR-CH-04)"
+          },
+          "theirDeliveredUpTo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "other",
+          "state",
+          "unreadCount",
+          "muted",
+          "lastMessage",
+          "lastMessageAt",
+          "theirReadUpTo",
+          "theirDeliveredUpTo"
+        ]
+      },
+      "ChatPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatSummary"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ChatCounts": {
+        "type": "object",
+        "properties": {
+          "unreadChats": {
+            "type": "number",
+            "description": "Chats with unread messages (the Chat tab badge)"
+          },
+          "requests": {
+            "type": "number",
+            "description": "Requests waiting"
+          }
+        },
+        "required": [
+          "unreadChats",
+          "requests"
+        ]
+      },
+      "ChatHead": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null before the first message"
+          },
+          "other": {
+            "$ref": "#/components/schemas/PostAuthor"
+          },
+          "myState": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REQUESTED",
+              "DECLINED"
+            ],
+            "description": "Your side: REQUESTED = it is in your Requests"
+          },
+          "theirState": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "REQUESTED",
+              "DECLINED"
+            ],
+            "description": "Their side: REQUESTED = they have not accepted yet"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "unreadCount": {
+            "type": "number"
+          },
+          "theirReadUpTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "theirDeliveredUpTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "canSend": {
+            "type": "boolean",
+            "description": "False across a block, and after your one message while a request waits"
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "conversationId",
+          "other",
+          "myState",
+          "theirState",
+          "muted",
+          "unreadCount",
+          "theirReadUpTo",
+          "theirDeliveredUpTo",
+          "canSend",
+          "blocked"
+        ]
+      },
+      "MessagePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ReadDto": {
+        "type": "object",
+        "properties": {
+          "upTo": {
+            "type": "string",
+            "description": "Read up to this message; the newest when left out"
+          }
+        }
+      },
+      "ReadState": {
+        "type": "object",
+        "properties": {
+          "readUpTo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "readUpTo"
+        ]
+      },
+      "RequestState": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DECLINED"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "MuteDto": {
+        "type": "object",
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "muted"
+        ]
+      },
+      "MuteState": {
+        "type": "object",
+        "properties": {
+          "muted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "muted"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -5695,7 +6705,8 @@
               "USER",
               "POST",
               "COMMENT",
-              "STORY"
+              "STORY",
+              "MESSAGE"
             ]
           },
           "reason": {
@@ -5735,6 +6746,10 @@
             "type": "string",
             "nullable": true
           },
+          "targetMessageId": {
+            "type": "string",
+            "nullable": true
+          },
           "targetPreview": {
             "type": "string",
             "nullable": true,
@@ -5763,6 +6778,7 @@
           "targetPostId",
           "targetCommentId",
           "targetStoryId",
+          "targetMessageId",
           "targetPreview",
           "targetThumbUrl",
           "openReportsOnTarget"
@@ -5787,6 +6803,38 @@
           "nextCursor"
         ]
       },
+      "ReportMessageContext": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "senderUsername": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "messageId",
+          "senderUsername",
+          "kind",
+          "body",
+          "createdAt",
+          "deleted"
+        ]
+      },
       "ReportTarget": {
         "type": "object",
         "properties": {
@@ -5798,6 +6846,19 @@
           },
           "storyId": {
             "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "context": {
+            "description": "A message: the 10 before it in that chat, oldest first — never more (BR-CH-08)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMessageContext"
+            }
           },
           "userId": {
             "type": "string"
@@ -6579,6 +7640,25 @@
           "status"
         ]
       },
+      "MessageState": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId",
+          "conversationId",
+          "senderId"
+        ]
+      },
       "InviteUse": {
         "type": "object",
         "properties": {
@@ -7004,10 +8084,12 @@
               "BLOCKED",
               "CANNOT_BLOCK_SELF",
               "CANNOT_FOLLOW_SELF",
+              "CANNOT_MESSAGE_SELF",
               "CANNOT_REPORT_SELF",
               "CAPTION_TOO_LONG",
               "CHALLENGE_EXPIRED",
               "COMMENT_NOT_FOUND",
+              "CONVERSATION_NOT_FOUND",
               "CSRF_CHECK_FAILED",
               "EMAIL_TAKEN",
               "FOLLOW_REQUEST_NOT_FOUND",
@@ -7027,6 +8109,10 @@
               "MEDIA_NOT_ATTACHABLE",
               "MEDIA_NOT_FOUND",
               "MEDIA_NOT_UPLOADED",
+              "MESSAGE_EMPTY",
+              "MESSAGE_NOT_FOUND",
+              "MESSAGE_REQUEST_PENDING",
+              "MESSAGE_TOO_LONG",
               "NOT_FOUND",
               "NOT_OWNER",
               "NOTE_REQUIRED",

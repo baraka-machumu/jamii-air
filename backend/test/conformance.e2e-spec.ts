@@ -84,6 +84,15 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('ViewState', (await as(app, fan).post(`/api/v1/stories/${story.id}/view`).expect(200)).body);
     ok('LikeState', (await as(app, fan).put(`/api/v1/stories/${story.id}/like`).expect(200)).body);
     ok('StoryViewerPage', (await as(app, me).get(`/api/v1/stories/${story.id}/viewers`).expect(200)).body);
+    const chat = (await as(app, fan).post('/api/v1/chats/messages').send({ recipientId: me.id, clientId: 'conform-0001', kind: 'TEXT', body: 'Habari' }).expect(201)).body;
+    ok('ChatMessage', chat);
+    ok('ChatPage', (await as(app, me).get('/api/v1/chats?filter=REQUESTS').expect(200)).body);
+    ok('ChatCounts', (await as(app, me).get('/api/v1/chats/counts').expect(200)).body);
+    ok('ChatHead', (await as(app, me).get(`/api/v1/chats/${chat.conversationId}`).expect(200)).body);
+    ok('MessagePage', (await as(app, me).get(`/api/v1/chats/${chat.conversationId}/messages`).expect(200)).body);
+    ok('ReadState', (await as(app, me).post(`/api/v1/chats/${chat.conversationId}/read`).send({}).expect(200)).body);
+    ok('RequestState', (await as(app, me).post(`/api/v1/chats/${chat.conversationId}/accept`).expect(200)).body);
+    ok('MuteState', (await as(app, me).put(`/api/v1/chats/${chat.conversationId}/mute`).send({ muted: true }).expect(200)).body);
 
     ok('NotificationPage', (await as(app, me).get('/api/v1/notifications').expect(200)).body);
     ok('UnreadCount', (await as(app, me).get('/api/v1/notifications/unread-count').expect(200)).body);

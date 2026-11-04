@@ -19,13 +19,13 @@ export function limitsFor(kind: 'IMAGE' | 'VIDEO'): { mimeTypes: readonly string
 }
 
 export class CreateUploadDto {
-  @ApiProperty({ enum: ['IMAGE', 'VIDEO'], description: 'VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR' })
+  @ApiProperty({ enum: ['IMAGE', 'VIDEO'], description: 'VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR or a MESSAGE' })
   @IsIn(['IMAGE', 'VIDEO'])
   kind!: 'IMAGE' | 'VIDEO';
 
-  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY'] })
-  @IsIn(['POST', 'AVATAR', 'STORY'])
-  purpose!: 'POST' | 'AVATAR' | 'STORY';
+  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE'], description: 'MESSAGE: a photo in a chat, private to its two people' })
+  @IsIn(['POST', 'AVATAR', 'STORY', 'MESSAGE'])
+  purpose!: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE';
 
   @ApiProperty({
     enum: ACCEPTED_MIME_TYPES,
@@ -52,7 +52,7 @@ export class UploadIntent {
 export class MediaStatus {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: ['IMAGE', 'VIDEO'] }) kind!: string;
-  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY'] }) purpose!: string;
+  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE'] }) purpose!: string;
   @ApiProperty({ enum: ['PENDING_UPLOAD', 'UPLOADED', 'PROCESSING', 'READY', 'FAILED', 'DELETED'] }) status!: string;
   @ApiProperty({ nullable: true, type: Number, description: 'Video only, once processed' }) durationMs!: number | null;
   @ApiProperty({ nullable: true, type: Number }) width!: number | null;

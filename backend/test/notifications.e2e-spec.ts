@@ -8,6 +8,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import { AppConfig } from '../src/config/app-config.js';
 import { NotificationsProcedures } from '../src/infrastructure/db-procedures/notifications.procedures.js';
+import { ChatProcedures } from '../src/infrastructure/db-procedures/chat.procedures.js';
 import { ExpoPushClient, type PushMessage } from '../src/infrastructure/push/expo-push.client.js';
 import { PushProcessor } from '../src/workers/notifications/push.processor.js';
 import { as, block, createApp, publishPost, registerUser, type TestUser } from './support.js';
@@ -64,7 +65,7 @@ describe('notifications (e2e)', () => {
     expo = new FakeExpo();
     process.env.EXPO_PUSH_API_URL = await expo.start();
     app = await createApp();
-    processor = new PushProcessor(app.get(NotificationsProcedures), new ExpoPushClient(app.get(AppConfig)));
+    processor = new PushProcessor(app.get(NotificationsProcedures), new ExpoPushClient(app.get(AppConfig)), app.get(ChatProcedures));
   });
 
   afterAll(async () => {

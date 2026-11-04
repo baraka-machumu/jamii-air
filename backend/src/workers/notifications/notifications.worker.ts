@@ -30,7 +30,9 @@ export class NotificationsWorker implements OnModuleInit, OnApplicationShutdown 
   private async handle(job: Job<NotificationJob>): Promise<string> {
     const data = job.data;
     if (data.kind === 'receipts') return `deleted ${await this.processor.checkReceipts(data.tickets)}`;
-    const { result, tickets } = await this.processor.push(data.notificationId);
+    const { result, tickets } = data.kind === 'message'
+      ? await this.processor.pushMessage(data.messageId)
+      : await this.processor.push(data.notificationId);
     await this.jobs.checkReceipts(tickets);
     return result;
   }

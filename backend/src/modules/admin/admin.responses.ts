@@ -66,7 +66,7 @@ export class AdminDashboard {
 export class AdminReportItem {
   @ApiProperty() reportId!: string;
   @ApiProperty() status!: string;
-  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY'] }) targetType!: string;
+  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE'] }) targetType!: string;
   @ApiProperty() reason!: string;
   @ApiProperty(S) details!: string | null;
   @ApiProperty() createdAt!: string;
@@ -78,6 +78,7 @@ export class AdminReportItem {
   @ApiProperty(S) targetPostId!: string | null;
   @ApiProperty(S) targetCommentId!: string | null;
   @ApiProperty(S) targetStoryId!: string | null;
+  @ApiProperty(S) targetMessageId!: string | null;
   @ApiProperty({ ...S, description: 'Caption, comment excerpt or story text' }) targetPreview!: string | null;
   @ApiProperty(S) targetThumbUrl!: string | null;
   @ApiProperty() openReportsOnTarget!: number;
@@ -88,10 +89,24 @@ export class AdminReportPage {
   @ApiProperty(S) nextCursor!: string | null;
 }
 
+/** One message before a reported one (BR-CH-08). */
+export class ReportMessageContext {
+  @ApiProperty() messageId!: string;
+  @ApiProperty() senderUsername!: string;
+  @ApiProperty() kind!: string;
+  @ApiProperty(S) body!: string | null;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() deleted!: boolean;
+}
+
 export class ReportTarget {
   @ApiPropertyOptional() postId?: string;
   @ApiPropertyOptional() commentId?: string;
   @ApiPropertyOptional() storyId?: string;
+  @ApiPropertyOptional() messageId?: string;
+  @ApiPropertyOptional() conversationId?: string;
+  @ApiPropertyOptional({ type: [ReportMessageContext], description: 'A message: the 10 before it in that chat, oldest first — never more (BR-CH-08)' })
+  context?: ReportMessageContext[];
   @ApiPropertyOptional() userId?: string;
   @ApiPropertyOptional() status?: string;
   @ApiPropertyOptional(S) caption?: string | null;
@@ -229,6 +244,13 @@ export class PostState {
 export class CommentState {
   @ApiProperty() commentId!: string;
   @ApiProperty() hidden!: boolean;
+}
+
+/** BR-CH-08: a removed message is deleted for both people. */
+export class MessageState {
+  @ApiProperty() messageId!: string;
+  @ApiProperty() conversationId!: string;
+  @ApiProperty() senderId!: string;
 }
 
 /** BR-ST-08: a removed story is HIDDEN for every app user. */

@@ -3,7 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 import type { ReportReason, ReportTarget } from '../../infrastructure/db-procedures/safety.procedures.js';
 
-export const REPORT_TARGETS: ReportTarget[] = ['USER', 'POST', 'COMMENT', 'STORY'];
+export const REPORT_TARGETS: ReportTarget[] = ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE'];
 export const REPORT_REASONS: ReportReason[] = ['SPAM', 'NUDITY', 'HARASSMENT', 'HATE', 'VIOLENCE', 'FALSE_INFORMATION', 'OTHER'];
 
 export class CreateReportDto {
@@ -11,7 +11,7 @@ export class CreateReportDto {
   @IsIn(REPORT_TARGETS)
   targetType!: ReportTarget;
 
-  @ApiProperty({ description: 'The user, post, comment or story id' })
+  @ApiProperty({ description: 'The user, post, comment, story or message id (a message: one sent to you)' })
   @IsUUID()
   targetId!: string;
 

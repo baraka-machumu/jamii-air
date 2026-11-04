@@ -8,6 +8,7 @@ import { clampLimit, type Cursor, decodeCursor, toPage } from '../../common/pagi
 import { PasswordHasher } from '../../infrastructure/crypto/password-hasher.js';
 import { newOpaqueToken } from '../../infrastructure/crypto/tokens.js';
 import { AdminProcedures } from '../../infrastructure/db-procedures/admin.procedures.js';
+import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
 import type { AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, UpdateAdminDto, UsersQuery } from './admin.dto.js';
 
@@ -23,6 +24,7 @@ export class AdminService {
     private readonly urls: MediaUrls,
     private readonly hasher: PasswordHasher,
     private readonly statuses: UserStatusCache,
+    private readonly storage: StorageService,
   ) {}
 
   async dashboard(adminId: string, from?: string, to?: string) {
@@ -42,7 +44,12 @@ export class AdminService {
   }
 
   async report(adminId: string, reportId: string) {
-    return this.toPortal(await this.procedures.getReport(adminId, reportId));
+    const row = await this.procedures.getReport(adminId, reportId);
+    const portal = this.toPortal(row) as { targetType?: string; target?: { feedUrl?: string | null } };
+    // A chat photo is private (TRD §19.2): the moderator gets a short-lived link, not a public one.
+    const key = (row.target as { feedKey?: string | null } | null)?.feedKey;
+    if (row.target_type === 'MESSAGE' && portal.target) portal.target.feedUrl = key ? await this.storage.presignGet(key) : null;
+    return portal;
   }
 
   async updateReport(adminId: string, reportId: string, status: string, note: string | undefined) {
@@ -89,6 +96,10 @@ export class AdminService {
 
   async removeStory(adminId: string, storyId: string, note: string, reportId?: string) {
     return this.toPortal(await this.procedures.removeStory(adminId, storyId, note, reportId ?? null));
+  }
+
+  async removeMessage(adminId: string, messageId: string, note: string, reportId?: string) {
+    return this.toPortal(await this.procedures.removeMessage(adminId, messageId, note, reportId ?? null));
   }
 
   async invites(adminId: string, cursor?: string, limit?: number) {

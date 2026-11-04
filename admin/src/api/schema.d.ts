@@ -815,6 +815,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chats/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a message to a person; the first one starts the chat (or a request, BR-CH-04). A resend with the same clientId returns the first */
+        post: operations["ChatController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your chats, latest first: ALL, UNREAD or REQUESTS (BR-CH-05) */
+        get: operations["ChatController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chats with unread messages, and requests waiting */
+        get: operations["ChatController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/with/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your chat with a person (conversationId null before the first message): Message on a profile */
+        get: operations["ChatController_withUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A chat’s head: the other person, both sides’ state, can you send */
+        get: operations["ChatController_head"];
+        put?: never;
+        post?: never;
+        /** Delete the chat for you: what is there now is gone for you, the other person keeps theirs */
+        delete: operations["ChatController_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A chat’s messages, newest first; photos as private links valid 15 minutes */
+        get: operations["ChatController_messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** You read the chat up to a message (the newest when left out); the other person sees it once they accepted */
+        post: operations["ChatController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a message request: it moves to your Chats (BR-CH-04) */
+        post: operations["ChatController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete a message request; the sender is not told and cannot send more */
+        post: operations["ChatController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chats/{id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mute or unmute a chat (no pushes while muted) */
+        put: operations["ChatController_mute"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your message for both people (BR-CH-07; idempotent) */
+        delete: operations["ChatController_deleteMessage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1156,6 +1344,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/messages/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a reported message: deleted for both people (BR-CH-08) */
+        post: operations["AdminController_removeMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/invites": {
         parameters: {
             query?: never;
@@ -1447,12 +1652,15 @@ export interface components {
         };
         CreateUploadDto: {
             /**
-             * @description VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR
+             * @description VIDEO is a POST or a STORY (BR-CT-07, BR-ST-01), never an AVATAR or a MESSAGE
              * @enum {string}
              */
             kind: "IMAGE" | "VIDEO";
-            /** @enum {string} */
-            purpose: "POST" | "AVATAR" | "STORY";
+            /**
+             * @description MESSAGE: a photo in a chat, private to its two people
+             * @enum {string}
+             */
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE";
             /**
              * @description Must match `kind`: images are JPEG/PNG/HEIC/WebP (the app sends JPEG after downscaling), video is MP4 or QuickTime
              * @enum {string}
@@ -1482,7 +1690,7 @@ export interface components {
             /** @enum {string} */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR" | "STORY";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE";
             /** @enum {string} */
             status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETED";
             /** @description Video only, once processed */
@@ -1758,8 +1966,8 @@ export interface components {
         };
         CreateReportDto: {
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY";
-            /** @description The user, post, comment or story id */
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
+            /** @description The user, post, comment, story or message id (a message: one sent to you) */
             targetId: string;
             /** @enum {string} */
             reason: "SPAM" | "NUDITY" | "HARASSMENT" | "HATE" | "VIOLENCE" | "FALSE_INFORMATION" | "OTHER";
@@ -1845,6 +2053,137 @@ export interface components {
             items: components["schemas"]["StoryViewer"][];
             nextCursor: string | null;
         };
+        SendMessageDto: {
+            /** @description The person you are writing to; the chat is made on the first message */
+            recipientId: string;
+            /** @description Made by the app, 8–64 of A-Z a-z 0-9 _ . : -. A resend with the same one returns the first message (BR-CH-10) */
+            clientId: string;
+            /** @enum {string} */
+            kind: "TEXT" | "PHOTO" | "POST" | "STORY_REPLY";
+            /** @description TEXT and STORY_REPLY: required; POST and PHOTO: optional words with it are not kept */
+            body?: string;
+            /** @description PHOTO: an upload with purpose MESSAGE */
+            mediaId?: string;
+            /** @description POST: a post you can see (BR-CH-06) */
+            postId?: string;
+            /** @description STORY_REPLY: the recipient’s live story (BR-ST-07) */
+            storyId?: string;
+        };
+        MessagePhoto: {
+            id: string;
+            /** @description READY once processed; until then there is no url */
+            status: string;
+            blurhash: string | null;
+            /** @description Private: a link for the two of you, valid 15 minutes */
+            url: string | null;
+            thumbUrl: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        MessagePostRef: {
+            postId: string;
+            /** @description False when you can no longer open it */
+            available: boolean;
+            caption: string | null;
+            authorUsername: string | null;
+            thumbUrl: string | null;
+        };
+        MessageStoryRef: {
+            storyId: string;
+            /** @description False once the story has ended */
+            available: boolean;
+            thumbUrl: string | null;
+        };
+        ChatMessage: {
+            id: string;
+            conversationId: string;
+            senderId: string;
+            clientId: string;
+            /** @enum {string} */
+            kind: "TEXT" | "PHOTO" | "POST" | "STORY_REPLY";
+            body: string | null;
+            /** @description Deleted for everyone (BR-CH-07): no body, no photo */
+            deleted: boolean;
+            photo: components["schemas"]["MessagePhoto"] | null;
+            post: components["schemas"]["MessagePostRef"] | null;
+            story: components["schemas"]["MessageStoryRef"] | null;
+            createdAt: string;
+        };
+        LastMessage: {
+            id: string;
+            senderId: string;
+            /** @enum {string} */
+            kind: "TEXT" | "PHOTO" | "POST" | "STORY_REPLY";
+            body: string | null;
+            deleted: boolean;
+        };
+        ChatSummary: {
+            id: string;
+            other: components["schemas"]["PostAuthor"];
+            /** @enum {string} */
+            state: "ACTIVE" | "REQUESTED" | "DECLINED";
+            unreadCount: number;
+            muted: boolean;
+            lastMessage: components["schemas"]["LastMessage"] | null;
+            lastMessageAt: string | null;
+            /** @description How far they have read; null until they accepted the chat (BR-CH-04) */
+            theirReadUpTo: string | null;
+            theirDeliveredUpTo: string | null;
+        };
+        ChatPage: {
+            items: components["schemas"]["ChatSummary"][];
+            nextCursor: string | null;
+        };
+        ChatCounts: {
+            /** @description Chats with unread messages (the Chat tab badge) */
+            unreadChats: number;
+            /** @description Requests waiting */
+            requests: number;
+        };
+        ChatHead: {
+            /** @description Null before the first message */
+            conversationId: string | null;
+            other: components["schemas"]["PostAuthor"];
+            /**
+             * @description Your side: REQUESTED = it is in your Requests
+             * @enum {string}
+             */
+            myState: "ACTIVE" | "REQUESTED" | "DECLINED";
+            /**
+             * @description Their side: REQUESTED = they have not accepted yet
+             * @enum {string}
+             */
+            theirState: "ACTIVE" | "REQUESTED" | "DECLINED";
+            muted: boolean;
+            unreadCount: number;
+            theirReadUpTo: string | null;
+            theirDeliveredUpTo: string | null;
+            /** @description False across a block, and after your one message while a request waits */
+            canSend: boolean;
+            blocked: boolean;
+        };
+        MessagePage: {
+            /** @description Newest first */
+            items: components["schemas"]["ChatMessage"][];
+            nextCursor: string | null;
+        };
+        ReadDto: {
+            /** @description Read up to this message; the newest when left out */
+            upTo?: string;
+        };
+        ReadState: {
+            readUpTo: string | null;
+        };
+        RequestState: {
+            /** @enum {string} */
+            state: "ACTIVE" | "DECLINED";
+        };
+        MuteDto: {
+            muted: boolean;
+        };
+        MuteState: {
+            muted: boolean;
+        };
         AdminLoginDto: {
             email: string;
             password: string;
@@ -1903,7 +2242,7 @@ export interface components {
             reportId: string;
             status: string;
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
             reason: string;
             details: string | null;
             createdAt: string;
@@ -1915,6 +2254,7 @@ export interface components {
             targetPostId: string | null;
             targetCommentId: string | null;
             targetStoryId: string | null;
+            targetMessageId: string | null;
             /** @description Caption, comment excerpt or story text */
             targetPreview: string | null;
             targetThumbUrl: string | null;
@@ -1924,10 +2264,22 @@ export interface components {
             items: components["schemas"]["AdminReportItem"][];
             nextCursor: string | null;
         };
+        ReportMessageContext: {
+            messageId: string;
+            senderUsername: string;
+            kind: string;
+            body: string | null;
+            createdAt: string;
+            deleted: boolean;
+        };
         ReportTarget: {
             postId?: string;
             commentId?: string;
             storyId?: string;
+            messageId?: string;
+            conversationId?: string;
+            /** @description A message: the 10 before it in that chat, oldest first — never more (BR-CH-08) */
+            context?: components["schemas"]["ReportMessageContext"][];
             userId?: string;
             status?: string;
             caption?: string | null;
@@ -2126,6 +2478,11 @@ export interface components {
             /** @enum {string} */
             status: "HIDDEN";
         };
+        MessageState: {
+            messageId: string;
+            conversationId: string;
+            senderId: string;
+        };
         InviteUse: {
             userId: string;
             username: string;
@@ -2245,7 +2602,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "NOT_FOUND" | "NOT_OWNER" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_FOUND" | "NOT_OWNER" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -3588,6 +3945,270 @@ export interface operations {
             };
         };
     };
+    ChatController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+        };
+    };
+    ChatController_list: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description ALL (default) · UNREAD · REQUESTS (BR-CH-05) */
+                filter?: "ALL" | "UNREAD" | "REQUESTS";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPage"];
+                };
+            };
+        };
+    };
+    ChatController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatCounts"];
+                };
+            };
+        };
+    };
+    ChatController_withUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHead"];
+                };
+            };
+        };
+    };
+    ChatController_head: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHead"];
+                };
+            };
+        };
+    };
+    ChatController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_messages: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePage"];
+                };
+            };
+        };
+    };
+    ChatController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadState"];
+                };
+            };
+        };
+    };
+    ChatController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestState"];
+                };
+            };
+        };
+    };
+    ChatController_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestState"];
+                };
+            };
+        };
+    };
+    ChatController_mute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuteState"];
+                };
+            };
+        };
+    };
+    ChatController_deleteMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -3752,7 +4373,7 @@ export interface operations {
                 limit?: number;
                 /** @description Comma-separated statuses; default OPEN,REVIEWING */
                 status?: string;
-                type?: "USER" | "POST" | "COMMENT" | "STORY";
+                type?: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE";
             };
             header?: never;
             path?: never;
@@ -4080,6 +4701,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryState"];
+                };
+            };
+        };
+    };
+    AdminController_removeMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageState"];
                 };
             };
         };

@@ -44,7 +44,7 @@ export class MediaProcessor {
       : this.processImageAsset(mediaId, prefix, asset.purpose);
   }
 
-  private async processImageAsset(mediaId: string, prefix: string, purpose: 'POST' | 'AVATAR' | 'STORY'): Promise<ProcessResult> {
+  private async processImageAsset(mediaId: string, prefix: string, purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE'): Promise<ProcessResult> {
     let image;
     try {
       image = await processImage(await this.storage.getBuffer(`${prefix}original`), purpose);
@@ -55,7 +55,9 @@ export class MediaProcessor {
 
     const variants: VariantRecord[] = [];
     for (const v of image.variants) {
-      const objectKey = `${prefix}${v.variant.toLowerCase()}.webp`;
+      // A chat photo's variants have no extension: the bucket's public read is for `*.webp`, so
+      // these stay private and the API hands out presigned links to the two people (TRD §19.2).
+      const objectKey = `${prefix}${v.variant.toLowerCase()}${purpose === 'MESSAGE' ? '' : '.webp'}`;
       await this.storage.putVariant(objectKey, v.body, 'image/webp');
       variants.push({ variant: v.variant, objectKey, width: v.width, height: v.height, mimeType: 'image/webp', byteSize: v.byteSize });
     }

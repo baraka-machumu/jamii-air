@@ -11,6 +11,7 @@ import { ApiErrorBody } from './common/errors/error-codes.js';
 import { MetricPoint } from './modules/admin/admin.responses.js';
 import { AppConfig } from './config/app-config.js';
 import { LINK_ROUTES } from './modules/links/links.controller.js';
+import { RedisIoAdapter } from './modules/chat/redis-io.adapter.js';
 
 export const API_PREFIX = 'api/v1';
 /** Routes served at the root, outside /api/v1. */
@@ -51,6 +52,7 @@ export function configureApp(app: INestApplication): void {
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }), // SE-05
   );
   app.useGlobalFilters(new AllExceptionsFilter()); // API-05, SR-07
+  app.useWebSocketAdapter(new RedisIoAdapter(app, config.redisUrl)); // chat, TRD §19.2
   app.enableShutdownHooks();
 
   if (config.swaggerEnabled) {

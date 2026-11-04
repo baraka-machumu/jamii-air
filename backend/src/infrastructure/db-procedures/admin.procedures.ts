@@ -14,6 +14,7 @@ import { adminResetAdminTotp } from '../../generated/prisma/sql/adminResetAdminT
 import { adminRevokeInvite } from '../../generated/prisma/sql/adminRevokeInvite.js';
 import { adminRevokeUserSessions } from '../../generated/prisma/sql/adminRevokeUserSessions.js';
 import { adminSearchUsers } from '../../generated/prisma/sql/adminSearchUsers.js';
+import { adminRemoveMessage } from '../../generated/prisma/sql/adminRemoveMessage.js';
 import { adminRemoveStory } from '../../generated/prisma/sql/adminRemoveStory.js';
 import { adminSetCommentHidden } from '../../generated/prisma/sql/adminSetCommentHidden.js';
 import { adminSetPostHidden } from '../../generated/prisma/sql/adminSetPostHidden.js';
@@ -84,6 +85,11 @@ export class AdminProcedures {
   /** BR-ST-08: a story removed for every app user (Kidili K3.5). */
   removeStory(adminId: string, storyId: string, note: string, reportId: string | null) {
     return this.db.one('fn_admin_remove_story', adminRemoveStory(adminId, storyId, note, reportId));
+  }
+
+  /** BR-CH-08: a reported message deleted for both people (Kidili K5.5). */
+  removeMessage(adminId: string, messageId: string, note: string, reportId: string | null) {
+    return this.db.one('fn_admin_remove_message', adminRemoveMessage(adminId, messageId, note, reportId));
   }
 
   listInvites(adminId: string, cursor: Cursor | undefined, limit: number) {

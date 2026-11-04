@@ -5,9 +5,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ChatProcedures, type MessagePushRow } from '../../infrastructure/db-procedures/chat.procedures.js';
 import { NotificationsProcedures, type PushRow } from '../../infrastructure/db-procedures/notifications.procedures.js';
+import { RoomsProcedures, type RoomPushRow } from '../../infrastructure/db-procedures/rooms.procedures.js';
 import { ExpoPushClient, type PushMessage } from '../../infrastructure/push/expo-push.client.js';
 import type { PushTicket } from '../../infrastructure/queue/queue.module.js';
-import { messagePushText, type NotificationType, pushLanguage, pushText } from './push-text.js';
+import { messagePushText, type NotificationType, pushLanguage, pushText, roomPostPushText } from './push-text.js';
 
 /** Android notification channel the app creates at startup (task 3.10). */
 export const ANDROID_CHANNEL = 'default';
@@ -26,6 +27,7 @@ export class PushProcessor {
     private readonly procedures: NotificationsProcedures,
     private readonly expo: ExpoPushClient,
     private readonly chat: ChatProcedures,
+    private readonly rooms: RoomsProcedures,
   ) {}
 
   async push(notificationId: string): Promise<PushResult> {
@@ -78,6 +80,40 @@ export class PushProcessor {
     return {
       to: d.expo_push_token!, title, body, sound: 'default', priority: 'high', channelId: ANDROID_CHANNEL,
       data: { type: 'MESSAGE', conversationId: d.conversation_id!, username: d.sender_username! },
+    };
+  }
+
+  /**
+   * A new post in an Udaku room (BR-UD-06): the members fn_get_room_post_push picked — not muted,
+   * not read yet, not pushed about this room in the last 10 minutes — one message per device.
+   */
+  async pushRoomPost(roomPostId: string): Promise<PushResult> {
+    const devices = await this.rooms.pushPayload(roomPostId);
+    if (devices.length === 0) return { result: 'SKIPPED', tickets: [] };
+    const messages = devices.map((d) => this.roomMessage(d));
+    const accepted: PushTicket[] = [];
+    const invalid: string[] = [];
+    // Expo takes at most 100 messages per request.
+    for (let i = 0; i < messages.length; i += 100) {
+      const batch = messages.slice(i, i + 100);
+      const tickets = await this.expo.send(batch);
+      tickets.forEach((ticket, j) => {
+        const token = batch[j].to;
+        if (ticket.status === 'ok' && ticket.id) accepted.push({ id: ticket.id, token });
+        else if (ticket.details?.error === 'DeviceNotRegistered') invalid.push(token);
+      });
+    }
+    await this.procedures.deleteDeviceTokens(invalid);
+    this.logger.log({ roomPostId, devices: messages.length, accepted: accepted.length }, 'room push sent');
+    return { result: 'SENT', tickets: accepted };
+  }
+
+  private roomMessage(d: RoomPushRow): PushMessage {
+    const { title, body } = roomPostPushText(
+      { room: d.room_name!, kind: d.kind!, body: d.body }, pushLanguage(d.device_locale, d.recipient_locale));
+    return {
+      to: d.expo_push_token!, title, body, sound: 'default', priority: 'high', channelId: ANDROID_CHANNEL,
+      data: { type: 'ROOM_POST', roomId: d.room_id! },
     };
   }
 

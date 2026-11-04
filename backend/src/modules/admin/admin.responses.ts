@@ -23,6 +23,7 @@ export class ModerationEntry {
   @ApiProperty(S) adminName!: string | null;
   @ApiPropertyOptional(S) postId?: string | null;
   @ApiPropertyOptional(S) commentId?: string | null;
+  @ApiPropertyOptional({ ...S, description: 'A room page: the room post it was about' }) roomPostId?: string | null;
   @ApiProperty() createdAt!: string;
 }
 
@@ -66,7 +67,7 @@ export class AdminDashboard {
 export class AdminReportItem {
   @ApiProperty() reportId!: string;
   @ApiProperty() status!: string;
-  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE'] }) targetType!: string;
+  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST'] }) targetType!: string;
   @ApiProperty() reason!: string;
   @ApiProperty(S) details!: string | null;
   @ApiProperty() createdAt!: string;
@@ -79,7 +80,9 @@ export class AdminReportItem {
   @ApiProperty(S) targetCommentId!: string | null;
   @ApiProperty(S) targetStoryId!: string | null;
   @ApiProperty(S) targetMessageId!: string | null;
-  @ApiProperty({ ...S, description: 'Caption, comment excerpt or story text' }) targetPreview!: string | null;
+  @ApiProperty(S) targetRoomId!: string | null;
+  @ApiProperty(S) targetRoomPostId!: string | null;
+  @ApiProperty({ ...S, description: 'Caption, comment excerpt, story or message text, room name or room post text' }) targetPreview!: string | null;
   @ApiProperty(S) targetThumbUrl!: string | null;
   @ApiProperty() openReportsOnTarget!: number;
 }
@@ -110,9 +113,9 @@ export class ReportTarget {
   @ApiPropertyOptional() userId?: string;
   @ApiPropertyOptional() status?: string;
   @ApiPropertyOptional(S) caption?: string | null;
-  @ApiPropertyOptional() body?: string;
+  @ApiPropertyOptional({ ...S, description: 'A comment, message or room post; null for a photo without text' }) body?: string | null;
   @ApiPropertyOptional({ ...S, description: 'A story\'s text' }) text?: string | null;
-  @ApiPropertyOptional({ enum: ['IMAGE', 'VIDEO'], description: 'A story\'s media kind' }) kind?: string;
+  @ApiPropertyOptional({ description: 'A story\'s media kind (IMAGE, VIDEO); a message\'s or a room post\'s kind' }) kind?: string;
   @ApiPropertyOptional(S) bio?: string | null;
   @ApiPropertyOptional() postCount?: number;
   @ApiPropertyOptional(S) feedUrl?: string | null;
@@ -122,6 +125,21 @@ export class ReportTarget {
   @ApiPropertyOptional({ ...S, description: 'When a story ends (or ended)' }) expiresAt?: string | null;
   @ApiPropertyOptional(S) hiddenAt?: string | null;
   @ApiPropertyOptional(S) deletedAt?: string | null;
+  // A room or a room post (BR-UD-09).
+  @ApiPropertyOptional() roomId?: string;
+  @ApiPropertyOptional() roomPostId?: string;
+  @ApiPropertyOptional({ description: 'A room post: the room it is in' }) roomName?: string;
+  @ApiPropertyOptional({ description: 'A room\'s name' }) name?: string;
+  @ApiPropertyOptional(S) about?: string | null;
+  @ApiPropertyOptional() topic?: string;
+  @ApiPropertyOptional() memberCount?: number;
+  @ApiPropertyOptional() isListed?: boolean;
+  @ApiPropertyOptional(S) avatarUrl?: string | null;
+  @ApiPropertyOptional(S) closedAt?: string | null;
+  @ApiPropertyOptional(S) closedReason?: string | null;
+  @ApiPropertyOptional(S) hiddenReason?: string | null;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' }, description: 'A room post\'s photos or video' }) media?: object[];
+  @ApiPropertyOptional({ type: 'object', nullable: true, additionalProperties: true, description: 'A room post\'s poll, with its votes' }) poll?: object | null;
 }
 
 export class AdminReportDetail {
@@ -140,7 +158,7 @@ export class AdminReportDetail {
   @ApiProperty(S) reportedDisplayName!: string | null;
   @ApiProperty() reportedUserStatus!: string;
   @ApiProperty(S) reportedAvatarUrl!: string | null;
-  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, story (with media, kept while the report is open) or user — including hidden or deleted content' }) target!: ReportTarget;
+  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content' }) target!: ReportTarget;
   @ApiProperty({ type: [ReportRef], nullable: true }) otherReports!: ReportRef[] | null;
   @ApiProperty({ type: [ModerationEntry], nullable: true }) userHistory!: ModerationEntry[] | null;
 }
@@ -204,6 +222,7 @@ export class AdminUserDetail {
   @ApiProperty({ type: [ReportRef], nullable: true }) reportsAgainst!: ReportRef[] | null;
   @ApiProperty({ type: [ModerationEntry], nullable: true }) moderationHistory!: ModerationEntry[] | null;
   @ApiProperty({ description: 'A private account (BR-PR-06); moderators still see all of it' }) isPrivate!: boolean;
+  @ApiProperty({ description: 'The verified mark (BR-UD-11): set here only' }) isVerified!: boolean;
 }
 
 export class UserState {
@@ -254,6 +273,89 @@ export class MessageState {
 }
 
 /** BR-ST-08: a removed story is HIDDEN for every app user. */
+// ── Udaku rooms (BR-UD-09, BR-UD-11, App Flow §16.11) ─────────
+
+export class AdminRoomItem {
+  @ApiProperty() roomId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() topic!: string;
+  @ApiProperty(S) avatarUrl!: string | null;
+  @ApiProperty() isListed!: boolean;
+  @ApiProperty() isVerified!: boolean;
+  @ApiProperty() memberCount!: number;
+  @ApiProperty() postCount!: number;
+  @ApiProperty(S) closedAt!: string | null;
+  @ApiProperty(S) deletedAt!: string | null;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() hostId!: string;
+  @ApiProperty() hostUsername!: string;
+  @ApiProperty({ description: 'Open reports on the room or any of its posts' }) openReports!: number;
+}
+
+export class AdminRoomPage {
+  @ApiProperty({ type: [AdminRoomItem] }) items!: AdminRoomItem[];
+  @ApiProperty(S) nextCursor!: string | null;
+}
+
+export class AdminRoomPost {
+  @ApiProperty() roomPostId!: string;
+  @ApiProperty({ enum: ['TEXT', 'PHOTO', 'VIDEO', 'POLL'] }) kind!: string;
+  @ApiProperty(S) body!: string | null;
+  @ApiProperty({ enum: ['PROCESSING', 'PUBLISHED', 'FAILED', 'HIDDEN', 'DELETED'] }) status!: string;
+  @ApiProperty() reactionCount!: number;
+  @ApiProperty() viewCount!: number;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty(S) hiddenAt!: string | null;
+  @ApiProperty(S) hiddenReason!: string | null;
+  @ApiProperty(S) deletedAt!: string | null;
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'feedUrl, thumbUrl, posterUrl, videoUrl per item' }) media!: object[];
+  @ApiProperty({ type: 'object', nullable: true, additionalProperties: true, description: 'POLL: options with their votes' }) poll!: object | null;
+}
+
+export class AdminRoomDetail {
+  @ApiProperty() roomId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty(S) about!: string | null;
+  @ApiProperty() topic!: string;
+  @ApiProperty({ ...S, description: '320 px' }) avatarUrl!: string | null;
+  @ApiProperty() isListed!: boolean;
+  @ApiProperty() isVerified!: boolean;
+  @ApiProperty() memberCount!: number;
+  @ApiProperty() postCount!: number;
+  @ApiProperty(S) closedAt!: string | null;
+  @ApiProperty(S) closedReason!: string | null;
+  @ApiProperty(S) deletedAt!: string | null;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() hostId!: string;
+  @ApiProperty() hostUsername!: string;
+  @ApiProperty(S) hostDisplayName!: string | null;
+  @ApiProperty() hostStatus!: string;
+  @ApiProperty() hostIsVerified!: boolean;
+  @ApiProperty({ type: [AdminRoomPost], description: 'The latest 50, any state' }) posts!: AdminRoomPost[];
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'Open reports on the room or its posts' }) openReports!: object[];
+  @ApiProperty({ type: [ModerationEntry] }) moderationHistory!: ModerationEntry[];
+}
+
+export class RoomState {
+  @ApiProperty() roomId!: string;
+  @ApiProperty() closed!: boolean;
+}
+
+export class RoomPostState {
+  @ApiProperty() roomPostId!: string;
+  @ApiProperty({ enum: ['PUBLISHED', 'HIDDEN'] }) status!: string;
+}
+
+export class RoomVerifiedState {
+  @ApiProperty() roomId!: string;
+  @ApiProperty() isVerified!: boolean;
+}
+
+export class UserVerifiedState {
+  @ApiProperty() userId!: string;
+  @ApiProperty() isVerified!: boolean;
+}
+
 export class StoryState {
   @ApiProperty() storyId!: string;
   @ApiProperty({ enum: ['HIDDEN'] }) status!: string;

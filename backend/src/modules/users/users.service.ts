@@ -82,6 +82,7 @@ export class UsersService {
       canSeeContent: p.can_see_content ?? false,
       followRequested: p.follow_requested ?? false,
       followRequestCount: p.follow_request_count ?? 0,
+      isVerified: p.is_verified ?? false,
       shareUrl: this.links.profile(p.username!),
       createdAt: p.created_at!.toISOString(),
     };

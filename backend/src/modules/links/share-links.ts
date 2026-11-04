@@ -10,6 +10,11 @@ export class ShareLinks {
     return `${this.config.links.webBaseUrl}/p/${postId}`;
   }
 
+  /** An Udaku room; the only way into an unlisted one (BR-UD-03). */
+  room(roomId: string): string {
+    return `${this.config.links.webBaseUrl}/r/${roomId}`;
+  }
+
   profile(username: string): string {
     return `${this.config.links.webBaseUrl}/u/${encodeURIComponent(username)}`;
   }

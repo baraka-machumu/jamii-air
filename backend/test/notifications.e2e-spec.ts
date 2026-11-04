@@ -9,6 +9,7 @@ import type { App } from 'supertest/types.js';
 import { AppConfig } from '../src/config/app-config.js';
 import { NotificationsProcedures } from '../src/infrastructure/db-procedures/notifications.procedures.js';
 import { ChatProcedures } from '../src/infrastructure/db-procedures/chat.procedures.js';
+import { RoomsProcedures } from '../src/infrastructure/db-procedures/rooms.procedures.js';
 import { ExpoPushClient, type PushMessage } from '../src/infrastructure/push/expo-push.client.js';
 import { PushProcessor } from '../src/workers/notifications/push.processor.js';
 import { as, block, createApp, publishPost, registerUser, type TestUser } from './support.js';
@@ -65,7 +66,7 @@ describe('notifications (e2e)', () => {
     expo = new FakeExpo();
     process.env.EXPO_PUSH_API_URL = await expo.start();
     app = await createApp();
-    processor = new PushProcessor(app.get(NotificationsProcedures), new ExpoPushClient(app.get(AppConfig)), app.get(ChatProcedures));
+    processor = new PushProcessor(app.get(NotificationsProcedures), new ExpoPushClient(app.get(AppConfig)), app.get(ChatProcedures), app.get(RoomsProcedures));
   });
 
   afterAll(async () => {
@@ -176,6 +177,29 @@ describe('notifications (e2e)', () => {
 
     await as(app, me).delete(`/api/v1/me/devices/${inst}`).expect(204);
     await as(app, me).delete(`/api/v1/me/devices/${inst}`).expect(204); // idempotent
+  });
+
+  it('a room post reaches its members in their language, once per room in 10 minutes (BR-UD-06)', async () => {
+    const [host, fan, muted] = [await registerUser(app), await registerUser(app), await registerUser(app)];
+    const [fanPhone, mutedPhone] = [token('room'), token('muted')];
+    await as(app, fan).put(`/api/v1/me/devices/${installation()}`).send({ token: fanPhone, platform: 'ANDROID', locale: 'sw' }).expect(204);
+    await as(app, muted).put(`/api/v1/me/devices/${installation()}`).send({ token: mutedPhone, platform: 'ANDROID' }).expect(204);
+    const room = (await as(app, host).post('/api/v1/rooms').send({ name: `Habari ${randomBytes(3).toString('hex')}`, topic: 'NEWS' }).expect(201)).body;
+    await as(app, fan).put(`/api/v1/rooms/${room.id}/join`).expect(200);
+    await as(app, muted).put(`/api/v1/rooms/${room.id}/join`).expect(200);
+    await as(app, muted).put(`/api/v1/rooms/${room.id}/mute`).expect(200);
+
+    const poll = (await as(app, host).post(`/api/v1/rooms/${room.id}/posts`)
+      .send({ kind: 'POLL', body: 'Mvua leo?', pollOptions: ['Ndiyo', 'Hapana'] }).expect(201)).body;
+    const sent = await processor.pushRoomPost(poll.id);
+    expect(sent.result).toBe('SENT');
+    expect(expo.sent.at(-1)).toEqual([expect.objectContaining({
+      to: fanPhone, title: room.name, body: '📊 Kura: Mvua leo?', data: { type: 'ROOM_POST', roomId: room.id },
+    })]);
+    expect((await processor.pushRoomPost(poll.id)).result).toBe('SKIPPED');
+
+    const next = (await as(app, host).post(`/api/v1/rooms/${room.id}/posts`).send({ kind: 'TEXT', body: 'Ndiyo!' }).expect(201)).body;
+    expect((await processor.pushRoomPost(next.id)).result).toBe('SKIPPED'); // inside the 10 minutes
   });
 
   it('rejects bad device registrations and mark-read requests', async () => {

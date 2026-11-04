@@ -4,6 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import sharp from 'sharp';
 import type { App } from 'supertest/types.js';
 import { MediaProcedures } from '../src/infrastructure/db-procedures/media.procedures.js';
+import { NotificationJobs } from '../src/infrastructure/queue/queue.module.js';
 import { PrismaService } from '../src/infrastructure/prisma/prisma.service.js';
 import { StorageService } from '../src/infrastructure/storage/storage.service.js';
 import { MediaProcessor } from '../src/workers/media/media.processor.js';
@@ -20,7 +21,7 @@ describe('media (e2e)', () => {
 
   beforeAll(async () => {
     app = await createApp();
-    processor = new MediaProcessor(app.get(PrismaService), app.get(StorageService), app.get(MediaProcedures));
+    processor = new MediaProcessor(app.get(PrismaService), app.get(StorageService), app.get(MediaProcedures), app.get(NotificationJobs));
   });
 
   afterAll(async () => {

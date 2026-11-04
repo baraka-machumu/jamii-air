@@ -23,6 +23,7 @@ export interface PushTicket {
 export type NotificationJob =
   | { kind: 'push'; notificationId: string }
   | { kind: 'message'; messageId: string }
+  | { kind: 'room-post'; roomPostId: string }
   | { kind: 'receipts'; tickets: PushTicket[] };
 
 /**
@@ -110,6 +111,24 @@ export class NotificationJobs implements OnApplicationShutdown {
       });
     } catch (error) {
       this.logger.warn({ messageId, err: error }, 'message push not enqueued');
+    }
+  }
+
+  /**
+   * A new room post's push to the room's members (BR-UD-06), after the post published; best effort
+   * like `push`. The payload procedure claims each member for 10 minutes, so a retry sends nothing twice.
+   */
+  async pushRoomPost(roomPostId: string): Promise<void> {
+    try {
+      await this.queue.add('room-post', { kind: 'room-post', roomPostId }, {
+        jobId: `room-post-${roomPostId}`,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 10_000 },
+        removeOnComplete: true,
+        removeOnFail: { age: 24 * 3600 },
+      });
+    } catch (error) {
+      this.logger.warn({ roomPostId, err: error }, 'room post push not enqueued');
     }
   }
 

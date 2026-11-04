@@ -4,11 +4,13 @@ import { adminCreateInvite } from '../../generated/prisma/sql/adminCreateInvite.
 import { adminDashboard } from '../../generated/prisma/sql/adminDashboard.js';
 import { adminGetPost } from '../../generated/prisma/sql/adminGetPost.js';
 import { adminGetReport } from '../../generated/prisma/sql/adminGetReport.js';
+import { adminGetRoom } from '../../generated/prisma/sql/adminGetRoom.js';
 import { adminGetUser } from '../../generated/prisma/sql/adminGetUser.js';
 import { adminListAdmins } from '../../generated/prisma/sql/adminListAdmins.js';
 import { adminListAudit } from '../../generated/prisma/sql/adminListAudit.js';
 import { adminListInvites } from '../../generated/prisma/sql/adminListInvites.js';
 import { adminListReports } from '../../generated/prisma/sql/adminListReports.js';
+import { adminListRooms } from '../../generated/prisma/sql/adminListRooms.js';
 import { adminReinstateUser } from '../../generated/prisma/sql/adminReinstateUser.js';
 import { adminResetAdminTotp } from '../../generated/prisma/sql/adminResetAdminTotp.js';
 import { adminRevokeInvite } from '../../generated/prisma/sql/adminRevokeInvite.js';
@@ -18,6 +20,10 @@ import { adminRemoveMessage } from '../../generated/prisma/sql/adminRemoveMessag
 import { adminRemoveStory } from '../../generated/prisma/sql/adminRemoveStory.js';
 import { adminSetCommentHidden } from '../../generated/prisma/sql/adminSetCommentHidden.js';
 import { adminSetPostHidden } from '../../generated/prisma/sql/adminSetPostHidden.js';
+import { adminSetRoomClosed } from '../../generated/prisma/sql/adminSetRoomClosed.js';
+import { adminSetRoomPostHidden } from '../../generated/prisma/sql/adminSetRoomPostHidden.js';
+import { adminSetRoomVerified } from '../../generated/prisma/sql/adminSetRoomVerified.js';
+import { adminSetUserVerified } from '../../generated/prisma/sql/adminSetUserVerified.js';
 import { adminSuspendUser } from '../../generated/prisma/sql/adminSuspendUser.js';
 import { adminUpdateAdmin } from '../../generated/prisma/sql/adminUpdateAdmin.js';
 import { adminUpdateReport } from '../../generated/prisma/sql/adminUpdateReport.js';
@@ -85,6 +91,32 @@ export class AdminProcedures {
   /** BR-ST-08: a story removed for every app user (Kidili K3.5). */
   removeStory(adminId: string, storyId: string, note: string, reportId: string | null) {
     return this.db.one('fn_admin_remove_story', adminRemoveStory(adminId, storyId, note, reportId));
+  }
+
+  /** Udaku rooms (BR-UD-09, App Flow §16.11, Kidili K4.5). */
+  listRooms(adminId: string, q: string | null, state: string | null, cursor: Cursor | undefined, limit: number) {
+    return this.db.rows('fn_admin_list_rooms', adminListRooms(adminId, q, state, cursor?.time ?? null, cursor?.id ?? null, limit));
+  }
+
+  getRoom(adminId: string, roomId: string) {
+    return this.db.one('fn_admin_get_room', adminGetRoom(adminId, roomId));
+  }
+
+  setRoomPostHidden(adminId: string, roomPostId: string, hidden: boolean, note: string, reportId: string | null) {
+    return this.db.one('fn_admin_set_room_post_hidden', adminSetRoomPostHidden(adminId, roomPostId, hidden, note, reportId));
+  }
+
+  setRoomClosed(adminId: string, roomId: string, closed: boolean, note: string, reportId: string | null) {
+    return this.db.one('fn_admin_set_room_closed', adminSetRoomClosed(adminId, roomId, closed, note, reportId));
+  }
+
+  /** BR-UD-11: the verified mark, on a room or an account, only ever from the portal. */
+  setRoomVerified(adminId: string, roomId: string, verified: boolean, note: string) {
+    return this.db.one('fn_admin_set_room_verified', adminSetRoomVerified(adminId, roomId, verified, note));
+  }
+
+  setUserVerified(adminId: string, userId: string, verified: boolean, note: string) {
+    return this.db.one('fn_admin_set_user_verified', adminSetUserVerified(adminId, userId, verified, note));
   }
 
   /** BR-CH-08: a reported message deleted for both people (Kidili K5.5). */

@@ -11,7 +11,7 @@ export const ADMIN_ROLES = ['SUPER_ADMIN', 'MODERATOR'] as const;
 export const ADMIN_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export const USER_STATUSES = ['ACTIVE', 'SUSPENDED', 'PENDING_DELETION'] as const;
 export const REPORT_STATUSES = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'] as const;
-export const REPORT_TYPES = ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE'] as const;
+export const REPORT_TYPES = ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST'] as const;
 
 // ── Auth ──────────────────────────────────────────────────────
 
@@ -85,6 +85,13 @@ export class ReportsQuery extends PageQuery {
 export class UsersQuery extends PageQuery {
   @ApiPropertyOptional({ description: 'Username, display name, email (contains) or exact user id' }) @IsOptional() @IsString() @MaxLength(100) q?: string;
   @ApiPropertyOptional({ enum: USER_STATUSES }) @IsOptional() @IsIn(USER_STATUSES) status?: string;
+}
+
+export const ROOM_STATES = ['OPEN', 'CLOSED', 'DELETED'] as const;
+
+export class RoomsQuery extends PageQuery {
+  @ApiPropertyOptional({ description: 'Room name or host username (contains)' }) @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @ApiPropertyOptional({ enum: ROOM_STATES, description: 'Default: all' }) @IsOptional() @IsIn(ROOM_STATES) state?: string;
 }
 
 export class AuditQuery extends PageQuery {

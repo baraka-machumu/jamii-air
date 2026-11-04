@@ -1,5 +1,6 @@
-// Public link targets outside /api/v1 (TRD SH-01/02, App Flow §11): the landing page for /p/:id and
-// /u/:username, and the files Android and iOS fetch to verify App Links / Universal Links.
+// Public link targets outside /api/v1 (TRD SH-01/02, App Flow §11): the landing page for /p/:id,
+// /u/:username and /r/:id (an Udaku room, BR-UD-03), and the files Android and iOS fetch to verify
+// App Links / Universal Links.
 import { Controller, Get, Header, NotFoundException, Param } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Public } from '../../common/auth/auth.decorators.js';
@@ -9,10 +10,10 @@ import { landingPage } from './landing-page.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const APP_SCHEME = 'jamiiair://';
-const LINK_PATHS = ['/p/*', '/u/*'];
+const LINK_PATHS = ['/p/*', '/u/*', '/r/*'];
 
 /** Served without the /api/v1 prefix (see app.setup.ts). */
-export const LINK_ROUTES = ['p/:id', 'u/:username', '.well-known/assetlinks.json', '.well-known/apple-app-site-association'];
+export const LINK_ROUTES = ['p/:id', 'u/:username', 'r/:id', '.well-known/assetlinks.json', '.well-known/apple-app-site-association'];
 
 @ApiExcludeController()
 @Public()
@@ -34,6 +35,14 @@ export class LinksController {
   profile(@Param('username') username: string): string {
     if (!USERNAME_PATTERN.test(username)) throw new NotFoundException();
     return this.page(`${APP_SCHEME}u/${username}`);
+  }
+
+  @Get('r/:id')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  room(@Param('id') id: string): string {
+    if (!UUID.test(id)) throw new NotFoundException();
+    return this.page(`${APP_SCHEME}r/${id.toLowerCase()}`);
   }
 
   /** Android App Links: https://developer.android.com/training/app-links/verify-android-applinks */

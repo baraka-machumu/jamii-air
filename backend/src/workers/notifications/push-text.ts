@@ -33,6 +33,17 @@ export function pushText(type: NotificationType, username: string, lang: Lang): 
 }
 
 /**
+ * A new post in an Udaku room (BR-UD-06): the room as the title, and what the host posted or a
+ * word for it.
+ */
+export function roomPostPushText(p: { room: string; kind: string; body: string | null }, lang: Lang): { title: string; body: string } {
+  const sw = lang === 'sw';
+  const body = p.kind === 'POLL' ? `${sw ? '📊 Kura' : '📊 Poll'}: ${p.body ?? ''}`
+    : p.body ?? (p.kind === 'VIDEO' ? (sw ? '🎬 Video' : '🎬 Video') : p.kind === 'PHOTO' ? (sw ? '📷 Picha' : '📷 Photo') : '');
+  return { title: p.room, body };
+}
+
+/**
  * A chat push (BR-CH-02): the sender as the title and what they wrote, or a word for what they
  * sent. A request names the sender only: what a stranger wrote is not shown on the lock screen
  * before it is accepted (BR-CH-04).

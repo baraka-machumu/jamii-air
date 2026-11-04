@@ -61,7 +61,7 @@ describe('share links (e2e)', () => {
       target: { namespace: 'android_app', package_name: 'tz.jamiiair.app', sha256_cert_fingerprints: [fingerprint] },
     }]);
     expect((await request(server).get('/.well-known/apple-app-site-association').expect(200)).body).toEqual({
-      applinks: { details: [{ appIDs: ['ABCDE12345.tz.jamiiair.app'], components: [{ '/': '/p/*' }, { '/': '/u/*' }] }] },
+      applinks: { details: [{ appIDs: ['ABCDE12345.tz.jamiiair.app'], components: [{ '/': '/p/*' }, { '/': '/u/*' }, { '/': '/r/*' }] }] },
     });
 
     const page = await request(server).get('/u/someone').expect(200);

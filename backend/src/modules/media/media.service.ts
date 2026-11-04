@@ -26,7 +26,7 @@ export class MediaService {
       throw new ApiError(413, 'PAYLOAD_TOO_LARGE', `A ${dto.kind.toLowerCase()} may be at most ${Math.floor(maxBytes / (1024 * 1024))} MB.`);
     }
     if (dto.kind === 'VIDEO' && (dto.purpose === 'AVATAR' || dto.purpose === 'MESSAGE')) {
-      throw new ApiError(400, 'UNSUPPORTED_MEDIA_TYPE', 'A video can only be a post or a story.');
+      throw new ApiError(400, 'UNSUPPORTED_MEDIA_TYPE', 'A video can only be a post, a story or a room post.');
     }
 
     const { mediaId, originalKey } = await this.procedures.createUploadIntent(viewerId, dto.kind, dto.purpose, dto.mimeType, dto.byteSize);

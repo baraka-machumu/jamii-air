@@ -51,7 +51,7 @@ export function as(app: INestApplication<App>, user: TestUser) {
 }
 
 /** A real JPEG (1200 × 900) uploaded with a presigned PUT; returns its mediaId. */
-export async function uploadPhoto(app: INestApplication<App>, user: TestUser, purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' = 'POST'): Promise<string> {
+export async function uploadPhoto(app: INestApplication<App>, user: TestUser, purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' = 'POST'): Promise<string> {
   const sharp = (await import('sharp')).default;
   const bytes = await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#c73' } }).jpeg().toBuffer();
   const intent = (await as(app, user).post('/api/v1/media/uploads')
@@ -67,7 +67,8 @@ export async function mediaProcessor(app: INestApplication<App>) {
   const { PrismaService } = await import('../src/infrastructure/prisma/prisma.service.js');
   const { StorageService } = await import('../src/infrastructure/storage/storage.service.js');
   const { MediaProcedures } = await import('../src/infrastructure/db-procedures/media.procedures.js');
-  return new MediaProcessor(app.get(PrismaService), app.get(StorageService), app.get(MediaProcedures));
+  const { NotificationJobs } = await import('../src/infrastructure/queue/queue.module.js');
+  return new MediaProcessor(app.get(PrismaService), app.get(StorageService), app.get(MediaProcedures), app.get(NotificationJobs));
 }
 
 /** Create a post and run its media through the worker: returns the PUBLISHED post's id. */

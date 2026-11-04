@@ -94,6 +94,23 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('RequestState', (await as(app, me).post(`/api/v1/chats/${chat.conversationId}/accept`).expect(200)).body);
     ok('MuteState', (await as(app, me).put(`/api/v1/chats/${chat.conversationId}/mute`).send({ muted: true }).expect(200)).body);
 
+    const room = (await as(app, me).post('/api/v1/rooms').send({ name: `Conform ${randomBytes(3).toString('hex')}`, topic: 'NEWS' }).expect(201)).body;
+    ok('Room', room);
+    ok('RoomCardPage', (await as(app, fan).get('/api/v1/rooms/discover?topic=NEWS').expect(200)).body);
+    ok('JoinState', (await as(app, fan).put(`/api/v1/rooms/${room.id}/join`).expect(200)).body);
+    const roomPost = (await as(app, me).post(`/api/v1/rooms/${room.id}/posts`).send({ kind: 'POLL', body: 'Je?', pollOptions: ['Ndiyo', 'Hapana'] }).expect(201)).body;
+    ok('CreatedRoomPost', roomPost);
+    const roomPosts = (await as(app, fan).get(`/api/v1/rooms/${room.id}/posts`).expect(200)).body;
+    ok('RoomPostPage', roomPosts);
+    ok('RoomReactionState', (await as(app, fan).put(`/api/v1/room-posts/${roomPost.id}/reaction`).send({ reaction: 'CLAP' }).expect(200)).body);
+    ok('RoomPoll', (await as(app, fan).post(`/api/v1/room-posts/${roomPost.id}/vote`).send({ optionId: roomPosts.items[0].poll.options[0].id }).expect(200)).body);
+    ok('MyRoomPage', (await as(app, fan).get('/api/v1/rooms/mine').expect(200)).body);
+    ok('UdakuCounts', (await as(app, fan).get('/api/v1/rooms/counts').expect(200)).body);
+    ok('RoomReadState', (await as(app, fan).post(`/api/v1/rooms/${room.id}/read`).send({}).expect(200)).body);
+    ok('MuteState', (await as(app, fan).put(`/api/v1/rooms/${room.id}/mute`).expect(200)).body);
+    ok('RoomMemberPage', (await as(app, me).get(`/api/v1/rooms/${room.id}/members`).expect(200)).body);
+    ok('RoomMemberState', (await as(app, me).post(`/api/v1/rooms/${room.id}/members/${fan.id}/remove`).expect(200)).body);
+
     ok('NotificationPage', (await as(app, me).get('/api/v1/notifications').expect(200)).body);
     ok('UnreadCount', (await as(app, me).get('/api/v1/notifications/unread-count').expect(200)).body);
     ok('MarkReadResult', (await as(app, me).post('/api/v1/notifications/read').send({ all: true }).expect(200)).body);
@@ -152,6 +169,18 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('RevokedSessions', (await a('post', `/api/v1/admin/users/${reporter.id}/revoke-sessions`).send({ note: 'Takeover' }).expect(200)).body);
     ok('AdminUserPage', (await a('get', `/api/v1/admin/users?q=${author.username}`).expect(200)).body);
     ok('AdminUserDetail', (await a('get', `/api/v1/admin/users/${author.id}`).expect(200)).body);
+    ok('UserVerifiedState', (await a('post', `/api/v1/admin/users/${author.id}/verify`).send({ note: 'Known' }).expect(200)).body);
+
+    const room = (await as(app, author).post('/api/v1/rooms').send({ name: `Admin conform ${randomBytes(3).toString('hex')}`, topic: 'NEWS' }).expect(201)).body;
+    const roomPost = (await as(app, author).post(`/api/v1/rooms/${room.id}/posts`).send({ kind: 'TEXT', body: 'Hi' }).expect(201)).body;
+    await as(app, reporter).post('/api/v1/reports').send({ targetType: 'ROOM_POST', targetId: roomPost.id, reason: 'SPAM' }).expect(201);
+    const roomReport = (await a('get', '/api/v1/admin/reports?type=ROOM_POST&limit=1').expect(200)).body.items[0];
+    ok('AdminReportDetail', (await a('get', `/api/v1/admin/reports/${roomReport.reportId}`).expect(200)).body);
+    ok('AdminRoomPage', (await a('get', '/api/v1/admin/rooms').expect(200)).body);
+    ok('RoomPostState', (await a('post', `/api/v1/admin/room-posts/${roomPost.id}/hide`).send({ note: 'Spam' }).expect(200)).body);
+    ok('RoomState', (await a('post', `/api/v1/admin/rooms/${room.id}/close`).send({ note: 'Spam room' }).expect(200)).body);
+    ok('RoomVerifiedState', (await a('post', `/api/v1/admin/rooms/${room.id}/verify`).send({ note: 'Official' }).expect(200)).body);
+    ok('AdminRoomDetail', (await a('get', `/api/v1/admin/rooms/${room.id}`).expect(200)).body);
 
     const invite = (await a('post', '/api/v1/admin/invites').send({ maxUses: 2 }).expect(201)).body;
     ok('CreatedInvite', invite);

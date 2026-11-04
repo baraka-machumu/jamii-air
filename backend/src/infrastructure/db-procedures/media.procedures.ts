@@ -18,7 +18,7 @@ export interface VariantRecord {
 export class MediaProcedures {
   constructor(private readonly db: ProcedureRunner) {}
 
-  async createUploadIntent(viewerId: string, kind: 'IMAGE' | 'VIDEO', purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE', mimeType: string, byteSize: number) {
+  async createUploadIntent(viewerId: string, kind: 'IMAGE' | 'VIDEO', purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST', mimeType: string, byteSize: number) {
     const row = await this.db.one('fn_create_upload_intent', createUploadIntent(viewerId, kind, purpose, mimeType, byteSize));
     return { mediaId: row.media_id!, originalKey: row.original_key! };
   }
@@ -29,7 +29,10 @@ export class MediaProcedures {
     // Sent as JSON text (cast to jsonb in the call file): the procedure takes a JSON array.
     const row = await this.db.one('fn_complete_media_processing',
       completeMediaProcessing(mediaId, width, height, blurhash, JSON.stringify(variants), durationMs));
-    return { postId: row.post_id, postPublished: row.post_published ?? false, authorId: row.author_id };
+    return {
+      postId: row.post_id, postPublished: row.post_published ?? false, authorId: row.author_id,
+      roomPostId: row.room_post_id, roomPostPublished: row.room_post_published ?? false,
+    };
   }
 
   async fail(mediaId: string, reason: string) {

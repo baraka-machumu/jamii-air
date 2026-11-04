@@ -10,7 +10,7 @@ import { newOpaqueToken } from '../../infrastructure/crypto/tokens.js';
 import { AdminProcedures } from '../../infrastructure/db-procedures/admin.procedures.js';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
-import type { AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, UpdateAdminDto, UsersQuery } from './admin.dto.js';
+import type { AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, RoomsQuery, UpdateAdminDto, UsersQuery } from './admin.dto.js';
 
 const DAY_MS = 24 * 3_600_000;
 const MAX_DASHBOARD_DAYS = 366;
@@ -96,6 +96,32 @@ export class AdminService {
 
   async removeStory(adminId: string, storyId: string, note: string, reportId?: string) {
     return this.toPortal(await this.procedures.removeStory(adminId, storyId, note, reportId ?? null));
+  }
+
+  async rooms(adminId: string, q: RoomsQuery) {
+    const size = clampLimit(q.limit);
+    const rows = await this.procedures.listRooms(adminId, q.q?.trim() || null, q.state ?? null, decodeCursor(q.cursor), size);
+    return this.page(rows, size, (r) => ({ time: r.created_at!, id: r.room_id! }));
+  }
+
+  async room(adminId: string, roomId: string) {
+    return this.toPortal(await this.procedures.getRoom(adminId, roomId));
+  }
+
+  async setRoomPostHidden(adminId: string, roomPostId: string, hidden: boolean, note: string, reportId?: string) {
+    return this.toPortal(await this.procedures.setRoomPostHidden(adminId, roomPostId, hidden, note, reportId ?? null));
+  }
+
+  async setRoomClosed(adminId: string, roomId: string, closed: boolean, note: string, reportId?: string) {
+    return this.toPortal(await this.procedures.setRoomClosed(adminId, roomId, closed, note, reportId ?? null));
+  }
+
+  async setRoomVerified(adminId: string, roomId: string, verified: boolean, note: string) {
+    return this.toPortal(await this.procedures.setRoomVerified(adminId, roomId, verified, note));
+  }
+
+  async setUserVerified(adminId: string, userId: string, verified: boolean, note: string) {
+    return this.toPortal(await this.procedures.setUserVerified(adminId, userId, verified, note));
   }
 
   async removeMessage(adminId: string, messageId: string, note: string, reportId?: string) {

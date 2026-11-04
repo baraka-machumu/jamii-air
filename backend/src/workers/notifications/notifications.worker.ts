@@ -32,7 +32,9 @@ export class NotificationsWorker implements OnModuleInit, OnApplicationShutdown 
     if (data.kind === 'receipts') return `deleted ${await this.processor.checkReceipts(data.tickets)}`;
     const { result, tickets } = data.kind === 'message'
       ? await this.processor.pushMessage(data.messageId)
-      : await this.processor.push(data.notificationId);
+      : data.kind === 'room-post'
+        ? await this.processor.pushRoomPost(data.roomPostId)
+        : await this.processor.push(data.notificationId);
     await this.jobs.checkReceipts(tickets);
     return result;
   }

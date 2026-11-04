@@ -6,11 +6,12 @@ import { AdminAuth, type AuthAdmin, CurrentAdmin } from '../../common/admin-auth
 import { PageQuery } from '../users/users.dto.js';
 import {
   AuditQuery, CreateAdminDto, CreatedAdmin, CreateInviteDto, DashboardQuery, ModerationDto, NoteDto, ReportsQuery,
-  RevokeInviteDto, UpdateAdminDto, UpdateReportDto, UsersQuery,
+  RevokeInviteDto, RoomsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
 } from './admin.dto.js';
 import {
   AdminAccountList, AdminAccountState, AdminDashboard, AdminPost, AdminReportDetail, AdminReportPage, AdminUserDetail, AdminUserPage,
-  AuditPage, CommentState, CreatedInvite, InvitePage, PostState, MessageState, ReportState, RevokedInvite, RevokedSessions, StoryState, UserState,
+  AdminRoomDetail, AdminRoomPage, AuditPage, CommentState, CreatedInvite, InvitePage, PostState, MessageState, ReportState, RevokedInvite,
+  RevokedSessions, RoomPostState, RoomState, RoomVerifiedState, StoryState, UserState, UserVerifiedState,
 } from './admin.responses.js';
 import { AdminService } from './admin.service.js';
 
@@ -140,6 +141,84 @@ export class AdminController {
   @ApiResponse({ status: 200, type: MessageState })
   removeMessage(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
     return this.admin.removeMessage(a.id, id, dto.note, dto.reportId);
+  }
+
+  @Get('rooms')
+  @ApiOperation({ summary: 'Udaku rooms, newest first, with members and open reports (App Flow §16.11)' })
+  @ApiResponse({ status: 200, type: AdminRoomPage })
+  rooms(@CurrentAdmin() a: AuthAdmin, @Query() q: RoomsQuery) {
+    return this.admin.rooms(a.id, q);
+  }
+
+  @Get('rooms/:id')
+  @ApiOperation({ summary: 'A room: host, latest posts in any state, open reports, moderation history' })
+  @ApiResponse({ status: 200, type: AdminRoomDetail })
+  room(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string) {
+    return this.admin.room(a.id, id);
+  }
+
+  @Post('rooms/:id/close')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Close a room for breaking the rules (BR-UD-09); the host sees the note as the reason' })
+  @ApiResponse({ status: 200, type: RoomState })
+  closeRoom(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setRoomClosed(a.id, id, true, dto.note, dto.reportId);
+  }
+
+  @Post('rooms/:id/reopen')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Reopen a closed room' })
+  @ApiResponse({ status: 200, type: RoomState })
+  reopenRoom(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setRoomClosed(a.id, id, false, dto.note, dto.reportId);
+  }
+
+  @Post('rooms/:id/verify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Give a room the verified mark (BR-UD-11)' })
+  @ApiResponse({ status: 200, type: RoomVerifiedState })
+  verifyRoom(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.setRoomVerified(a.id, id, true, dto.note);
+  }
+
+  @Post('rooms/:id/unverify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Remove a room’s verified mark' })
+  @ApiResponse({ status: 200, type: RoomVerifiedState })
+  unverifyRoom(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.setRoomVerified(a.id, id, false, dto.note);
+  }
+
+  @Post('room-posts/:id/hide')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Hide a room post from its members (BR-UD-09); the host sees the note as the reason' })
+  @ApiResponse({ status: 200, type: RoomPostState })
+  hideRoomPost(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setRoomPostHidden(a.id, id, true, dto.note, dto.reportId);
+  }
+
+  @Post('room-posts/:id/unhide')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Restore a hidden room post' })
+  @ApiResponse({ status: 200, type: RoomPostState })
+  unhideRoomPost(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setRoomPostHidden(a.id, id, false, dto.note, dto.reportId);
+  }
+
+  @Post('users/:id/verify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Give an account the verified mark (BR-UD-11)' })
+  @ApiResponse({ status: 200, type: UserVerifiedState })
+  verifyUser(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.setUserVerified(a.id, id, true, dto.note);
+  }
+
+  @Post('users/:id/unverify')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Remove an account’s verified mark' })
+  @ApiResponse({ status: 200, type: UserVerifiedState })
+  unverifyUser(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
+    return this.admin.setUserVerified(a.id, id, false, dto.note);
   }
 
   @Get('invites')

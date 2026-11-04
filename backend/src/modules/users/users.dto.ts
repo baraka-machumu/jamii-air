@@ -115,6 +115,7 @@ export class Profile {
   @ApiProperty({ description: 'false: show "This account is private"; posts and lists come back empty (BR-PR-08)' }) canSeeContent!: boolean;
   @ApiProperty({ description: 'You asked to follow and are waiting: the button reads Requested' }) followRequested!: boolean;
   @ApiProperty({ description: 'People waiting for you to accept; only ever non-zero on your own profile' }) followRequestCount!: number;
+  @ApiProperty({ description: 'The verified mark, given by an admin only (BR-UD-11)' }) isVerified!: boolean;
   @ApiProperty({ description: '"Copy profile link": opens the profile in the app, else a landing page' }) shareUrl!: string;
   @ApiProperty() createdAt!: string;
 }

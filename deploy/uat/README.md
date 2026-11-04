@@ -106,7 +106,21 @@ PUT the photo to the presigned URL → create post → worker published it (blur
 variants) → feed → share landing page. The `.webp` variant is readable without auth (200) and the
 original is **not** (403), which is the intended policy.
 
-## Redeploying (done eight times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04)
+## Redeploying (done nine times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04 twice)
+
+The second 2026-11-04 run shipped Kidili **K4 Udaku rooms** (all four layers) and the server half of
+**K6a sellers** (database and API; no app screen uses it yet). Backend dependencies, the
+`Dockerfile` and the compose file were unchanged since the first run that day, so it was the
+`dist`-only delta again (570 KB gzipped); image config identical before and after; `rooms` and
+`sellers` present in the new `dist`. Rollback tag is now `jamii-air-api:uat-prev-20261104b` (the
+image of the morning's run); `uat-prev-20261104` was removed. Migrations `k_rooms_enums`,
+`k_rooms`, `k_sellers_enums`, `k_sellers` ran over the tunnel **before** the restart (every
+changed procedure keeps or extends its columns, so the old API kept answering).
+`db:drift-check` against UAT: 171 functions. Only `api` and `worker` were recreated; the worker
+registered its 11 tasks. Smoke test green; the running spec has 120 paths (33 for rooms and
+sellers); `/r/:id` serves the landing page. Portal: the three old assets replaced (none of the new
+bundle's removed). `/` was 979 MB free before and 969 MB after. App half: EAS Update [e1c1ce6e](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/e1c1ce6e-bcf4-4b43-894c-217e94397d09) on
+`preview`, runtime 1.0.1, bundle checked for the UAT URL.
 
 The 2026-11-04 run shipped Kidili **K3 Stories** and **K5 Chat** (with the live gateway), K2.7 and
 I.1. **The backend's dependencies changed this time** (the Socket.IO packages), but only by adding

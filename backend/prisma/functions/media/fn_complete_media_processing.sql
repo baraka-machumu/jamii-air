@@ -1,11 +1,12 @@
 -- Media worker, after sharp produced the variants (TRD §9). Stores the variants, marks the asset
 -- READY and publishes its post once every media item of the post is READY (post_count + 1). A
--- story's media publishes the story, for 24 hours from now (BR-ST-02, Kidili K3.2).
+-- story's media publishes the story, for 24 hours from now (BR-ST-02, Kidili K3.2). A room post
+-- publishes once all its media is READY (BR-UD-02, Kidili K4.2); the worker then queues its push.
 -- p_variants: [{ "variant": "FEED", "objectKey": "...", "width": 1080, "height": 1350,
 --                "mimeType": "image/webp", "byteSize": 123456 }, ...]
 -- p_duration_ms: video only (BR-CT-08), the length of the rendition that was produced. A CHECK
 -- refuses it on an image and caps it at 65 s.
--- Safe to retry: a READY asset returns post_published = false. If the post was deleted while
+-- Safe to retry: a READY asset returns post_published = room_post_published = false. If the post was deleted while
 -- processing, the variants just written are queued for deletion and nothing is published.
 CREATE OR REPLACE FUNCTION fn_complete_media_processing(
   p_media_id uuid,
@@ -14,7 +15,7 @@ CREATE OR REPLACE FUNCTION fn_complete_media_processing(
   p_blurhash text,
   p_variants jsonb,
   p_duration_ms int DEFAULT NULL)
-RETURNS TABLE (post_id uuid, post_published boolean, author_id uuid)
+RETURNS TABLE (post_id uuid, post_published boolean, author_id uuid, room_post_id uuid, room_post_published boolean)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
@@ -22,6 +23,7 @@ AS $$
 DECLARE
   m         media_assets%ROWTYPE;
   v_post_id uuid;
+  v_room_post_id uuid;
   v_prefix  text;
   v_rows    int;
 BEGIN
@@ -31,12 +33,13 @@ BEGIN
   END IF;
 
   SELECT pm.post_id INTO v_post_id FROM post_media pm WHERE pm.media_id = p_media_id;
+  SELECT rm.room_post_id INTO v_room_post_id FROM room_post_media rm WHERE rm.media_id = p_media_id;
 
   IF m.status = 'DELETED' THEN
     PERFORM fn__queue_media_deletion(ARRAY[p_media_id]);
-    RETURN QUERY SELECT v_post_id, false, m.owner_id; RETURN;
+    RETURN QUERY SELECT v_post_id, false, m.owner_id, v_room_post_id, false; RETURN;
   ELSIF m.status = 'READY' THEN
-    RETURN QUERY SELECT v_post_id, false, m.owner_id; RETURN;
+    RETURN QUERY SELECT v_post_id, false, m.owner_id, v_room_post_id, false; RETURN;
   ELSIF m.status NOT IN ('UPLOADED', 'PROCESSING') THEN
     RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'INVALID_STATE';
   END IF;
@@ -60,10 +63,15 @@ BEGIN
       failure_reason = NULL, processed_at = now()
   WHERE a.id = p_media_id;
 
+  IF v_room_post_id IS NOT NULL THEN
+    RETURN QUERY SELECT NULL::uuid, false, m.owner_id, v_room_post_id, fn__publish_room_post(v_room_post_id);
+    RETURN;
+  END IF;
+
   IF v_post_id IS NULL THEN
     UPDATE stories s SET status = 'PUBLISHED', published_at = now(), expires_at = now() + INTERVAL '24 hours'
     WHERE s.media_id = p_media_id AND s.status = 'PROCESSING';
-    RETURN QUERY SELECT NULL::uuid, false, m.owner_id; RETURN;
+    RETURN QUERY SELECT NULL::uuid, false, m.owner_id, NULL::uuid, false; RETURN;
   END IF;
 
   UPDATE posts p SET status = 'PUBLISHED', published_at = now()
@@ -76,5 +84,5 @@ BEGIN
     UPDATE users u SET post_count = u.post_count + 1 WHERE u.id = m.owner_id;
   END IF;
 
-  RETURN QUERY SELECT v_post_id, v_rows = 1, m.owner_id;
+  RETURN QUERY SELECT v_post_id, v_rows = 1, m.owner_id, NULL::uuid, false;
 END $$;

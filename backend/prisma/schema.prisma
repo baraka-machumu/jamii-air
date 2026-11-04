@@ -38,6 +38,7 @@ enum MediaPurpose {
   AVATAR
   STORY // a 24-hour story (BR-ST-01, Kidili K3)
   MESSAGE // a photo in a chat, private to its two people (BR-CH-01, Kidili K5)
+  ROOM_POST // a photo or video a host posts in an Udaku room (BR-UD-02, Kidili K4)
 
   @@map("media_purpose")
 }
@@ -98,6 +99,8 @@ enum ReportTargetType {
   COMMENT
   STORY // BR-ST-08 (Kidili K3)
   MESSAGE // BR-CH-08 (Kidili K5)
+  ROOM // BR-UD-09 (Kidili K4)
+  ROOM_POST // BR-UD-09 (Kidili K4)
 
   @@map("report_target_type")
 }
@@ -135,6 +138,14 @@ enum ModerationActionType {
   DISMISS_REPORT
   REMOVE_STORY // BR-ST-08 (Kidili K3)
   REMOVE_MESSAGE // BR-CH-08 (Kidili K5)
+  HIDE_ROOM_POST // BR-UD-09 (Kidili K4)
+  UNHIDE_ROOM_POST
+  CLOSE_ROOM
+  REOPEN_ROOM
+  VERIFY_ROOM // BR-UD-11
+  UNVERIFY_ROOM
+  VERIFY_USER
+  UNVERIFY_USER
 
   @@map("moderation_action_type")
 }
@@ -175,6 +186,7 @@ model User {
   locale              String     @default("en") @db.VarChar(10)
   inviteCodeId        String?    @map("invite_code_id") @db.Uuid
   isPrivate           Boolean    @default(false) @map("is_private") // BR-PR-06; posts and lists for approved followers only
+  isVerified          Boolean    @default(false) @map("is_verified") // BR-UD-11: set and cleared only by an admin
   postCount           Int        @default(0) @map("post_count")
   followerCount       Int        @default(0) @map("follower_count")
   followingCount      Int        @default(0) @map("following_count")
@@ -201,6 +213,11 @@ model User {
   chatsStarted   Conversation[]       @relation("ChatStarter")
   chatMembers    ConversationMember[]
   messagesSent   Message[]
+  roomsHosted    Room[]
+  roomMembers    RoomMember[]
+  roomPosts      RoomPost[]
+  roomReactions  RoomReaction[]
+  roomPollVotes  RoomPollVote[]
   refreshTokens  RefreshToken[]
   resetCodes     PasswordResetCode[]
   devices        DevicePushToken[]
@@ -358,12 +375,14 @@ model MediaAsset {
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime     @default(now()) @map("updated_at") @db.Timestamptz
 
-  owner     User           @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  variants  MediaVariant[]
-  postMedia PostMedia?
-  avatarOf  User?          @relation("UserAvatar")
-  story     Story?
-  message   Message?
+  owner         User           @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  variants      MediaVariant[]
+  postMedia     PostMedia?
+  avatarOf      User?          @relation("UserAvatar")
+  story         Story?
+  message       Message?
+  roomAvatarOf  Room?          @relation("RoomAvatar")
+  roomPostMedia RoomPostMedia?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
@@ -698,6 +717,188 @@ model PostHashtag {
   @@map("post_hashtags")
 }
 
+enum RoomTopic {
+  NEWS
+  ENTERTAINMENT
+  MUSIC
+  SPORTS
+  BUSINESS
+  FASHION
+  FOOD
+  TECH
+  FAITH
+  EDUCATION
+  COMMUNITY
+  OTHER
+
+  @@map("room_topic")
+}
+
+enum RoomPostKind {
+  TEXT
+  PHOTO // 1–10 photos (room_post_media), with optional text
+  VIDEO // one video of at most 60 s, with optional text
+  POLL // body is the question; 2–4 room_poll_options (BR-UD-05)
+
+  @@map("room_post_kind")
+}
+
+enum RoomReactionType {
+  LOVE
+  FIRE
+  LAUGH
+  WOW
+  SAD
+  CLAP
+
+  @@map("room_reaction")
+}
+
+/// An Udaku room (BR-UD-01…11, D-18, Kidili K4): a broadcast room where only the host posts and
+/// members react. Unlisted rooms are opened by link only. Closed by an admin (BR-UD-09): only the
+/// host still opens it, and sees closed_reason. Deleted by the host: gone for everyone.
+model Room {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  hostId        String    @map("host_id") @db.Uuid
+  name          String    @db.Citext
+  about         String?   @db.VarChar(300)
+  topic         RoomTopic
+  avatarMediaId String?   @unique @map("avatar_media_id") @db.Uuid
+  isListed      Boolean   @default(true) @map("is_listed")
+  isVerified    Boolean   @default(false) @map("is_verified") // BR-UD-11: an admin only
+  memberCount   Int       @default(0) @map("member_count") // members not left or banned, the host included
+  postCount     Int       @default(0) @map("post_count") // PUBLISHED posts
+  lastPostId    String?   @map("last_post_id") @db.Uuid
+  lastPostAt    DateTime? @map("last_post_at") @db.Timestamptz
+  closedAt      DateTime? @map("closed_at") @db.Timestamptz
+  closedReason  String?   @map("closed_reason") @db.VarChar(500)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  host       User               @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  avatar     MediaAsset?        @relation("RoomAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  members    RoomMember[]
+  posts      RoomPost[]
+  reports    Report[]
+  modActions ModerationAction[]
+
+  @@index([hostId])
+  @@map("rooms")
+}
+
+/// A person in a room. Leaving or being removed sets left_at and keeps the row, so the read mark
+/// survives a rejoin and a post's views count each person once (BR-UD-08). banned_at: removed by
+/// the host and cannot rejoin (BR-UD-10). read_up_to: the newest post they have seen (post ids are
+/// UUIDv7, so one id orders them). last_pushed_at: the 10-minute push coalescing (App Flow §16.6).
+model RoomMember {
+  roomId       String    @map("room_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  joinedAt     DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt       DateTime? @map("left_at") @db.Timestamptz
+  bannedAt     DateTime? @map("banned_at") @db.Timestamptz
+  muted        Boolean   @default(false)
+  readUpTo     String?   @map("read_up_to") @db.Uuid
+  lastPushedAt DateTime? @map("last_pushed_at") @db.Timestamptz
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId])
+  @@map("room_members")
+}
+
+/// A host's post in a room (BR-UD-02). PROCESSING until its media is READY (photos, video),
+/// PUBLISHED at once otherwise. HIDDEN by an admin (the host sees hidden_reason), DELETED by the host.
+model RoomPost {
+  id             String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  roomId         String       @map("room_id") @db.Uuid
+  authorId       String       @map("author_id") @db.Uuid
+  kind           RoomPostKind
+  body           String?      @db.VarChar(2000)
+  status         PostStatus   @default(PROCESSING)
+  reactionCount  Int          @default(0) @map("reaction_count")
+  reactionCounts Json         @default("{}") @map("reaction_counts") // {"LOVE": 3, ...}
+  voteCount      Int          @default(0) @map("vote_count")
+  viewCount      Int          @default(0) @map("view_count") // members who have read up to it (BR-UD-08)
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz
+  hiddenAt       DateTime?    @map("hidden_at") @db.Timestamptz
+  hiddenReason   String?      @map("hidden_reason") @db.VarChar(500)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  room        Room               @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author      User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  media       RoomPostMedia[]
+  reactions   RoomReaction[]
+  pollOptions RoomPollOption[]
+  pollVotes   RoomPollVote[]
+  reports     Report[]
+  modActions  ModerationAction[]
+
+  @@index([roomId, id(sort: Desc)])
+  @@map("room_posts")
+}
+
+model RoomPostMedia {
+  roomPostId String @map("room_post_id") @db.Uuid
+  mediaId    String @unique @map("media_id") @db.Uuid
+  position   Int    @default(0) @db.SmallInt
+
+  roomPost RoomPost   @relation(fields: [roomPostId], references: [id], onDelete: Cascade)
+  media    MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([roomPostId, position])
+  @@map("room_post_media")
+}
+
+/// One reaction per member per post, changeable (BR-UD-04, Q-K7).
+model RoomReaction {
+  roomPostId String           @map("room_post_id") @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  reaction   RoomReactionType
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  roomPost RoomPost @relation(fields: [roomPostId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomPostId, userId])
+  @@index([userId])
+  @@map("room_reactions")
+}
+
+model RoomPollOption {
+  id         String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  roomPostId String @map("room_post_id") @db.Uuid
+  position   Int    @db.SmallInt
+  label      String @db.VarChar(80)
+  voteCount  Int    @default(0) @map("vote_count")
+
+  roomPost RoomPost       @relation(fields: [roomPostId], references: [id], onDelete: Cascade)
+  votes    RoomPollVote[]
+
+  @@unique([roomPostId, position])
+  @@map("room_poll_options")
+}
+
+/// One vote per member per poll, final (BR-UD-05).
+model RoomPollVote {
+  roomPostId String   @map("room_post_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  optionId   String   @map("option_id") @db.Uuid
+  votedAt    DateTime @default(now()) @map("voted_at") @db.Timestamptz
+
+  roomPost RoomPost       @relation(fields: [roomPostId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option   RoomPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@id([roomPostId, userId])
+  @@index([userId])
+  @@index([optionId])
+  @@map("room_poll_votes")
+}
+
 // ───────────── Notifications (notifications, Plan 1.9) ─────────────
 
 model Notification {
@@ -724,30 +925,34 @@ model Notification {
 // ───────────── Safety, moderation and admin portal (moderation_admin, Plan 1.10) ─────────────
 
 model Report {
-  id              String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  reporterId      String           @map("reporter_id") @db.Uuid
-  targetType      ReportTargetType @map("target_type")
-  targetPostId    String?          @map("target_post_id") @db.Uuid
-  targetCommentId String?          @map("target_comment_id") @db.Uuid
-  targetStoryId   String?          @map("target_story_id") @db.Uuid // BR-ST-08
-  targetMessageId String?          @map("target_message_id") @db.Uuid // BR-CH-08
-  reportedUserId  String           @map("reported_user_id") @db.Uuid
-  reason          ReportReason
-  details         String?          @db.VarChar(1000)
-  status          ReportStatus     @default(OPEN)
-  resolvedById    String?          @map("resolved_by_id") @db.Uuid // admin_users.id
-  resolvedAt      DateTime?        @map("resolved_at") @db.Timestamptz
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime         @default(now()) @map("updated_at") @db.Timestamptz
+  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  reporterId       String           @map("reporter_id") @db.Uuid
+  targetType       ReportTargetType @map("target_type")
+  targetPostId     String?          @map("target_post_id") @db.Uuid
+  targetCommentId  String?          @map("target_comment_id") @db.Uuid
+  targetStoryId    String?          @map("target_story_id") @db.Uuid // BR-ST-08
+  targetMessageId  String?          @map("target_message_id") @db.Uuid // BR-CH-08
+  targetRoomId     String?          @map("target_room_id") @db.Uuid // BR-UD-09
+  targetRoomPostId String?          @map("target_room_post_id") @db.Uuid // BR-UD-09
+  reportedUserId   String           @map("reported_user_id") @db.Uuid
+  reason           ReportReason
+  details          String?          @db.VarChar(1000)
+  status           ReportStatus     @default(OPEN)
+  resolvedById     String?          @map("resolved_by_id") @db.Uuid // admin_users.id
+  resolvedAt       DateTime?        @map("resolved_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @default(now()) @map("updated_at") @db.Timestamptz
 
-  reporter      User               @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUser  User               @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
-  resolvedBy    AdminUser?         @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
-  targetPost    Post?              @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
-  targetComment Comment?           @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
-  targetStory   Story?             @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
-  targetMessage Message?           @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
-  actions       ModerationAction[]
+  reporter       User               @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser   User               @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  resolvedBy     AdminUser?         @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+  targetPost     Post?              @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
+  targetComment  Comment?           @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
+  targetStory    Story?             @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
+  targetMessage  Message?           @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
+  targetRoom     Room?              @relation(fields: [targetRoomId], references: [id], onDelete: SetNull)
+  targetRoomPost RoomPost?          @relation(fields: [targetRoomPostId], references: [id], onDelete: SetNull)
+  actions        ModerationAction[]
 
   @@index([status, createdAt])
   @@index([reportedUserId, createdAt(sort: Desc)])
@@ -755,29 +960,35 @@ model Report {
   @@index([targetCommentId])
   @@index([targetStoryId])
   @@index([targetMessageId])
+  @@index([targetRoomId])
+  @@index([targetRoomPostId])
   @@map("reports")
 }
 
 model ModerationAction {
-  id              String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  adminId         String               @map("admin_id") @db.Uuid
-  action          ModerationActionType
-  reportId        String?              @map("report_id") @db.Uuid
-  targetUserId    String?              @map("target_user_id") @db.Uuid
-  targetPostId    String?              @map("target_post_id") @db.Uuid
-  targetCommentId String?              @map("target_comment_id") @db.Uuid
-  targetStoryId   String?              @map("target_story_id") @db.Uuid
-  targetMessageId String?              @map("target_message_id") @db.Uuid
-  note            String               @db.VarChar(500)
-  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  id               String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  adminId          String               @map("admin_id") @db.Uuid
+  action           ModerationActionType
+  reportId         String?              @map("report_id") @db.Uuid
+  targetUserId     String?              @map("target_user_id") @db.Uuid
+  targetPostId     String?              @map("target_post_id") @db.Uuid
+  targetCommentId  String?              @map("target_comment_id") @db.Uuid
+  targetStoryId    String?              @map("target_story_id") @db.Uuid
+  targetMessageId  String?              @map("target_message_id") @db.Uuid
+  targetRoomId     String?              @map("target_room_id") @db.Uuid
+  targetRoomPostId String?              @map("target_room_post_id") @db.Uuid
+  note             String               @db.VarChar(500)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
-  admin         AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
-  report        Report?   @relation(fields: [reportId], references: [id], onDelete: SetNull)
-  targetUser    User?     @relation(fields: [targetUserId], references: [id], onDelete: SetNull)
-  targetPost    Post?     @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
-  targetComment Comment?  @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
-  targetStory   Story?    @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
-  targetMessage Message?  @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
+  admin          AdminUser @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  report         Report?   @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  targetUser     User?     @relation(fields: [targetUserId], references: [id], onDelete: SetNull)
+  targetPost     Post?     @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
+  targetComment  Comment?  @relation(fields: [targetCommentId], references: [id], onDelete: SetNull)
+  targetStory    Story?    @relation(fields: [targetStoryId], references: [id], onDelete: SetNull)
+  targetMessage  Message?  @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
+  targetRoom     Room?     @relation(fields: [targetRoomId], references: [id], onDelete: SetNull)
+  targetRoomPost RoomPost? @relation(fields: [targetRoomPostId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([targetUserId])

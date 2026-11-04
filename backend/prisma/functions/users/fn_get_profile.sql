@@ -4,7 +4,8 @@
 -- and lists stay empty.
 -- A private account (BR-PR-08) returns its header to everyone; can_see_content says whether the
 -- viewer also gets its grid and lists, follow_requested whether the viewer has asked, and
--- follow_request_count (own profile only, else 0) how many people are waiting.
+-- follow_request_count (own profile only, else 0) how many people are waiting. is_verified: the
+-- mark an admin gives (BR-UD-11, Kidili K4.2).
 CREATE OR REPLACE FUNCTION fn_get_profile(p_viewer_id uuid, p_username text)
 RETURNS TABLE (
   user_id uuid, username citext, display_name varchar, bio varchar,
@@ -12,7 +13,8 @@ RETURNS TABLE (
   post_count int, follower_count int, following_count int,
   is_me boolean, is_following boolean, follows_me boolean, is_blocked_by_me boolean,
   created_at timestamptz,
-  is_private boolean, can_see_content boolean, follow_requested boolean, follow_request_count int)
+  is_private boolean, can_see_content boolean, follow_requested boolean, follow_request_count int,
+  is_verified boolean)
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
@@ -38,7 +40,8 @@ BEGIN
            (SELECT count(*)::int FROM follow_requests r
             JOIN users q ON q.id = r.requester_id AND q.status = 'ACTIVE'
             WHERE r.target_id = u.id AND NOT fn__is_blocked_either_way(u.id, q.id))
-         ELSE 0 END
+         ELSE 0 END,
+         u.is_verified
   FROM users u
   LEFT JOIN media_variants avs ON avs.media_id = u.avatar_media_id AND avs.variant = 'AVATAR_S'
   LEFT JOIN media_variants avm ON avm.media_id = u.avatar_media_id AND avm.variant = 'AVATAR_M'

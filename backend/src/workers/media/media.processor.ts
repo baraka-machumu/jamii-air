@@ -12,7 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MediaProcedures, type VariantRecord } from '../../infrastructure/db-procedures/media.procedures.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
-import { InvalidImageError, processImage } from './image-pipeline.js';
+import { InvalidImageError, processImage, type Purpose } from './image-pipeline.js';
 import { InvalidVideoError, processVideo } from './video-pipeline.js';
 
 export type ProcessResult = 'READY' | 'FAILED' | 'SKIPPED';
@@ -44,7 +44,7 @@ export class MediaProcessor {
       : this.processImageAsset(mediaId, prefix, asset.purpose);
   }
 
-  private async processImageAsset(mediaId: string, prefix: string, purpose: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE'): Promise<ProcessResult> {
+  private async processImageAsset(mediaId: string, prefix: string, purpose: Purpose): Promise<ProcessResult> {
     let image;
     try {
       image = await processImage(await this.storage.getBuffer(`${prefix}original`), purpose);

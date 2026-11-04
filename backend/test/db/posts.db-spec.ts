@@ -31,7 +31,9 @@ describe('fn_create_post and media processing', () => {
     expect(post).toMatchObject({ status: 'PROCESSING', caption: 'Habari!', media_to_process: [media], replayed: false });
     expect(await one('SELECT post_count FROM users WHERE id = $1', [user.id])).toEqual({ post_count: 0 });
 
-    expect(await complete(media, variantsFor(user.id, media))).toEqual({ post_id: post.post_id, post_published: true, author_id: user.id });
+    expect(await complete(media, variantsFor(user.id, media))).toEqual({
+      post_id: post.post_id, post_published: true, author_id: user.id, room_post_id: null, room_post_published: false,
+    });
     expect(await one('SELECT status, published_at IS NOT NULL AS published FROM posts WHERE id = $1', [post.post_id], owner))
       .toEqual({ status: 'PUBLISHED', published: true });
     expect(await one('SELECT post_count FROM users WHERE id = $1', [user.id])).toEqual({ post_count: 1 });

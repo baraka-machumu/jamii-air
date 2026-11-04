@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1244,11 +1244,6 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 
 | Stage | Table | Key columns (draft) | Notes |
 |---|---|---|---|
-| K4 Udaku | `rooms` | `id`, `host_id`, `name`, `about`, `topic` (enum), `avatar_asset_id`, `is_listed`, `is_verified`, `member_count`, `closed_at`, `closed_reason` | Unique name per host; `is_verified` set only by an admin procedure (BR-UD-11), as is a new `users.is_verified` |
-| | `room_members` | `room_id`, `user_id`, `joined_at`, `muted`, `last_read_post_id`, `banned_at` | PK (room, user) |
-| | `room_posts` | `id`, `room_id`, `kind` (TEXT, PHOTO, VIDEO, POLL), `body`, `view_count`, `created_at`, `hidden_at` | Media via `room_post_media` like `post_media` |
-| | `room_reactions` | `room_post_id`, `user_id`, `reaction` (enum LOVE, FIRE, LAUGH, WOW, SAD, CLAP), `created_at` | PK (post, user): one reaction each, changeable (Q-K7) |
-| | `room_poll_options`, `room_poll_votes` | option text and order; one vote per member | |
 | K6 Shops | `seller_applications` | `id`, `user_id`, `shop_name`, `category`, `region`, `payout_network`, `payout_msisdn`, `nida_enc`, `id_photo_key`, `status` (PENDING, APPROVED, REJECTED), `reason`, `reviewed_by`, `reviewed_at` | NIDA encrypted in Node; photo in a private prefix (TRD §19.5) |
 | | `sellers` | `user_id` PK, `shop_name`, `payout_network`, `payout_msisdn`, `delivery_fee_tzs`, `offers_pickup`, `approved_at`, `suspended_at` | Created on approval; **one delivery fee per shop order** (Q-K5) |
 | | `products` | `id`, `seller_id`, `name`, `category`, `description`, `price_tzs` (bigint), `pickup_allowed`, `status` (ACTIVE, PAUSED, HIDDEN, DELETED), `created_at` | Photos via `product_media` |
@@ -1260,8 +1255,8 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 | | `payments` | `id`, `checkout_id`, `buyer_id`, `amount_tzs`, `network`, `msisdn`, `status`, `provider_ref`, `idempotency_key`, timestamps | Written before the provider is called |
 | | `payouts` | `id`, `order_id`, `seller_id`, `amount_tzs`, `msisdn`, `status`, `provider_ref`, `attempts`, timestamps | One per completed order |
 | | `ledger_entries` | `id`, `account` (BUYER_PAYMENT, HOLDING, SELLER_PAYABLE, PAYOUT, REFUND), `amount_tzs`, `payment_id` / `payout_id` / `order_id`, `at` | Double entry; sums to zero per transaction. No commission account for now (D-22); adding one later is a new enum value |
-| All | `notification_type` | new values per stage (STORY_REPLY, SELLER_APPROVED, SELLER_REJECTED, ORDER_PAID, ORDER_SENT, ORDER_COMPLETED, PAYOUT_SENT, ORDER_PROBLEM, ROOM_POST) | Added in their own migration, as §18 did |
-| All | `reports.target_type` | adds STORY, ROOM, ROOM_POST, PRODUCT, MESSAGE | Admin report flow unchanged |
+| All | `notification_type` | new values per stage (SELLER_APPROVED, SELLER_REJECTED, ORDER_PAID, ORDER_SENT, ORDER_COMPLETED, PAYOUT_SENT, ORDER_PROBLEM) | Added in their own migration, as §18 did |
+| All | `reports.target_type` | adds PRODUCT (STORY, MESSAGE, ROOM and ROOM_POST are built: §24–§26) | Admin report flow unchanged |
 
 **Visibility.** Stories reuse `fn__can_see_content`; room posts are public to anyone who can see
 the room; messages are visible only to the conversation's two members; a seller's products are
@@ -1403,3 +1398,61 @@ so instead of showing its text.
 
 **Purge.** A purged person's conversations go with them (cascade), with the other person's photos
 in them queued for deletion.
+
+## 26. Changes in version 1.13 (Kidili K4.2 of 2026-11-04, BRS §6.3)
+
+Udaku rooms (BR-UD-01…11, D-18), built from the §20 draft rows, which are removed. Two
+migrations; the procedure tests are in `test/db/rooms.db-spec.ts` (16).
+
+| Migration | What it does |
+|---|---|
+| `k_rooms_enums` | `media_purpose` + `ROOM_POST`; `report_target_type` + `ROOM`, `ROOM_POST`; `moderation_action_type` + `HIDE_ROOM_POST`, `UNHIDE_ROOM_POST`, `CLOSE_ROOM`, `REOPEN_ROOM`, `VERIFY_ROOM`, `UNVERIFY_ROOM`, `VERIFY_USER`, `UNVERIFY_USER` — on their own, as before. |
+| `k_rooms` | New enums `room_topic` (NEWS, ENTERTAINMENT, MUSIC, SPORTS, BUSINESS, FASHION, FOOD, TECH, FAITH, EDUCATION, COMMUNITY, OTHER), `room_post_kind` (TEXT, PHOTO, VIDEO, POLL), `room_reaction` (LOVE, FIRE, LAUGH, WOW, SAD, CLAP). `users.is_verified`. `rooms` (`host_id`, `name` citext 2–60, unique per host among rooms not deleted, `about` ≤ 300, `topic`, `avatar_media_id`, `is_listed`, `is_verified`, `member_count`, `post_count`, `last_post_id/at`, `closed_at` and `closed_reason` together, `deleted_at`), `room_members` (PK room + user; `joined_at`, `left_at`, `banned_at`, `muted`, `read_up_to`, `last_pushed_at`), `room_posts` (`kind`, `body` ≤ 2000, `status` as `post_status`, `reaction_count`, `reaction_counts` jsonb, `vote_count`, `view_count`, `hidden_reason`), `room_post_media` (like `post_media`), `room_reactions` (PK post + user), `room_poll_options` (positions 0–3), `room_poll_votes` (PK post + user). Partial indexes for Rooms to join (listed, open, by members) and a room's published posts; a trigram index on names. `reports.target_room_id` / `target_room_post_id` and the same on `moderation_actions` (SET NULL); `reports_target` and the open-report dedupe index learn them. `media_assets_video_is_post` allows a room post's video. No grants on the new tables: procedures only. New: `fn__assert_room_visible`, `fn__assert_room_host`, `fn__assert_room_member`, `fn__publish_room_post`, `fn__attach_room_avatar`, `fn__bump_reaction`, `fn__room_poll`, `fn__room_post_media`, `fn__room_unread`, `fn_create_room`, `fn_update_room`, `fn_delete_room`, `fn_get_room`, `fn_get_my_rooms`, `fn_get_rooms_to_join`, `fn_get_udaku_counts`, `fn_join_room`, `fn_leave_room`, `fn_set_room_muted`, `fn_mark_room_read`, `fn_create_room_post`, `fn_get_room_posts`, `fn_delete_room_post`, `fn_set_room_reaction`, `fn_vote_room_poll`, `fn_get_room_members`, `fn_set_room_member`, `fn_get_room_post_push`, `fn_admin_list_rooms`, `fn_admin_get_room`, `fn_admin_set_room_post_hidden`, `fn_admin_set_room_closed`, `fn_admin_set_room_verified`, `fn_admin_set_user_verified`. Changed: `fn_complete_media_processing` (publishes a room post; gains `room_post_id` and `room_post_published`, so it is dropped first), `fn_fail_media_processing`, `fn_submit_report` (ROOM, ROOM_POST), `fn_admin_list_reports` (gains the room targets; dropped first), `fn_admin_get_report` (a room or room post preview), `fn_get_profile` and `fn_admin_get_user` (`is_verified`; dropped first), `fn_maint_purge_deleted_accounts` (rooms, reactions, votes). |
+
+**Who sees a room (BR-UD-03, BR-UD-10).** Anyone may open a room that is not deleted, whose host
+is `ACTIVE`, with no block either way with the host, and that has not banned them; listed or
+not (an unlisted room opens by link and never shows in Rooms to join). Anything else is
+`JA404 ROOM_NOT_FOUND`. Rooms are public broadcasts: a private account's rooms are not limited to
+its followers. A **closed** room still opens, with `closed = true` and no posts; only its host
+gets the reason.
+
+**Members.** The host is the first member. Join is idempotent; a first join starts the read mark
+at the latest post, so unread starts at 0. Leaving (or being removed by the host) sets
+`left_at` and keeps the row and its read mark; a **ban** also sets `banned_at`, and the room is
+then gone for that person until the host lifts it. The host cannot leave (`HOST_CANNOT_LEAVE`);
+they delete the room instead (`deleted_at`, every post `DELETED`, all media queued).
+`member_count` counts members not left or banned, the host included. At most 20 rooms per host.
+
+**Posts (BR-UD-02, BR-UD-05).** Only the host, only in an open room: TEXT; PHOTO (1–10 uploads with
+purpose `ROOM_POST`, sized as posts); VIDEO (one, ≤ 60 s); POLL (question ≤ 300, 2–4 distinct
+options ≤ 80). Text and polls publish at once; photos and videos when all their media is READY
+(`fn__publish_room_post`, called by `fn_complete_media_processing`, which now says
+`room_post_published` so the worker can queue the push). The host also sees their own
+processing, failed and hidden posts, with an admin's reason. Poll results are returned once the
+viewer has voted, and always to the host; a vote is final (`ALREADY_VOTED`).
+
+**Reactions (BR-UD-04, Q-K7)** are one row per member per post, changeable and removable; the post
+keeps `reaction_count` and `reaction_counts` (`{"LOVE": 3, …}`, zeros removed) in the same
+transaction, with the post row locked first. Only members react and vote (`NOT_A_MEMBER`).
+
+**Unread and views (BR-UD-06, BR-UD-08).** Post ids are UUIDv7, so a member's `read_up_to` orders
+every post. Unread is the published posts after it, counted up to 100. `fn_mark_room_read` only
+moves it forward, never past the latest post, and adds one view to every post it passes — so a
+post's `view_count` is the members who have read up to it, each once (the host's own posts are
+already behind their mark). The Udaku tab's dot is `fn_get_udaku_counts`: open, unmuted rooms
+with something unread.
+
+**Pushes (App Flow §16.6 step 7).** `fn_get_room_post_push` returns the devices of the members to
+tell, and claims them by setting `last_pushed_at`: a member is pushed at most once per room per
+10 minutes, never for a post they have read, a muted room, a block either way with the host, or
+a post over an hour old. There is no Activity row: the Udaku tab and its unread counts are the
+rooms' own list, as Chat's is.
+
+**Moderation (BR-UD-09, BR-UD-11).** Reports take `ROOM` (the host is the reported user) and
+`ROOM_POST`. An admin hides and unhides a post (`hidden_reason` is the note, which the host sees
+in the room — that is how they are told why), closes and reopens a room (`closed_reason`, shown
+to the host), and gives or removes the **verified** mark on a room or an account; nobody can ask
+for it in the app. Every action is a `moderation_actions` row.
+
+**Purge.** A purged host's rooms go with them (cascade). A purged member leaves other people's
+rooms, and their reactions and votes come off those posts' counts.

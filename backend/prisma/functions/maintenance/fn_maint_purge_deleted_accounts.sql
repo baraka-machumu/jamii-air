@@ -1,7 +1,8 @@
 -- Daily 03:30 (BR-AC-08, Schema §11): erases accounts that have been PENDING_DELETION for over
 -- 30 days. First fixes the counters the account still contributes to other users and posts
--- (follows, likes, visible comments, video views), queues every object under users/{id}/ for deletion, then
--- deletes the user row; everything that belongs to the user goes with it (foreign keys).
+-- (follows, likes, visible comments, video views, room members, reactions and votes), queues every
+-- object under users/{id}/ for deletion, then deletes the user row; everything that belongs to the
+-- user goes with it (foreign keys).
 CREATE OR REPLACE FUNCTION fn_maint_purge_deleted_accounts(p_batch int DEFAULT 50)
 RETURNS TABLE (processed int)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
@@ -49,6 +50,35 @@ BEGIN
         WHERE v.viewer_id = ANY (v_ids) AND NOT (x.author_id = ANY (v_ids))
         GROUP BY v.story_id) d
   WHERE s.id = d.id;
+
+  -- Other people's rooms lose the deleted users as members, and their posts the deleted users'
+  -- reactions and poll votes (BR-UD-04/05). Their own rooms go with them (cascade).
+  UPDATE rooms r SET member_count = r.member_count - d.n
+  FROM (SELECT m.room_id AS id, count(*)::int AS n FROM room_members m JOIN rooms x ON x.id = m.room_id
+        WHERE m.user_id = ANY (v_ids) AND NOT (x.host_id = ANY (v_ids))
+          AND m.left_at IS NULL AND m.banned_at IS NULL
+        GROUP BY m.room_id) d
+  WHERE r.id = d.id;
+  UPDATE room_posts p SET reaction_count = p.reaction_count - d.n, reaction_counts = d.counts
+  FROM (SELECT a.id, a.n,
+               COALESCE((SELECT jsonb_object_agg(g.reaction, g.k) FROM (
+                 SELECT x.reaction, count(*)::int AS k FROM room_reactions x
+                 WHERE x.room_post_id = a.id AND NOT (x.user_id = ANY (v_ids))
+                 GROUP BY x.reaction) g), '{}'::jsonb) AS counts
+        FROM (SELECT x.room_post_id AS id, count(*)::int AS n FROM room_reactions x JOIN room_posts y ON y.id = x.room_post_id
+              WHERE x.user_id = ANY (v_ids) AND NOT (y.author_id = ANY (v_ids))
+              GROUP BY x.room_post_id) a) d
+  WHERE p.id = d.id;
+  UPDATE room_poll_options o SET vote_count = o.vote_count - d.n
+  FROM (SELECT v.option_id AS id, count(*)::int AS n FROM room_poll_votes v JOIN room_posts y ON y.id = v.room_post_id
+        WHERE v.user_id = ANY (v_ids) AND NOT (y.author_id = ANY (v_ids))
+        GROUP BY v.option_id) d
+  WHERE o.id = d.id;
+  UPDATE room_posts p SET vote_count = p.vote_count - d.n
+  FROM (SELECT v.room_post_id AS id, count(*)::int AS n FROM room_poll_votes v JOIN room_posts y ON y.id = v.room_post_id
+        WHERE v.user_id = ANY (v_ids) AND NOT (y.author_id = ANY (v_ids))
+        GROUP BY v.room_post_id) d
+  WHERE p.id = d.id;
 
   -- Their chats go with them (the conversation cascades); the other person's photos in those
   -- chats are queued for deletion too, since nothing will show them again (BR-CH-09).

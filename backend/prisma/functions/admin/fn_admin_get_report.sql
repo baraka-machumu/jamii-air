@@ -3,7 +3,8 @@
 -- history. Opening an OPEN report moves it to REVIEWING. A story's preview carries its media, kept
 -- while the report is open even after the story has ended (fn_maint_expire_stories; BR-ST-08).
 -- A message comes with only the 10 messages before it in that chat, oldest first: the admin sees
--- what was reported and its context, never the whole conversation (BR-CH-08, BR-CH-09).
+-- what was reported and its context, never the whole conversation (BR-CH-08, BR-CH-09). A room
+-- or a room post comes with what the room page needs to judge it (BR-UD-09, Kidili K4.2).
 CREATE OR REPLACE FUNCTION fn_admin_get_report(p_admin_id uuid, p_report_id uuid)
 RETURNS TABLE (
   report_id uuid, status report_status, target_type report_target_type, reason report_reason,
@@ -68,6 +69,22 @@ BEGIN
              FROM messages x
              LEFT JOIN media_variants fv ON fv.media_id = x.media_id AND fv.variant = 'FEED'
              WHERE x.id = r.target_message_id)
+           WHEN 'ROOM' THEN (
+             SELECT jsonb_build_object('roomId', x.id, 'name', x.name, 'about', x.about, 'topic', x.topic,
+                      'memberCount', x.member_count, 'postCount', x.post_count, 'isListed', x.is_listed,
+                      'closedAt', x.closed_at, 'closedReason', x.closed_reason, 'deletedAt', x.deleted_at,
+                      'createdAt', x.created_at, 'avatarKey', rav.object_key)
+             FROM rooms x
+             LEFT JOIN media_variants rav ON rav.media_id = x.avatar_media_id AND rav.variant = 'AVATAR_M'
+             WHERE x.id = r.target_room_id)
+           WHEN 'ROOM_POST' THEN (
+             SELECT jsonb_build_object('roomPostId', x.id, 'roomId', x.room_id, 'roomName', xr.name, 'kind', x.kind,
+                      'body', x.body, 'status', x.status, 'createdAt', x.created_at, 'hiddenAt', x.hidden_at,
+                      'hiddenReason', x.hidden_reason, 'deletedAt', x.deleted_at,
+                      'media', COALESCE(fn__room_post_media(x.id), '[]'::jsonb),
+                      'poll', fn__room_poll(NULL, x.id, true))
+             FROM room_posts x JOIN rooms xr ON xr.id = x.room_id
+             WHERE x.id = r.target_room_post_id)
            ELSE jsonb_build_object('userId', ru.id, 'bio', ru.bio, 'postCount', ru.post_count)
          END,
          COALESCE((
@@ -75,8 +92,10 @@ BEGIN
                     'reporterUsername', ou.username, 'createdAt', o.created_at) ORDER BY o.created_at DESC)
            FROM reports o JOIN users ou ON ou.id = o.reporter_id
            WHERE o.id <> r.id AND o.target_type = r.target_type
-             AND COALESCE(o.target_post_id, o.target_comment_id, o.target_story_id, o.target_message_id, o.reported_user_id)
-               = COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.target_message_id, r.reported_user_id)), '[]'::jsonb),
+             AND COALESCE(o.target_post_id, o.target_comment_id, o.target_story_id, o.target_message_id, o.target_room_id,
+                          o.target_room_post_id, o.reported_user_id)
+               = COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.target_message_id, r.target_room_id,
+                          r.target_room_post_id, r.reported_user_id)), '[]'::jsonb),
          COALESCE((
            SELECT jsonb_agg(hist.item ORDER BY hist.created_at DESC) FROM (
              SELECT m.created_at, jsonb_build_object('action', m.action, 'note', m.note, 'adminName', ma.display_name,

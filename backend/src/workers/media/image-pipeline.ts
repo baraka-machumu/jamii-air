@@ -5,7 +5,7 @@
 import { encode } from 'blurhash';
 import sharp, { type Metadata } from 'sharp';
 
-export type Purpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE';
+export type Purpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST'; // ROOM_POST: sized as a post
 export type VariantName = 'THUMB' | 'FEED' | 'AVATAR_S' | 'AVATAR_M';
 
 export interface ProcessedVariant {

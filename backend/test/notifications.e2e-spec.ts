@@ -194,7 +194,7 @@ describe('notifications (e2e)', () => {
     const sent = await processor.pushRoomPost(poll.id);
     expect(sent.result).toBe('SENT');
     expect(expo.sent.at(-1)).toEqual([expect.objectContaining({
-      to: fanPhone, title: room.name, body: '📊 Kura: Mvua leo?', data: { type: 'ROOM_POST', roomId: room.id },
+      to: fanPhone, title: room.name, body: 'Kura: Mvua leo?', data: { type: 'ROOM_POST', roomId: room.id },
     })]);
     expect((await processor.pushRoomPost(poll.id)).result).toBe('SKIPPED');
 

@@ -144,7 +144,7 @@ function HomeHeader() {
       {dot && <View testID="bell-dot" style={[styles.dot, { backgroundColor: colors.brand, borderColor: colors.surface }]} />}
     </Pressable>
   );
-  // Two lines, so the name is never cut short: "☀ Good morning," small, then "Amina" large.
+  // Two lines, so the name is never cut short: "Good morning" and a drawn sun small, then "Amina" large.
   return (
     <View style={[styles.header, { paddingLeft: space.md, paddingRight: space.sm }]}>
       {name ? (

@@ -2022,10 +2022,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 👑 Admin accounts */
+        /** Super admin only: admin accounts */
         get: operations["AdminController_admins"];
         put?: never;
-        /** 👑 Create an admin: returns a temporary password once; 2FA is set up at first sign-in */
+        /** Super admin only: create an admin; returns a temporary password once; 2FA is set up at first sign-in */
         post: operations["AdminController_createAdmin"];
         delete?: never;
         options?: never;
@@ -2046,7 +2046,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** 👑 Change role and / or status (you cannot demote or disable yourself) */
+        /** Super admin only: change role and / or status (you cannot demote or disable yourself) */
         patch: operations["AdminController_updateAdmin"];
         trace?: never;
     };
@@ -2059,7 +2059,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 👑 Reset 2FA: ends their sessions, forces re-enrollment */
+        /** Super admin only: reset 2FA; ends their sessions, forces re-enrollment */
         post: operations["AdminController_resetTotp"];
         delete?: never;
         options?: never;

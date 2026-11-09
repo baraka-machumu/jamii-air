@@ -131,7 +131,7 @@ describe('the queue', () => {
     server(queueAnd([]));
     renderAt(<App />, '/reports');
 
-    expect(await screen.findByText('No open reports 🎉')).toBeInTheDocument();
+    expect(await screen.findByText('No open reports')).toBeInTheDocument();
   });
 
   it('moves through the queue with j and k, and opens with Enter', async () => {

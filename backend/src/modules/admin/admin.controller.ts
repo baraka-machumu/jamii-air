@@ -1,5 +1,5 @@
-// /api/v1/admin (TRD §5.2). 🛡 any admin role · 👑 SUPER_ADMIN only. Responses are the portal
-// shapes produced by AdminService.toPortal (procedure columns in camelCase, media as URLs).
+// /api/v1/admin (TRD §5.2). Any admin role, unless the summary says "Super admin only".
+// Responses are the portal shapes produced by AdminService.toPortal (procedure columns in camelCase, media as URLs).
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminAuth, type AuthAdmin, CurrentAdmin } from '../../common/admin-auth/admin-auth.js';
@@ -306,7 +306,7 @@ export class AdminController {
 
   @Get('admins')
   @AdminAuth('SUPER_ADMIN')
-  @ApiOperation({ summary: '👑 Admin accounts' })
+  @ApiOperation({ summary: 'Super admin only: admin accounts' })
   @ApiResponse({ status: 200, type: AdminAccountList })
   admins(@CurrentAdmin() a: AuthAdmin) {
     return this.admin.admins(a.id);
@@ -314,7 +314,7 @@ export class AdminController {
 
   @Post('admins')
   @AdminAuth('SUPER_ADMIN')
-  @ApiOperation({ summary: '👑 Create an admin: returns a temporary password once; 2FA is set up at first sign-in' })
+  @ApiOperation({ summary: 'Super admin only: create an admin; returns a temporary password once; 2FA is set up at first sign-in' })
   @ApiResponse({ status: 201, type: CreatedAdmin })
   createAdmin(@CurrentAdmin() a: AuthAdmin, @Body() dto: CreateAdminDto) {
     return this.admin.createAdmin(a.id, dto);
@@ -322,7 +322,7 @@ export class AdminController {
 
   @Patch('admins/:id')
   @AdminAuth('SUPER_ADMIN')
-  @ApiOperation({ summary: '👑 Change role and / or status (you cannot demote or disable yourself)' })
+  @ApiOperation({ summary: 'Super admin only: change role and / or status (you cannot demote or disable yourself)' })
   @ApiResponse({ status: 200, type: AdminAccountState })
   updateAdmin(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAdminDto) {
     return this.admin.updateAdmin(a.id, id, dto);
@@ -331,7 +331,7 @@ export class AdminController {
   @Post('admins/:id/reset-2fa')
   @AdminAuth('SUPER_ADMIN')
   @HttpCode(204)
-  @ApiOperation({ summary: '👑 Reset 2FA: ends their sessions, forces re-enrollment' })
+  @ApiOperation({ summary: 'Super admin only: reset 2FA; ends their sessions, forces re-enrollment' })
   resetTotp(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto): Promise<void> {
     return this.admin.resetAdminTotp(a.id, id, dto.note);
   }

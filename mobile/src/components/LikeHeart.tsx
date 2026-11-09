@@ -57,7 +57,7 @@ export function HeartBurst({ ref }: { ref?: Ref<HeartBurstHandle> }) {
   );
 }
 
-/** The ❤️ in the action bar: filled and like-coloured when liked (never colour alone), bounces on a like. */
+/** The heart in the action bar: filled and like-coloured when liked (never colour alone), bounces on a like. */
 /**
  * The Like chip (Baraza, Design Brief §16.5): heart and count in one pill, sand until liked, then
  * the soft red with a red heart. Its name says the count too ("Like, 12 likes").

@@ -9,7 +9,7 @@ export interface AuthUser {
 
 export const IS_PUBLIC = 'isPublic';
 
-/** Opt a route out of the global JwtAuthGuard (TRD §5.1 🔓 routes). */
+/** Opt a route out of the global JwtAuthGuard (the public routes in TRD §5.1). */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /** `@CurrentUser() user: AuthUser` in a controller method. */

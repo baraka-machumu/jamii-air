@@ -5763,7 +5763,7 @@
             "bearer": []
           }
         ],
-        "summary": "👑 Admin accounts",
+        "summary": "Super admin only: admin accounts",
         "tags": [
           "admin"
         ]
@@ -5798,7 +5798,7 @@
             "bearer": []
           }
         ],
-        "summary": "👑 Create an admin: returns a temporary password once; 2FA is set up at first sign-in",
+        "summary": "Super admin only: create an admin; returns a temporary password once; 2FA is set up at first sign-in",
         "tags": [
           "admin"
         ]
@@ -5844,7 +5844,7 @@
             "bearer": []
           }
         ],
-        "summary": "👑 Change role and / or status (you cannot demote or disable yourself)",
+        "summary": "Super admin only: change role and / or status (you cannot demote or disable yourself)",
         "tags": [
           "admin"
         ]
@@ -5883,7 +5883,7 @@
             "bearer": []
           }
         ],
-        "summary": "👑 Reset 2FA: ends their sessions, forces re-enrollment",
+        "summary": "Super admin only: reset 2FA; ends their sessions, forces re-enrollment",
         "tags": [
           "admin"
         ]

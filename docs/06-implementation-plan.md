@@ -405,7 +405,7 @@ Tracker with every task, its priority and its column: [`docs/backlog/kidili.md`]
 | **B** | ✅ **Baraza redesign** (owner: "not look like we copied Instagram"; canvas approved 2026-11-03): Design Brief §16 — dock, pills, greeting, post card with chips, comments as bubbles, profile cover and mosaic, Create tiles, Ocean glass; mobile only, EAS Update | mobile |
 | **H** | **A human touch** (owner: the UI feels "created by a robot", 2026-11-05): Design Brief §16.14 — hand-drawn doodles, one empty state, copy in a person's voice (en, sw), Welcome picture, two-line greeting, labelled New post tiles; Review; on the phone over EAS Update `3e707594` (2026-11-05), device checks H.a–e next | mobile |
 | I.1 | ✅ Enlarge a photo on the post (owner's list of improvements, 2026-11-04): full screen, pinch and double-tap zoom, swipe to close; mobile only, EAS Update | mobile |
-| I.2 | Icons instead of emoji and typed symbols (app review, 2026-11-09): Your rooms previews, chat ticks and the poll vote use the app's icons; the portal's back links, verified mark and menu tick use lucide; rule in Design Brief §4.4; Review, device check I.b | mobile · admin |
+| I.2 | Icons instead of emoji and typed symbols (app review, 2026-11-09): Your rooms previews, chat ticks and the poll vote use the app's icons; the portal's back links, verified mark, menu tick and empty report queue use lucide; push text and API docs in words; rule (emoji only where users react or write) in Design Brief §4.4; Review, device check I.b | mobile · admin |
 | **K2.1** | ✅ `post_views`, `fn_record_post_view`, `fn_get_ocean_feed`, procedure tests | db |
 | K2.2 | ✅ `GET /ocean`, `POST /posts/:id/view`, e2e | api |
 | K2.3 | ✅ Ocean pager, one player, sound, rail, preload rule; ✅ comments as a sheet over the video (K2.3b, 2026-11-03) | mobile |
@@ -528,7 +528,7 @@ If priorities change, these stories are dropped first, in this order: 00) from i
 > 1. ✅ K.0 docs (this version of every document, and [backlog/kidili.md](backlog/kidili.md)).
 > 2. ✅ **K.0.b** — the [design canvas](https://claude.ai/artifact/9X3qXrP46Z5piDjwbFzr9p) approved (2026-10-31); Q-K1…Q-K8 answered (2026-11-01, D-22).
 > 3. ✅ Built and on UAT (Review): K1, K2, B, I.1, K3 Stories, K5 Chat — device checks for all of them on the phone.
->    I.2 (icons instead of emoji, 2026-11-09) is built (Review) and waits for the next EAS Update and portal deploy.
+>    I.2 (icons instead of emoji, 2026-11-09) is built (Review) and waits for the next EAS Update and UAT deploy (portal, push text).
 > 4. **Now (2026-11-04, the owner's request):** **K4 Udaku rooms** — K4.2 database ✅, K4.3 API ✅, K4.4 app ✅, K4.5 portal ✅ (UAT deploy waits for the owner's go); then **K6 Shops** K6a (database ✅, API ✅, app ✅, portal ✅, on UAT ✅; device check K6.a next) → K6b → K6c → K6e (K6d waits for D-21).
 > 5. Beside it: A.8 device checks for private accounts; Google sign-in when A.5 arrives.
 > 6. Pending, no work until decided: the payment provider (D-21, Release Readiness C5/D6).

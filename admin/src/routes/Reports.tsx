@@ -7,6 +7,7 @@
 // gives Enter, the focus ring and the screen-reader announcement for free, and a row stays
 // reachable by Tab for an admin who does not know the shortcuts.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CircleCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   DEFAULT_FILTERS, type ReportFilters, REPORT_REASONS, REPORT_STATUSES, TARGET_TYPES,
@@ -87,7 +88,12 @@ export default function Reports() {
           {!reports.isPending && !rows.length && (
             <tr>
               <Td colSpan={COLUMNS} className="py-10 text-center text-muted-foreground">
-                {unfiltered ? 'No open reports 🎉' : 'No reports match these filters.'}
+                {unfiltered ? (
+                  <span className="inline-flex items-center gap-2">
+                    <CircleCheck aria-hidden className="size-5 text-success" />
+                    No open reports
+                  </span>
+                ) : 'No reports match these filters.'}
               </Td>
             </tr>
           )}

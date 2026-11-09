@@ -44,8 +44,8 @@ export function pushText(type: NotificationType, username: string, lang: Lang): 
  */
 export function roomPostPushText(p: { room: string; kind: string; body: string | null }, lang: Lang): { title: string; body: string } {
   const sw = lang === 'sw';
-  const body = p.kind === 'POLL' ? `${sw ? '📊 Kura' : '📊 Poll'}: ${p.body ?? ''}`
-    : p.body ?? (p.kind === 'VIDEO' ? (sw ? '🎬 Video' : '🎬 Video') : p.kind === 'PHOTO' ? (sw ? '📷 Picha' : '📷 Photo') : '');
+  const body = p.kind === 'POLL' ? `${sw ? 'Kura' : 'Poll'}: ${p.body ?? ''}`
+    : p.body ?? (p.kind === 'VIDEO' ? (sw ? 'Ameweka video' : 'Posted a video') : p.kind === 'PHOTO' ? (sw ? 'Ameweka picha' : 'Posted a photo') : '');
   return { title: p.room, body };
 }
 
@@ -59,7 +59,7 @@ export function messagePushText(
 ): { title: string; body: string } {
   const sw = lang === 'sw';
   if (m.isRequest) return { title: 'Kidili', body: sw ? `${m.sender} amekutumia ombi la ujumbe` : `${m.sender} sent you a message request` };
-  const body = m.kind === 'PHOTO' ? (sw ? '📷 Picha' : '📷 Photo')
+  const body = m.kind === 'PHOTO' ? (sw ? 'Ametuma picha' : 'Sent a photo')
     : m.kind === 'POST' ? (sw ? 'Ameshiriki chapisho' : 'Shared a post')
       : m.kind === 'STORY_REPLY' ? `${sw ? 'Amejibu hadithi yako' : 'Replied to your story'}: ${m.body ?? ''}`
         : m.body ?? '';

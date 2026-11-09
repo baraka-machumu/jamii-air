@@ -28,6 +28,7 @@ import { Card } from '@/components/ui/card';
 import { Table, Td, Th } from '@/components/ui/table';
 import { ageSince } from '@/lib/format';
 import { when } from '@/lib/moderation-labels';
+import { BackLink } from '@/components/BackLink';
 
 /** The target as the API sends it: one schema covering a post, a comment or an account. */
 type Target = components['schemas']['ReportTarget'];
@@ -62,7 +63,7 @@ export default function Report() {
   if (report.isError || !data) {
     return (
       <section>
-        <BackLink />
+        <BackToQueue />
         <ErrorBanner error={report.error} onRetry={() => void report.refetch()} />
       </section>
     );
@@ -90,7 +91,7 @@ export default function Report() {
 
   return (
     <section>
-      <BackLink />
+      <BackToQueue />
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">
@@ -644,10 +645,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function BackLink() {
-  return (
-    <Link to="/reports" className="text-primary underline-offset-4 hover:underline">
-      ← Back to the queue
-    </Link>
-  );
+function BackToQueue() {
+  return <BackLink to="/reports">Back to the queue</BackLink>;
 }

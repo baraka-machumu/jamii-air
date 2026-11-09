@@ -151,7 +151,10 @@ function Poll({ question, poll, canVote, isHost, onVote }: {
           <View key={o.id} accessible accessibilityLabel={t('rooms.optionResult', { option: o.label, percent: share })}
             style={[styles.option, styles.result, { borderColor: mine ? colors.brand : colors.border }]}>
             <View style={[StyleSheet.absoluteFill, styles.bar, { width: `${share}%`, backgroundColor: mine ? colors.brandSoft : colors.surfaceMuted }]} />
-            <Text variant={mine ? 'bodyStrong' : 'body'} style={styles.fill}>{o.label}{mine ? ' ✓' : ''}</Text>
+            <View style={[styles.fill, styles.optionLabel]}>
+              <Text variant={mine ? 'bodyStrong' : 'body'} style={styles.shrink}>{o.label}</Text>
+              {mine ? <Icon name="check" size={16} color={colors.brand} strokeWidth={2.5} testID="poll-my-vote" /> : null}
+            </View>
             <Text variant="bodyStrong">{share}%</Text>
           </View>
         );
@@ -166,6 +169,8 @@ function Poll({ question, poll, canVote, isHost, onVote }: {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  optionLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8 },

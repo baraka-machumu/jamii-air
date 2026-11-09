@@ -14,7 +14,7 @@ import {
 } from '@/api/rooms';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { Verified } from '@/components/rooms/Verified';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
@@ -134,11 +134,15 @@ function RoomRow({ room, onPress }: { room: MyRoom; onPress: () => void }) {
   const { t, i18n } = useTranslation();
   const { colors, space } = useTheme();
   const unread = room.unreadCount > 0;
+  // A photo, video or poll is said with its icon in front, never an emoji in the text.
+  const kindIcon: IconName | null = room.closed ? null
+    : room.lastPostKind === 'PHOTO' && !room.lastPostPreview ? 'camera'
+      : room.lastPostKind === 'VIDEO' && !room.lastPostPreview ? 'video'
+        : room.lastPostKind === 'POLL' ? 'poll' : null;
   const preview = room.closed ? t('rooms.closedShort')
     : room.lastPostKind === 'PHOTO' && !room.lastPostPreview ? t('rooms.photo')
       : room.lastPostKind === 'VIDEO' && !room.lastPostPreview ? t('rooms.video')
-        : room.lastPostKind === 'POLL' ? t('rooms.pollPreview', { question: room.lastPostPreview ?? '' })
-          : room.lastPostPreview ?? t('rooms.noPostsYet');
+        : room.lastPostPreview ?? (room.lastPostKind === 'POLL' ? '' : t('rooms.noPostsYet'));
   return (
     <Pressable onPress={onPress} accessibilityRole="button"
       accessibilityLabel={unread ? t('rooms.rowUnread', { name: room.name, count: room.unreadCount }) : room.name}
@@ -158,9 +162,13 @@ function RoomRow({ room, onPress }: { room: MyRoom; onPress: () => void }) {
           {room.lastPostAt ? <Text variant="caption" muted>{formatRelative(room.lastPostAt, i18n.language)}</Text> : null}
         </View>
         <View style={styles.line}>
-          <Text numberOfLines={1} style={styles.fill} color={unread ? colors.text : colors.textMuted} variant={unread ? 'bodyStrong' : 'body'}>
-            {preview}
-          </Text>
+          <View style={[styles.fill, styles.previewLine]}>
+            {kindIcon ? <Icon name={kindIcon} size={16} color={unread ? colors.text : colors.textMuted} testID={`room-row-${kindIcon}`} /> : null}
+            <Text testID="room-row-preview" numberOfLines={1} style={styles.shrink} color={unread ? colors.text : colors.textMuted}
+              variant={unread ? 'bodyStrong' : 'body'}>
+              {preview}
+            </Text>
+          </View>
           {room.muted ? <Icon name="muted" size={14} color={colors.textMuted} /> : null}
           {unread ? (
             <View style={[styles.badge, { backgroundColor: colors.accent }]}>
@@ -185,6 +193,7 @@ const styles = StyleSheet.create({
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  previewLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hostChip: { borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
 });

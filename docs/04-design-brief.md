@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -97,6 +97,8 @@ All sizes scale with OS font settings up to 200 % without truncating critical ac
 ### 4.4 Iconography
 
 Outline icon set at 24 pt with 1.75–2 pt stroke (e.g. Lucide or Phosphor — open-source, consistent). Filled variant only for active states (active tab, liked heart). Custom icons limited to the logo and the like animation.
+
+**Icons, never emoji or typed symbols** (review of 2026-11-09, I.2): anything that means something on screen (a kind of post, a tick, a vote, a verified mark, a way back) is drawn with the icon set: `Icon` in the app, `lucide-react` in the portal. It is not written as an emoji (📷 🎬 📊) or a text symbol (✓ ✓✓ ←) inside a string, because those look different on every phone and font and sit badly beside the line icons. The icon goes next to the text, not into the translation. Exceptions: Udaku reaction chips are emoji by design (§16.13), push notification text cannot carry an icon, and `…` and `•` are ordinary punctuation.
 
 ### 4.5 Logo
 
@@ -441,7 +443,7 @@ text band, a pill text field and the terracotta *Share to story* button.
 
 The conversation looks the way comments already do (§16.7): **your bubbles `brand` with white text
 on the right, theirs white with a hairline on the left**, 18 pt corners with the tail corner at 6;
-time and ticks (✓ sent, ✓✓ grey delivered, ✓✓ `brand` read) small under each; a sand **day chip**
+time and ticks (16 pt icons: `check` sent, `checks` grey delivered, `checks` `brand` read) small under each; a sand **day chip**
 between days; the terracotta **Send bubble** and a `brand` photo button. A photo sits in its
 bubble with 14 pt corners; a shared post is a small cream card with its squircle thumbnail; a story
 reply shows the story's thumbnail above the words. A **request** opens with a `brandSoft` panel —
@@ -460,7 +462,9 @@ Your rooms are rows like the Chats list. A room post is a white card (20 pt corn
 media edge to edge, then text, then a footer of reaction chips (emoji and count, 14 pt pill, yours
 `brandSoft` with a `brand` border) and the views and time in muted caption. A poll's options are
 `brand`-outlined 44 pt buttons that become bars (`brandSoft` for yours, sand for the rest) with
-the percentage on the right. A closed room is a lock in `danger` with the notice centred. The
+the percentage on the right; your option also carries a `brand` check icon. In Your rooms, a
+photo, video or poll with no text shows its icon (`camera`, `video`, `poll`) before the preview.
+A closed room is a lock in `danger` with the notice centred. The
 composer reuses Chat's input and terracotta Send bubble.
 
 ### 16.14 A human touch (stage H, 2026-11-05)

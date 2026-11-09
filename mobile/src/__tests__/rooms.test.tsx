@@ -90,7 +90,9 @@ describe('Udaku tab (§16.6 step 1)', () => {
     expect(within(screen.getByTestId('rooms-to-join')).getByTestId('verified')).toBeTruthy();
     expect(await screen.findByLabelText('Simba fans, 3 new posts')).toBeTruthy();
     expect(screen.getByText('Host')).toBeTruthy();
-    expect(screen.getByText('📊 Nani atashinda?')).toBeTruthy();
+    // The poll is said with the poll icon in front, never an emoji in the text.
+    expect(screen.getByTestId('room-row-preview')).toHaveTextContent('Nani atashinda?', { exact: true });
+    expect(screen.getByTestId('room-row-poll')).toBeTruthy();
     expect(await screen.findByTestId('udaku-dot')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Join'));
@@ -130,6 +132,9 @@ describe('A room (§16.6 steps 2–4)', () => {
     fireEvent.press(screen.getByLabelText('Vote for Yanga'));
     await waitFor(() => expect(sent('POST', '/api/v1/room-posts/p-poll/vote').at(-1)?.body).toEqual({ optionId: 'o2' }));
     expect(await screen.findByLabelText('Yanga, 75 percent')).toBeTruthy();
+    // Your vote is marked with the check icon, not a ✓ in the text.
+    expect(within(screen.getByLabelText('Yanga, 75 percent')).getByTestId('poll-my-vote')).toBeTruthy();
+    expect(screen.getByText('Yanga')).toBeTruthy(); // the label alone, nothing appended
     expect(screen.getByText('4 votes')).toBeTruthy();
   });
 

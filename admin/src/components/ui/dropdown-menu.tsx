@@ -1,6 +1,7 @@
 // shadcn/ui DropdownMenu (new-york) on Radix. Radix carries the parts that are tedious and easy
 // to get wrong by hand: focus trapping, typeahead, Escape, outside-click and the aria wiring.
 import * as Primitive from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -52,7 +53,9 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Compone
     >
       {children}
       {/* The tick is the state, so it carries aria-hidden and the item's text stays the name. */}
-      <Primitive.ItemIndicator className="ml-auto text-primary" aria-hidden>✓</Primitive.ItemIndicator>
+      <Primitive.ItemIndicator className="ml-auto text-primary" aria-hidden>
+        <Check className="size-4" />
+      </Primitive.ItemIndicator>
     </Primitive.RadioItem>
   );
 }

@@ -18,6 +18,8 @@ import { Card } from '@/components/ui/card';
 import { ageSince, count } from '@/lib/format';
 import { when } from '@/lib/moderation-labels';
 import { showToast } from '@/lib/toast';
+import { BackLink } from '@/components/BackLink';
+import { BadgeCheck } from 'lucide-react';
 
 interface Pending {
   action: ModerationActionName;
@@ -47,13 +49,13 @@ export default function Room() {
 
   return (
     <section>
-      <Link to="/rooms" className="text-primary underline-offset-4 hover:underline">← Back to rooms</Link>
+      <BackLink to="/rooms">Back to rooms</BackLink>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {data.avatarUrl
           ? <img src={data.avatarUrl} alt="" className="size-12 rounded-lg object-cover" />
           : <span className="size-12 rounded-lg bg-secondary" aria-hidden="true" />}
         <div>
-          <h1 className="text-xl font-semibold">{data.name}{data.isVerified && <span className="ml-2 text-sm font-medium text-success">✓ verified</span>}</h1>
+          <h1 className="text-xl font-semibold">{data.name}{data.isVerified && <>{' '}<span className="ml-1 inline-flex items-center gap-1 align-middle text-sm font-medium text-success"><BadgeCheck aria-hidden className="size-4" />verified</span></>}</h1>
           <p className="text-muted-foreground">
             {topicLabel(data.topic)} · {data.isListed ? 'listed in Rooms to join' : 'unlisted: opened by link only'} · hosted by{' '}
             <Link className="text-primary underline-offset-4 hover:underline" to={`/users/${data.hostId}`}>@{data.hostUsername}</Link>

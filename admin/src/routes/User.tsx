@@ -20,6 +20,8 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { ageSince, count } from '@/lib/format';
 import { when } from '@/lib/moderation-labels';
 import { showToast } from '@/lib/toast';
+import { BackLink } from '@/components/BackLink';
+import { BadgeCheck } from 'lucide-react';
 
 /** A dialog waiting for a note, and what to say once it has gone through. */
 interface Pending {
@@ -45,7 +47,7 @@ export default function User() {
 
   return (
     <section>
-      <Link to="/users" className="text-primary underline-offset-4 hover:underline">← Back to users</Link>
+      <BackLink to="/users">Back to users</BackLink>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         {data.avatarUrl ? (
@@ -56,7 +58,7 @@ export default function User() {
         <div>
           <h1 className="text-xl font-semibold">
             {data.displayName ?? data.username}
-            {data.isVerified && <span className="ml-2 text-sm font-medium text-success">✓ verified</span>}
+            {data.isVerified && <>{' '}<span className="ml-1 inline-flex items-center gap-1 align-middle text-sm font-medium text-success"><BadgeCheck aria-hidden className="size-4" />verified</span></>}
           </h1>
           <p className="text-muted-foreground">{who}</p>
         </div>

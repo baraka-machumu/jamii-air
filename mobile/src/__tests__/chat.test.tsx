@@ -108,6 +108,7 @@ describe('Conversation (§16.7 steps 2–3)', () => {
     expect(await screen.findByText('Text m2')).toBeTruthy();
     expect(screen.getByText('Habari')).toBeTruthy();
     expect(screen.getByTestId('tick-read')).toBeTruthy();
+    expect(screen.getByTestId('tick-icon-checks')).toBeTruthy();
     await waitFor(() => expect(sent('POST', '/api/v1/chats/c1/read')).toHaveLength(1));
   });
 

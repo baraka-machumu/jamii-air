@@ -159,6 +159,18 @@ describe('one account', () => {
     expect(screen.getByText('2 devices')).toBeInTheDocument();
   });
 
+  it('draws the back arrow and the verified mark as icons, not as ← and ✓ in the text', async () => {
+    server(listAnd([], userDetail({ isVerified: true })));
+    renderAt(<App />, '/users/u1');
+
+    const heading = await screen.findByRole('heading', { name: 'Juma M verified' });
+    expect(heading.querySelector('svg')).not.toBeNull();
+    const back = screen.getByRole('link', { name: 'Back to users' });
+    expect(back.getAttribute('href')).toBe('/users');
+    expect(back.querySelector('svg')).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/[←✓]/);
+  });
+
   it('says whether the account is private (BR-PR-06); moderators still see all of it', async () => {
     server(listAnd([], userDetail({ isPrivate: true })));
     renderAt(<App />, '/users/u1');

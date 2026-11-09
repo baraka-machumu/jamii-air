@@ -21,6 +21,7 @@ import { ageSince, count } from '@/lib/format';
 import { when } from '@/lib/moderation-labels';
 import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
+import { BackLink } from '@/components/BackLink';
 
 interface Pending {
   action: ModerationActionName;
@@ -47,7 +48,7 @@ export default function SellerApplication() {
 
   return (
     <section>
-      <Link to="/seller-applications" className="text-primary underline-offset-4 hover:underline">← Back to seller applications</Link>
+      <BackLink to="/seller-applications">Back to seller applications</BackLink>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">{data.shopName}</h1>
         <StatusBadge status={data.status} />

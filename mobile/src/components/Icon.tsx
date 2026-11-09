@@ -3,10 +3,10 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName = 'home' | 'search' | 'create' | 'heart' | 'comment' | 'share' | 'more' | 'back'
-  | 'close' | 'send' | 'camera' | 'check' | 'settings' | 'play' | 'video' | 'sound' | 'muted' | 'carousel' | 'reply' | 'lock'
+  | 'close' | 'send' | 'camera' | 'check' | 'checks' | 'settings' | 'play' | 'video' | 'sound' | 'muted' | 'carousel' | 'reply' | 'lock'
   | 'bell' | 'udaku' | 'ocean' | 'bag' | 'story' | 'tag' | 'image' | 'plus' | 'bookmark' | 'menu' | 'crop' | 'poll' | 'eye';
 
-export function Icon({ name, size = 24, color, filled = false, fillColor, strokeWidth = 2 }: {
+export function Icon({ name, size = 24, color, filled = false, fillColor, strokeWidth = 2, testID }: {
   name: IconName;
   size?: number;
   color: string;
@@ -14,11 +14,12 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
   /** What `filled` fills with, when not the stroke colour (the active tab's tint, §15.4). */
   fillColor?: string;
   strokeWidth?: number;
+  testID?: string;
 }) {
   const fill = filled ? (fillColor ?? color) : 'none';
   const common = { stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false} testID={testID}>
       {name === 'home' && <Path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill={fill} {...common} />}
       {name === 'search' && (<><Circle cx={11} cy={11} r={7} {...common} /><Path d="m20 20-3.5-3.5" {...common} /></>)}
       {name === 'create' && (<><Rect x={3} y={3} width={18} height={18} rx={5} fill={fill} {...common} /><Path d="M12 8v8M8 12h8" {...common} stroke={filled ? '#FFFFFF' : color} /></>)}
@@ -32,6 +33,7 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
       {name === 'send' && <Path d="M5 12h14M13 6l6 6-6 6" {...common} />}
       {name === 'camera' && (<><Path d="M3 8h3l2-3h8l2 3h3v12H3z" {...common} /><Circle cx={12} cy={13} r={4} {...common} /></>)}
       {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7" {...common} />}
+      {name === 'checks' && (<><Path d="M18 6 7 17l-5-5" {...common} /><Path d="m22 10-7.5 7.5L13 16" {...common} /></>)}
       {name === 'play' && <Path d="M8 5.5v13l11-6.5z" fill={color} {...common} />}
       {name === 'video' && (<><Rect x={2} y={6} width={13} height={12} rx={3} {...common} /><Path d="m16 11 6-3.5v9L16 13z" {...common} /></>)}
       {name === 'sound' && (<><Path d="M4 9h3l4-3.5v13L7 15H4z" {...common} /><Path d="M16 8.5a5 5 0 0 1 0 7" {...common} /></>)}

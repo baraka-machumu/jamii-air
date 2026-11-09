@@ -106,7 +106,9 @@ PUT the photo to the presigned URL → create post → worker published it (blur
 variants) → feed → share landing page. The `.webp` variant is readable without auth (200) and the
 original is **not** (403), which is the intended policy.
 
-## Redeploying (done ten times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04 three times)
+## Redeploying (done eleven times: 2026-10-15, 2026-10-16, 2026-10-19, 2026-10-22, 2026-10-27, 2026-11-01, 2026-11-03, 2026-11-04 three times, 2026-11-09)
+
+The 2026-11-09 run shipped **I.2, icons instead of emoji**: push text in words, the Swagger summaries, and the portal (back links, verified mark, empty report queue). Only backend source had changed: no dependency, `Dockerfile`, migration or compose change. So it was the `dist`-only delta (570 KB gzipped), with the image config identical before and after, and no migrations. The local `docker build` failed once at `apk add ffmpeg` (a network error) and passed on the retry. Rollback tag is now `jamii-air-api:uat-prev-20261109`; `uat-prev-20261104b` was removed. Only `api` and `worker` were recreated; the API went healthy within the minute. Smoke test green; the running spec has 120 paths and the four "Super admin only" summaries. Portal: the three old assets were removed (none was in the new bundle); the served bundle has the new text; `TrendChart` loads. `/` had 764 MB free before and 756 MB after. App half: EAS Update [cfd234a7](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/cfd234a7-2743-4164-8575-a7e736856545) on `preview`, runtime 1.0.1, bundle checked for the UAT URL; then a new `preview` APK for new testers (EAS [3ce8a1b1](https://expo.dev/accounts/bmachumu/projects/jamii-air/builds/3ce8a1b1-2c79-4212-b11a-aa7b5cff6138), 1.0.1, from 865d216).
 
 The third 2026-11-04 run shipped the rest of Kidili **K6a sellers**: the app screens and the
 portal's Seller applications. **Portal and app only:** `backend/` and `deploy/` had not changed since
@@ -261,4 +263,4 @@ It answers from the image that is actually running, so it catches a build that d
 - **Share links** are `http://41.59.227.223:4011/p/…`, so Android App Links cannot verify
   (that needs the https domain, task 3.9.f). `jamiiair://` deep links still work.
 - **No backups** of `/home/jamii-air/data` (Plan 5.2) and no Sentry/PostHog (Plan 5.0).
-- `/` on the host is at 99% (948 MB free on 2026-11-04, after the third run). Watch it: if it fills, it takes the other four projects down with us.
+- `/` on the host is at 99% (756 MB free on 2026-11-09, down from 948 MB on 2026-11-04: the other projects keep growing). Watch it: if it fills, it takes the other four projects down with us.

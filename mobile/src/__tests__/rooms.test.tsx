@@ -152,6 +152,24 @@ describe('A room (§16.6 steps 2–4)', () => {
     expect(await screen.findByText('Only the host posts here. React to join in.')).toBeTruthy();
   });
 
+  it('shows photo and video posts, named after the host, and a visitor joins', async () => {
+    const media = (id: string, kind: 'IMAGE' | 'VIDEO') => ({
+      id, kind, blurhash: null, url: `https://cdn.test/${id}`, thumbUrl: null, posterUrl: kind === 'VIDEO' ? `https://cdn.test/${id}.jpg` : null,
+      durationMs: kind === 'VIDEO' ? 12_000 : null, width: 1080, height: 1080,
+    });
+    api({
+      theRoom: room({ isMember: false }),
+      posts: [post('p-photo', { kind: 'PHOTO', body: null, media: [media('m1', 'IMAGE')] }),
+        post('p-video', { kind: 'VIDEO', body: null, media: [media('m2', 'VIDEO')] })],
+    });
+    renderRouter(routes, { initialUrl: '/r/r1' });
+    expect(await screen.findByLabelText('Photo by juma')).toBeTruthy();
+    expect(screen.getByLabelText('Video by juma')).toBeTruthy();
+    fireEvent.press(screen.getByText('Join room'));
+    expect(await screen.findByText('Only the host posts here. React to join in.')).toBeTruthy();
+    expect(screen.getByLabelText('Photo by juma')).toBeTruthy();
+  });
+
   it('a closed room says so, and tells its host why', async () => {
     api({ theRoom: room({ closed: true, isHost: true, closedReason: 'Spreading rumours' }) });
     renderRouter(routes, { initialUrl: '/r/r1' });

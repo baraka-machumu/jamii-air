@@ -10,7 +10,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
-import type { Post } from '@/api/posts';
 import { deleteRoomPost, react, REACTION_EMOJI, ROOM_REACTIONS, type Room, type RoomPost, type RoomReaction, vote } from '@/api/rooms';
 import { formatCount } from '@/i18n/format';
 import { formatTime } from '@/i18n/time';
@@ -55,8 +54,9 @@ export function RoomPostCard({ room, post, onPhoto }: { room: Room; post: RoomPo
   };
 
   const chosen = ROOM_REACTIONS.filter((r) => (post.reactionCounts[r] ?? 0) > 0);
+  // PostMedia names each photo and video after its author ("Photo by …"): in a room that is the host.
   const media = post.media.length > 0
-    ? <PostMedia post={{ id: post.id, status: post.status, media: post.media } as Post} width={cardWidth - 2} onPress={onPhoto} />
+    ? <PostMedia post={{ id: post.id, status: post.status, media: post.media, author: room.host }} width={cardWidth - 2} onPress={onPhoto} />
     : null;
 
   return (

@@ -25,6 +25,9 @@ import { Text } from './Text';
 
 type Media = Post['media'][number];
 
+/** What the media needs of a post, so a feed post and an Udaku room post (its author is the host) both fit. */
+export type MediaPost = Pick<Post, 'id' | 'media'> & { status: string; author: Pick<Post['author'], 'username'> };
+
 /** Feed media keeps its shape within 4:5 … 1.91:1 (Design Brief §10); 1:1 until known. */
 export function feedAspect(width: number | null, height: number | null): number {
   if (!width || !height) return 1;
@@ -38,7 +41,7 @@ export function formatDuration(durationMs: number | null): string {
 }
 
 export function PostMedia({ post, width, onPress, disabled = false }: {
-  post: Post;
+  post: MediaPost;
   /** The card's width: each page is exactly this wide, which is what makes paging line up. */
   width: number;
   /** A tap on the media, with the index of the page tapped. */
@@ -69,7 +72,7 @@ export function PostMedia({ post, width, onPress, disabled = false }: {
  * than a single post, not ten (BRS §11).
  */
 function Carousel({ post, width, height, onPress, disabled }: {
-  post: Post; width: number; height: number; onPress?: (index: number) => void; disabled: boolean;
+  post: MediaPost; width: number; height: number; onPress?: (index: number) => void; disabled: boolean;
 }) {
   const { overlay } = useTheme();
   const { t } = useTranslation();
@@ -110,7 +113,7 @@ function Carousel({ post, width, height, onPress, disabled }: {
 
 /** One page. Memoised so that paging, which changes only the counter, does not redraw photos. */
 const Page = memo(function Page({ item, index, width, height, post, onPress, disabled, load }: {
-  item: Media; index: number; width: number; height: number; post: Post; onPress?: (index: number) => void; disabled?: boolean;
+  item: Media; index: number; width: number; height: number; post: MediaPost; onPress?: (index: number) => void; disabled?: boolean;
   /** False: show the blurhash only, and fetch nothing yet. */
   load: boolean;
 }) {

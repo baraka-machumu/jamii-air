@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -369,8 +369,7 @@ bubbles, soft tiles and pills rather than a photo grid with bare icons.
 - **Nunito speaks, the system font reads:** Nunito 900 for greetings and big titles (`heading`,
   `display`), 800 for names, titles and buttons (`title`, `bodyStrong`, `button`), 700 for chips
   (`chip`); captions and comments stay in the system font. Nunito 700 is now bundled too.
-- **The kanga band** (`KangaBand`): the patterned border of a kanga, diamonds in terracotta and dots
-  in cream. At most once per screen: the profile cover.
+- **The kanga band**: removed with the profile cover (2026-11-12); it had no other use.
 
 ### 16.4 Navigation
 
@@ -412,9 +411,9 @@ terracotta bubble with an arrow, sand until there is text.
 
 ### 16.8 Profile
 
-A purple **cover** with two soft circles and the kanga band along its foot; on My profile, + and ☰
-sit on it as glass tiles. The squircle photo (88 px, cream ring) overlaps it; then name in Nunito
-900, @username, bio, and **posts · followers · following as three small cards**. Edit profile
+**No cover** (owner, 2026-11-12: the purple band went). On My profile, + and ☰ sit at the top right
+as small surface tiles. The squircle photo (80 px) with the name in Nunito 900 and @username beside
+it; then bio, and **posts · followers · following as three small cards**. Edit profile
 (outline) and Share profile (sand) side by side. The posts are a **mosaic** (`PostGrid`): rows of
 three rounded tiles, every other row a feature row with one big tile beside two small, the big one
 alternating sides; Saved and hashtag grids use it too.

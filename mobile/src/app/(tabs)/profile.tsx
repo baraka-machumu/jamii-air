@@ -1,6 +1,6 @@
-// My profile (App Flow §8.3, §16.10) in Baraza (Design Brief §16.8): the purple cover with + (the
-// Create menu) and ☰ (the profile menu: Saved, Settings) on it as glass tiles; photo, name, @username,
-// bio, the counts; Edit profile and Share profile side by side.
+// My profile (App Flow §8.3, §16.10) in Baraza (Design Brief §16.8): + (the Create menu) and ☰ (the
+// profile menu: Saved, Settings) at the top right; photo, name, @username, bio, the counts; Edit
+// profile and Share profile side by side. No cover (owner, 2026-11-12).
 // The counts open the follower lists; below, the posts grid (with processing / failed posts).
 // A private account with people waiting shows "Follow requests · n" under Edit profile (§8.5).
 // An approved seller has their shop card under the buttons; it opens My shop (§16.9 step 3, K6a).
@@ -23,7 +23,7 @@ import { Text } from '@/components/Text';
 import { useStoryRing } from '@/api/stories';
 import { shareLink } from '@/engagement/share';
 import { useTheme } from '@/theme/ThemeProvider';
-import { overlay, squircle, touchTarget } from '@/theme/tokens';
+import { squircle, touchTarget } from '@/theme/tokens';
 import { EmptyState } from '@/components/EmptyState';
 
 export default function MyProfile() {
@@ -36,16 +36,17 @@ export default function MyProfile() {
   // The share link lives on the public profile, not on /me.
   const shareUrl = useProfile(me.data?.username ?? '').data?.shareUrl;
 
-  // On the cover they are glass tiles with white icons; while the profile loads there is no cover yet.
-  const settings = (onCover: boolean) => (
+  // + and ☰ as the small tiles used elsewhere (Udaku's Start a room).
+  const tile = [styles.icon, { backgroundColor: colors.surface, borderColor: colors.border }];
+  const settings = (
     <View style={styles.actions}>
       <Pressable onPress={openCreateMenu} accessibilityRole="button" accessibilityLabel={t('tabs.create')} testID="profile-create"
-        hitSlop={4} style={[styles.icon, onCover && { backgroundColor: overlay.glass }]}>
-        <Icon name="plus" size={22} color={onCover ? overlay.onScrim : colors.text} />
+        hitSlop={4} style={tile}>
+        <Icon name="plus" size={22} color={colors.text} />
       </Pressable>
       <Pressable onPress={openProfileMenu} accessibilityRole="button" accessibilityLabel={t('profile.menu')} testID="profile-menu"
-        hitSlop={4} style={[styles.icon, onCover && { backgroundColor: overlay.glass }]}>
-        <Icon name="menu" size={22} color={onCover ? overlay.onScrim : colors.text} />
+        hitSlop={4} style={tile}>
+        <Icon name="menu" size={22} color={colors.text} />
       </Pressable>
     </View>
   );
@@ -53,7 +54,7 @@ export default function MyProfile() {
   if (!me.data) {
     return (
       <Screen>
-        <View style={styles.top}><View style={styles.flex} />{settings(false)}</View>
+        <View style={styles.top}><View style={styles.flex} />{settings}</View>
         <View style={styles.center}>
           {me.isError ? (
             <>
@@ -76,7 +77,7 @@ export default function MyProfile() {
         onRefresh={() => void me.refetch()}
         header={
           <>
-            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} actions={settings(true)}
+            <ProfileHeader user={user} onFollowers={() => list('followers')} onFollowing={() => list('following')} actions={settings}
               ring={ring} onStory={() => router.push({ pathname: '/story/[userId]', params: { userId: user.id } })} />
             <View style={[styles.buttons, { marginTop: space.md }]}>
               <Button kind="secondary" label={t('profile.edit')} onPress={() => router.push('/edit-profile')} style={styles.tile} />
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', gap: 8 },
-  icon: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), alignItems: 'center', justifyContent: 'center' },
+  icon: { width: touchTarget, height: touchTarget, borderRadius: squircle(touchTarget), borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: 8 },
   tile: { flex: 1, minHeight: 44, paddingHorizontal: 8 },
   shop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },

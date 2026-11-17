@@ -12,7 +12,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { api, call } from '@/api/client';
 import { ApiError } from '@/api/errors';
 
-export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' | 'SELLER_ID';
+export type UploadPurpose = 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' | 'SELLER_ID' | 'PRODUCT';
 
 export const MAX_EDGE = 2048;
 export const JPEG_QUALITY = 0.85;

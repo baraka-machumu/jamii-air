@@ -3,12 +3,13 @@
 // (or after a rejection, on Apply again) it is the form: shop name, what you sell (a category and a
 // line), region, payout network and number (in your name), the name on your ID, the NIDA number, a
 // photo of the ID and the seller rules → Send application. Then "Application in review" with what
-// was sent; a rejection shows Kidili's reason. An approved seller is sent on to My shop.
+// was sent; a rejection shows Kidili's reason. An approved seller is sent on to My shop, or to New
+// product when they came from + → Sell a product (?next=product, K6b).
 // The ID photo is uploaded with purpose SELLER_ID: private to Kidili's reviewers, deleted on a
 // rejection (NFR-11), so it is never shown back here.
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -39,9 +40,10 @@ export default function ApplyToSell() {
   const { t } = useTranslation();
   const { space } = useTheme();
   const seller = useMySeller();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [again, setAgain] = useState(false);
 
-  if (seller.data?.isSeller) return <Redirect href="/my-shop" />;
+  if (seller.data?.isSeller) return <Redirect href={next === 'product' ? '/product/edit' : '/my-shop'} />;
 
   let body;
   if (!seller.data) {

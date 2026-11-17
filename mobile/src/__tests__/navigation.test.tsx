@@ -91,7 +91,7 @@ describe('Create menu (§16.5)', () => {
 });
 
 describe("Home's top tabs (BR-BN-03)", () => {
-  it('opens on Posts; Stories and The Ocean are live; Shops says it is coming', async () => {
+  it('opens on Posts; Stories, The Ocean and Shops are live', async () => {
     renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText("It's quiet here, for now")).toBeTruthy();
     expect(screen.getByTestId('home-posts').props.accessibilityState).toMatchObject({ selected: true });
@@ -101,7 +101,7 @@ describe("Home's top tabs (BR-BN-03)", () => {
     fireEvent.press(screen.getByTestId('home-ocean'));
     expect(await screen.findByText('Nothing in the Ocean yet. Post a video')).toBeTruthy();
     fireEvent.press(screen.getByTestId('home-shops'));
-    expect(await screen.findByText(/sellers Kidili has checked/)).toBeTruthy();
+    expect(await screen.findByText('Nothing on sale yet')).toBeTruthy();
     expect(screen.queryByText("It's quiet here, for now")).toBeNull();
 
     fireEvent.press(screen.getByTestId('home-posts'));
@@ -111,7 +111,7 @@ describe("Home's top tabs (BR-BN-03)", () => {
   it('keeps the chosen tab while the app is open', async () => {
     useHomeSection.setState({ section: 'shops' });
     renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText(/sellers Kidili has checked/)).toBeTruthy();
+    expect(await screen.findByText('Nothing on sale yet')).toBeTruthy();
   });
 });
 

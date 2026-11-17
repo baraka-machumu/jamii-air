@@ -5,6 +5,7 @@
 // The route is /u/:username, the same path as the share link (App Flow §12).
 // A private account the user does not follow (§8.2a) shows its header, a lock and "This account is
 // private" instead of the grid, its counts do not open the lists, and Follow becomes Requested.
+// A seller's profile has their shop card under the buttons (§16.10, K6b); it opens their shop.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { track } from '@/analytics';
 import { ApiError, errorMessage } from '@/api/errors';
 import { useProfile } from '@/api/people';
+import { useShop } from '@/api/shops';
 import { useStoryRing, useUserStories } from '@/api/stories';
 import { Button } from '@/components/Button';
 import { FollowButton } from '@/components/FollowButton';
@@ -28,7 +30,7 @@ import { adjustedFollowerCount, useFollowStore } from '@/people/follow';
 import { confirmBlock, useUnblock } from '@/safety/block';
 import { openReport } from '@/safety/report';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { squircle, touchTarget } from '@/theme/tokens';
 import { EmptyState } from '@/components/EmptyState';
 
 export default function UserProfile() {
@@ -42,6 +44,7 @@ export default function UserProfile() {
   const stories = useUserStories(profile.data?.id);
   const ring = useStoryRing(profile.data?.id, stories.data);
   const chosen = useFollowStore((s) => (profile.data ? s.chosen[profile.data.id] : undefined));
+  const shop = useShop(profile.data && !profile.data.isBlockedByMe ? profile.data.id : undefined).data;
   const unblock = useUnblock();
   const [unblocking, setUnblocking] = useState(false);
 
@@ -124,6 +127,20 @@ export default function UserProfile() {
               {!user.isMe && user.followsMe && !blocked && (
                 <Text variant="caption" muted style={[styles.textCenter, { marginTop: space.xs }]}>{t('people.followsYou')}</Text>
               )}
+              {shop && !blocked ? (
+                <Pressable onPress={() => router.push({ pathname: '/shop/[sellerId]', params: { sellerId: shop.sellerId } })}
+                  accessibilityRole="button" accessibilityLabel={t('shops.openShop', { shop: shop.shopName })} testID="profile-shop-card"
+                  style={({ pressed }) => [styles.shop, { marginTop: space.sm, backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}>
+                  <View style={[styles.shopIcon, { backgroundColor: colors.primarySoft }]}>
+                    <Icon name="bag" size={20} color={colors.primary} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text variant="bodyStrong" numberOfLines={1}>{shop.shopName}</Text>
+                    <Text variant="caption" muted numberOfLines={1}>{t('shops.productsOnSale', { count: shop.productsOnSale })}</Text>
+                  </View>
+                  <View style={styles.chevron}><Icon name="back" size={18} color={colors.textMuted} /></View>
+                </Pressable>
+              ) : null}
             </View>
           </>
         }
@@ -153,4 +170,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
   more: { width: touchTarget, height: touchTarget, alignItems: 'flex-end', justifyContent: 'center' },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
+  shopIcon: { width: 40, height: 40, borderRadius: squircle(40), alignItems: 'center', justifyContent: 'center' },
+  chevron: { transform: [{ rotate: '180deg' }] },
 });

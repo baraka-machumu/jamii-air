@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -493,6 +493,20 @@ palette and flows stay; this pass adds what a person would have put there.
   twice); New post's tiles say Camera · Gallery · Video · Record under their icons; times read
   "just now", "5m", "2h", "3d", "2w" ("sasa hivi", "dak 5"…); buttons give a little (scale 0.97)
   as well as dimming when pressed.
+
+### 16.15 Shops (K6b, 2026-11-18)
+
+Drawn in code from App Flow §16.8–§16.9 (the stage's drawing was skipped, as for K3 and K4), in
+Baraza's shapes. **Product card:** a white card with a 16 px radius and a hairline, a square photo
+(blurhash until it loads), the name on up to two lines, the price in terracotta, the shop in muted
+caption; *Out of stock* as a small pill over the photo's corner. Two to a row with a 10 px gap; a
+lone last card stays half wide. **Category pills:** one scrolling line, the chosen one filled in
+terracotta like Home's pills. **Product page:** photos as 24 px-radius squares that page sideways
+with a *2 / 5* pill; option chips filled when chosen, struck through and faded when sold out; the
+shop as a card row with its squircle photo and a soft **Message** button; delivery and pick-up in a
+bordered box with icons (bag, check), never emoji. **New product:** the Apply to sell form's
+sections; photo thumbnails 88 px with a terracotta border and *Cover* pill on the first and a round
+✕ badge on each. Empty Shops and an empty shop use `EmptyState` with the shop doodle (§16.14).
 
 ### 16.10 Not changed
 

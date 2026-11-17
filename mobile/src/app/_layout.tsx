@@ -162,6 +162,9 @@ function RootStack() {
           <Stack.Screen name="room/members/[id]" />
           <Stack.Screen name="sell" />
           <Stack.Screen name="my-shop" />
+          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="product/edit" />
+          <Stack.Screen name="shop/[sellerId]" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarding}>
           <Stack.Screen name="onboarding/index" />

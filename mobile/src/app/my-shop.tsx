@@ -1,15 +1,19 @@
 // My shop (App Flow §16.9 steps 3–4; BR-SH-03/04, Q-K5, Kidili K6a), from Profile → the shop card
 // or the menu. The shop as Kidili approved it; a suspension and its reason (BR-SH-03: the products
 // are hidden, open orders go on); the one delivery fee per shop order and whether buyers may pick
-// up; where payouts go and when (D-20, Q-K3, D-22). Products and Orders join it in K6b and K6c.
+// up; where payouts go and when (D-20, Q-K3, D-22); and Products (K6b): New product, then each of
+// the seller's products with its photo, price and state — on sale, paused, hidden by Kidili, photos
+// still being processed, out of stock — which opens its page. Orders join it in K6c.
 // Someone who is not a seller is sent to Apply to sell.
 import { useQueryClient } from '@tanstack/react-query';
-import { Redirect } from 'expo-router';
+import { Image } from 'expo-image';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { MAX_DELIVERY_FEE, type MyShop, NETWORK_NAME, type PayoutNetwork, updateShop, useMySeller } from '@/api/sellers';
+import { type MyProduct, useMyProducts } from '@/api/shops';
 import { Button } from '@/components/Button';
 import { FormMessage } from '@/components/FormScreen';
 import { Header } from '@/components/Header';
@@ -22,6 +26,7 @@ import { TextField } from '@/components/TextField';
 import { showToast } from '@/components/Toast';
 import { formatTzs } from '@/i18n/format';
 import { useTheme } from '@/theme/ThemeProvider';
+import { radius as radii } from '@/theme/tokens';
 
 export default function MyShopScreen() {
   const { t } = useTranslation();
@@ -120,12 +125,76 @@ function Shop({ shop }: { shop: MyShop }) {
           </View>
         </View>
 
+        <Products suspended={shop.suspended} />
+
         <View style={[styles.box, card, { gap: space.xs }]}>
-          <Text variant="bodyStrong">{t('sellers.productsSoonTitle')}</Text>
-          <Text variant="caption" muted>{t('sellers.productsSoonBody')}</Text>
+          <Text variant="bodyStrong">{t('sellers.ordersSoonTitle')}</Text>
+          <Text variant="caption" muted>{t('sellers.ordersSoonBody')}</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** My shop → Products (§16.9 step 3): New product, then every product but the deleted ones. */
+function Products({ suspended }: { suspended: boolean }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { space } = useTheme();
+  const products = useMyProducts();
+  const items = products.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <View style={{ gap: space.sm }}>
+      <View style={styles.switchRow}>
+        <Text variant="title" accessibilityRole="header" style={styles.fill}>{t('shops.products')}</Text>
+        <Button kind="soft" label={t('shops.newProduct')} onPress={() => router.push('/product/edit')} disabled={suspended}
+          testID="shop-new-product" />
+      </View>
+      {products.isPending ? <Spinner /> : products.isError ? (
+        <View style={{ gap: space.xs }}>
+          <Text muted>{errorMessage(products.error, t)}</Text>
+          <Button kind="secondary" label={t('common.retry')} onPress={() => void products.refetch()} />
+        </View>
+      ) : items.length === 0 ? (
+        <Text muted>{t('shops.noProductsYet')}</Text>
+      ) : (
+        <View style={{ gap: space.xs }}>
+          {items.map((p) => <ProductRow key={p.id} product={p} />)}
+          {products.hasNextPage ? (
+            <Button kind="secondary" label={t('shops.showMore')} loading={products.isFetchingNextPage}
+              onPress={() => void products.fetchNextPage()} />
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ProductRow({ product }: { product: MyProduct }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const state = product.hiddenReason ? { text: t('shops.stateHidden'), color: colors.danger }
+    : product.status === 'PAUSED' ? { text: t('shops.statePaused'), color: colors.textMuted }
+    : !product.cover ? { text: t('shops.stateProcessing'), color: colors.textMuted }
+    : product.stockTotal === 0 ? { text: t('shops.outOfStock'), color: colors.danger }
+    : { text: t('shops.stateOnSale', { count: product.stockTotal }), color: colors.success };
+  return (
+    <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })} accessibilityRole="button"
+      accessibilityLabel={`${product.name}, ${formatTzs(product.priceTzs)}, ${state.text}`} testID={`my-product-${product.id}`}
+      style={({ pressed }) => [styles.productRow, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }]}>
+      <View style={[styles.productThumb, { backgroundColor: colors.surfaceMuted }]}>
+        {product.cover?.thumbUrl ? (
+          <Image source={{ uri: product.cover.thumbUrl }} placeholder={product.cover.blurhash ? { blurhash: product.cover.blurhash } : undefined}
+            style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+        ) : <Icon name="image" size={20} color={colors.textMuted} />}
+      </View>
+      <View style={styles.fill}>
+        <Text variant="bodyStrong" numberOfLines={1}>{product.name}</Text>
+        <Text variant="caption" numberOfLines={1}>{formatTzs(product.priceTzs)}</Text>
+        <Text variant="caption" color={state.color} numberOfLines={1}>{state.text}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -137,4 +206,6 @@ const styles = StyleSheet.create({
   tile: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   box: { borderWidth: 1, padding: 14 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  productRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radii.lg, padding: 10 },
+  productThumb: { width: 56, height: 56, borderRadius: radii.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
 });

@@ -3,8 +3,8 @@
 // tiles, Story and Udaku update below them, Sell a product as a wide row. Each item switches on in
 // its stage (Plan K1.3 → K2–K6); until then its tile is faded, says "Coming soon" and does nothing.
 // Ocean video (K2) is New post for a video only: every video post is in The Ocean (ADR-016). Story
-// (K3) opens New story. Sell a product (K6a) opens Apply to sell, which sends an approved seller on to
-// My shop until New product arrives (K6b).
+// (K3) opens New story. Sell a product opens Apply to sell (K6a), which sends an approved seller
+// straight on to New product (K6b).
 import { type Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -22,7 +22,7 @@ const HREF: Partial<Record<Key, Href>> = {
   story: '/story/new',
   ocean: { pathname: '/create', params: { kind: 'video' } },
   udaku: '/room/pick',
-  sell: '/sell',
+  sell: { pathname: '/sell', params: { next: 'product' } },
 };
 
 export function openCreateMenu(): void {

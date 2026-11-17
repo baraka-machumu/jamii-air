@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.21 (2026-11-09: I.2 icons, never emoji: Your rooms previews, the empty report queue) · 1.20 (2026-11-04: §16.11 the portal's Seller applications as built in K6a) · 1.19 (2026-11-04: §16.9 Apply to sell and My shop as built in K6a; Sell a product live in the Create menu; Start selling / My shop in the profile menu; seller decisions in Activity) · 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.22 (2026-11-18: K6b catalogue as built: Home · Shops, the product page, New and Edit product, My shop → Products, a seller's shop from their profile; §16.8–§16.10) · 1.21 (2026-11-09: I.2 icons, never emoji: Your rooms previews, the empty report queue) · 1.20 (2026-11-04: §16.11 the portal's Seller applications as built in K6a) · 1.19 (2026-11-04: §16.9 Apply to sell and My shop as built in K6a; Sell a product live in the Create menu; Start selling / My shop in the profile menu; seller decisions in Activity) · 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -780,6 +780,20 @@ Nothing in the menu says "Coming soon" any more.
 7. **While D-21 is pending**, Checkout ends at "Payments are coming soon" and no order is created;
    everything before it works.
 
+**As built (K6b, 2026-11-18):** **Home · Shops** (`ShopsTab`): *Search products and shops*, the
+category pills (All, then each category), and the products on sale two to a row — photo, name,
+price, shop, *Out of stock* over the photo when nothing is left — newest first, more on scroll,
+pull to refresh. Empty: a drawing and *Nothing on sale yet*; a search or category with nothing says
+*Nothing matches that*. A product opens **Product** (`/product/:id`): the photos to swipe through
+with *2 / 5* over them, name, price, category, the options as chips (an option with no stock is
+struck through and cannot be chosen; *n left* under them), the shop (photo, name, @username and
+region; opens the profile) with **Message**, the delivery fee per order or *Free delivery*, *You can
+pick it up* when possible, and the description. The cart, the + on each card, Buy now and checkout
+arrive with K6c: until then the button is **Message the seller**, with a line that paying in the app
+is coming soon. ⋯ → **Report product** (BR-SH-15). The seller's own product shows Kidili's reason
+when it was hidden, *Paused*, a suspended shop, photos still being prepared or failed, and Edit,
+Pause / Put back on sale and Delete (⋯).
+
 ### 16.9 Shops — selling (BR-SH-02–04, 11–12) — *Apply to sell*, admin *Seller applications*
 
 1. **Apply to sell** (+ → Sell a product, or Profile → Start selling): steps *Apply → Kidili
@@ -817,11 +831,28 @@ who is not a seller is sent to Apply to sell. My profile shows the shop card und
 a seller (it opens My shop); the public profile's shop card and Shop tab come with products (K6b).
 The seller rules' wording is a draft for the owner to confirm.
 
+**As built (K6b, 2026-11-18):** **+ → Sell a product** opens Apply to sell, which sends an approved
+seller straight on to **New product** (`/product/edit`); My shop's *New product* opens it too.
+New product, on one screen: **Photos** (up to 10 from the camera or the gallery; the first is the
+cover, a tap on another makes it the cover, ✕ removes one), **Details** (name 2–80, category chips,
+price in whole shillings typed with or without commas, an optional description), **Stock** (one
+number, or *It comes in options*: rows of a name and a stock, at least one, names unique, *Add an
+option* up to 20), **Getting it to the buyer** (the shop's one delivery fee per order, set in My
+shop, and *Buyers can pick it up*, which shows only when the shop offers pick-up). **List product**
+uploads the photos (purpose `PRODUCT`) and sends the product with an Idempotency-Key, then opens its
+page. The same screen edits a product (`/product/edit?id=`): photos kept or removed, options keep
+their ids. A suspended shop sees why and cannot list or edit. **My shop → Products** lists every
+product but the deleted ones with its photo, price and state — *On sale · n in stock*, *Paused*,
+*Hidden by Kidili*, *Getting the photos ready*, *Out of stock* — and opens its page; Orders say
+*coming soon* (K6c).
+
 ### 16.10 Profile changes — *Profile*
 
 Header as §8.3; a story ring on the avatar when there is a story; **Edit profile** and **Share
 profile**; the shop card for sellers. Tabs **Posts · Ocean · Shop** (Shop only for sellers). The
 menu gains **Saved**, **My orders** and **Start selling** / **My shop**.
+
+**As built (K6b, 2026-11-18):** someone else's profile shows their shop card under the buttons when they sell (the shop's name and how many products are on sale); it opens **their shop** (`/shop/:sellerId`): the shop card with the delivery fee, pick-up and **Message**, then their products on sale two to a row. A separate Shop tab beside Posts was not built: the card and the shop page do its work.
 
 **As built in K1.5:** ☰ on My profile opens that menu with **Saved** and **Settings** (My orders
 and My shop join it in K6). **Since K6a:** **Start selling** (its line says *Application in review*

@@ -309,7 +309,9 @@ function Bubble({ message: m, mine, head, onLongPress, onPhoto, onPost, onStory 
           <Pressable onPress={() => m.story!.available && onStory(mine ? head.other.id : me ?? '')} disabled={!m.story.available}
             accessibilityRole="button" style={styles.storyRef}>
             {m.story.thumbUrl ? <Image source={{ uri: m.story.thumbUrl }} style={styles.storyThumb} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
-            <Text variant="caption" color={ink} style={styles.fill}>
+            {/* flexShrink, not flex: 1 — flex gives the label no width of its own, so a short reply
+                ("Good look") set the bubble's width and the label wrapped a few letters a line. */}
+            <Text variant="caption" color={ink} style={styles.shrink}>
               {m.story.available ? (mine ? t('chat.repliedToTheirStory') : t('chat.repliedToYourStory')) : t('chat.storyGone')}
             </Text>
           </Pressable>
@@ -356,6 +358,7 @@ function PendingBubble({ pending, onRetry, onDiscard }: { pending: PendingMessag
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   textCenter: { textAlign: 'center' },
   italic: { fontStyle: 'italic' },

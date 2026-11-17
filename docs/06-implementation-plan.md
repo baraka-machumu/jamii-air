@@ -408,6 +408,7 @@ Tracker with every task, its priority and its column: [`docs/backlog/kidili.md`]
 | I.2 | Icons instead of emoji and typed symbols (app review, 2026-11-09): Your rooms previews, chat ticks and the poll vote use the app's icons; the portal's back links, verified mark, menu tick and empty report queue use lucide; push text and API docs in words; rule (emoji only where users react or write) in Design Brief §4.4; Review; on UAT and over EAS Update `cfd234a7` (2026-11-09), new `preview` APK; device check I.b | mobile · admin |
 | I.3 | Fix (owner, 2026-11-11): opening or joining an Udaku room with a photo or video post closed the app — the room card gave the media no author; the host is now the author, and `PostMedia` takes only what it uses; Review; on the phone over EAS Update `31a1f90b` (2026-11-12) | mobile |
 | I.4 | Profile without the purple cover (owner, 2026-11-12): photo with the name beside it, + and ☰ at the top right; purple stays elsewhere; Design Brief §16.8; Review; on the phone over EAS Update `31a1f90b` (2026-11-12) | mobile |
+| I.5 | Fix (owner, 2026-11-12): "Replied to your story" in a chat bubble wrapped a few letters a line beside the thumbnail; the label now keeps its width; Review | mobile |
 | **K2.1** | ✅ `post_views`, `fn_record_post_view`, `fn_get_ocean_feed`, procedure tests | db |
 | K2.2 | ✅ `GET /ocean`, `POST /posts/:id/view`, e2e | api |
 | K2.3 | ✅ Ocean pager, one player, sound, rail, preload rule; ✅ comments as a sheet over the video (K2.3b, 2026-11-03) | mobile |

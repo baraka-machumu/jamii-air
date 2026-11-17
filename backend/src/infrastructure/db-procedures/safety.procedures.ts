@@ -8,7 +8,7 @@ import type { Cursor } from '../../common/pagination/cursor.js';
 import { ProcedureRunner } from './procedure-runner.js';
 
 export type BlockedUserRow = getBlockedUsers.Result;
-export type ReportTarget = 'USER' | 'POST' | 'COMMENT' | 'STORY' | 'MESSAGE' | 'ROOM' | 'ROOM_POST';
+export type ReportTarget = 'USER' | 'POST' | 'COMMENT' | 'STORY' | 'MESSAGE' | 'ROOM' | 'ROOM_POST' | 'PRODUCT';
 export type ReportReason = 'SPAM' | 'NUDITY' | 'HARASSMENT' | 'HATE' | 'VIOLENCE' | 'FALSE_INFORMATION' | 'OTHER';
 
 /** Blocks, reports and account deletion (Schema §7.2, §7.3, §7.8). */

@@ -11,9 +11,10 @@ import { AdminProcedures } from '../../infrastructure/db-procedures/admin.proced
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
 import { SellersProcedures } from '../../infrastructure/db-procedures/sellers.procedures.js';
+import { ShopsProcedures } from '../../infrastructure/db-procedures/shops.procedures.js';
 import { NotificationJobs } from '../../infrastructure/queue/queue.module.js';
 import type {
-  AuditQuery, CreateAdminDto, CreateInviteDto, ReportsQuery, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UsersQuery,
+  AuditQuery, CreateAdminDto, CreateInviteDto, ProductsQuery, ReportsQuery, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UsersQuery,
 } from './admin.dto.js';
 
 const DAY_MS = 24 * 3_600_000;
@@ -30,6 +31,7 @@ export class AdminService {
     private readonly statuses: UserStatusCache,
     private readonly storage: StorageService,
     private readonly sellers: SellersProcedures,
+    private readonly shops: ShopsProcedures,
     private readonly notifications: NotificationJobs,
   ) {}
 
@@ -130,6 +132,22 @@ export class AdminService {
 
   async setSellerSuspended(adminId: string, userId: string, suspended: boolean, note: string) {
     return this.toPortal(await this.sellers.setSuspended(adminId, userId, suspended, note));
+  }
+
+  // ── Products (BR-SH-15) ──
+
+  async products(adminId: string, q: ProductsQuery) {
+    const size = clampLimit(q.limit);
+    const rows = await this.shops.adminList(adminId, q.filter ?? null, q.q?.trim() || null, decodeCursor(q.cursor), size);
+    return this.page(rows, size, (r) => ({ time: r.created_at!, id: r.product_id! }));
+  }
+
+  async product(adminId: string, productId: string) {
+    return this.toPortal(await this.shops.adminGet(adminId, productId));
+  }
+
+  async setProductHidden(adminId: string, productId: string, hidden: boolean, note: string, reportId?: string) {
+    return this.toPortal(await this.shops.adminSetHidden(adminId, productId, hidden, note, reportId ?? null));
   }
 
   async rooms(adminId: string, q: RoomsQuery) {

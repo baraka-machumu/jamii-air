@@ -6,13 +6,14 @@ import { AdminAuth, type AuthAdmin, CurrentAdmin } from '../../common/admin-auth
 import { PageQuery } from '../users/users.dto.js';
 import {
   AuditQuery, CreateAdminDto, CreatedAdmin, CreateInviteDto, DashboardQuery, ModerationDto, NoteDto, ReportsQuery,
-  RevokeInviteDto, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
+  ProductsQuery, RevokeInviteDto, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
 } from './admin.dto.js';
 import {
   AdminAccountList, AdminAccountState, AdminDashboard, AdminPost, AdminReportDetail, AdminReportPage, AdminUserDetail, AdminUserPage,
   AdminRoomDetail, AdminRoomPage, AuditPage, CommentState, CreatedInvite, InvitePage, PostState, MessageState, ReportState, RevokedInvite,
   RevokedSessions, RoomPostState, RoomState, RoomVerifiedState, StoryState, UserState, UserVerifiedState,
   AdminSellerApplication, AdminSellerApplicationPage, SellerApplicationDecision, SellerIdPhoto, SellerState,
+  AdminProduct, AdminProductPage, ProductHiddenState,
 } from './admin.responses.js';
 import { AdminService } from './admin.service.js';
 
@@ -196,6 +197,36 @@ export class AdminController {
   @ApiResponse({ status: 200, type: SellerState })
   reinstateSeller(@CurrentAdmin() a: AuthAdmin, @Param('userId', ParseUUIDPipe) userId: string, @Body() dto: NoteDto) {
     return this.admin.setSellerSuspended(a.id, userId, false, dto.note);
+  }
+
+  @Get('products')
+  @ApiOperation({ summary: 'Products, newest first, with their shop and open reports (BR-SH-15, App Flow §16.11)' })
+  @ApiResponse({ status: 200, type: AdminProductPage })
+  products(@CurrentAdmin() a: AuthAdmin, @Query() q: ProductsQuery) {
+    return this.admin.products(a.id, q);
+  }
+
+  @Get('products/:id')
+  @ApiOperation({ summary: 'A product in any state: photos, options, shop, open reports, moderation history' })
+  @ApiResponse({ status: 200, type: AdminProduct })
+  product(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string) {
+    return this.admin.product(a.id, id);
+  }
+
+  @Post('products/:id/hide')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Hide a product from Shops (BR-SH-15); the seller sees the note as the reason' })
+  @ApiResponse({ status: 200, type: ProductHiddenState })
+  hideProduct(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setProductHidden(a.id, id, true, dto.note, dto.reportId);
+  }
+
+  @Post('products/:id/unhide')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Put a hidden product back on sale' })
+  @ApiResponse({ status: 200, type: ProductHiddenState })
+  unhideProduct(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ModerationDto) {
+    return this.admin.setProductHidden(a.id, id, false, dto.note, dto.reportId);
   }
 
   @Get('rooms')

@@ -11,6 +11,7 @@ import { PostsProcedures } from './posts.procedures.js';
 import { ProcedureRunner } from './procedure-runner.js';
 import { RoomsProcedures } from './rooms.procedures.js';
 import { SellersProcedures } from './sellers.procedures.js';
+import { ShopsProcedures } from './shops.procedures.js';
 import { SafetyProcedures } from './safety.procedures.js';
 import { StoriesProcedures } from './stories.procedures.js';
 import { SystemProcedures } from './system.procedures.js';
@@ -20,8 +21,8 @@ import { UsersProcedures } from './users.procedures.js';
 @Global()
 @Module({
   providers: [ProcedureRunner, SystemProcedures, AuthProcedures, UsersProcedures, MediaProcedures, PostsProcedures, EngagementProcedures, NotificationsProcedures, SafetyProcedures,
-    StoriesProcedures, ChatProcedures, RoomsProcedures, SellersProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
+    StoriesProcedures, ChatProcedures, RoomsProcedures, SellersProcedures, ShopsProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
   exports: [ProcedureRunner, SystemProcedures, AuthProcedures, UsersProcedures, MediaProcedures, PostsProcedures, EngagementProcedures, NotificationsProcedures, SafetyProcedures,
-    StoriesProcedures, ChatProcedures, RoomsProcedures, SellersProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
+    StoriesProcedures, ChatProcedures, RoomsProcedures, SellersProcedures, ShopsProcedures, AdminAuthProcedures, AdminProcedures, MaintenanceProcedures],
 })
 export class DbProceduresModule {}

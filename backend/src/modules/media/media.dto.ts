@@ -19,13 +19,13 @@ export function limitsFor(kind: 'IMAGE' | 'VIDEO'): { mimeTypes: readonly string
 }
 
 export class CreateUploadDto {
-  @ApiProperty({ enum: ['IMAGE', 'VIDEO'], description: 'VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE or a SELLER_ID' })
+  @ApiProperty({ enum: ['IMAGE', 'VIDEO'], description: 'VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE, a SELLER_ID or a PRODUCT' })
   @IsIn(['IMAGE', 'VIDEO'])
   kind!: 'IMAGE' | 'VIDEO';
 
-  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID'], description: 'MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins' })
-  @IsIn(['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID'])
-  purpose!: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' | 'SELLER_ID';
+  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID', 'PRODUCT'], description: 'MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins. PRODUCT: a photo of a product a seller lists' })
+  @IsIn(['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID', 'PRODUCT'])
+  purpose!: 'POST' | 'AVATAR' | 'STORY' | 'MESSAGE' | 'ROOM_POST' | 'SELLER_ID' | 'PRODUCT';
 
   @ApiProperty({
     enum: ACCEPTED_MIME_TYPES,
@@ -52,7 +52,7 @@ export class UploadIntent {
 export class MediaStatus {
   @ApiProperty() id!: string;
   @ApiProperty({ enum: ['IMAGE', 'VIDEO'] }) kind!: string;
-  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID'] }) purpose!: string;
+  @ApiProperty({ enum: ['POST', 'AVATAR', 'STORY', 'MESSAGE', 'ROOM_POST', 'SELLER_ID', 'PRODUCT'] }) purpose!: string;
   @ApiProperty({ enum: ['PENDING_UPLOAD', 'UPLOADED', 'PROCESSING', 'READY', 'FAILED', 'DELETED'] }) status!: string;
   @ApiProperty({ nullable: true, type: Number, description: 'Video only, once processed' }) durationMs!: number | null;
   @ApiProperty({ nullable: true, type: Number }) width!: number | null;

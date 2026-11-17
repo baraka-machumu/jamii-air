@@ -40,6 +40,7 @@ enum MediaPurpose {
   MESSAGE // a photo in a chat, private to its two people (BR-CH-01, Kidili K5)
   ROOM_POST // a photo or video a host posts in an Udaku room (BR-UD-02, Kidili K4)
   SELLER_ID // the photo of a seller applicant's ID, private to admins (NFR-11, Kidili K6a)
+  PRODUCT // a photo of a product a seller lists (BR-SH-04, Kidili K6b)
 
   @@map("media_purpose")
 }
@@ -104,6 +105,7 @@ enum ReportTargetType {
   MESSAGE // BR-CH-08 (Kidili K5)
   ROOM // BR-UD-09 (Kidili K4)
   ROOM_POST // BR-UD-09 (Kidili K4)
+  PRODUCT // BR-SH-15 (Kidili K6b)
 
   @@map("report_target_type")
 }
@@ -153,6 +155,8 @@ enum ModerationActionType {
   REJECT_SELLER
   SUSPEND_SELLER // D-17: hides the seller's products
   REINSTATE_SELLER
+  HIDE_PRODUCT // BR-SH-15 (Kidili K6b)
+  UNHIDE_PRODUCT
 
   @@map("moderation_action_type")
 }
@@ -393,6 +397,7 @@ model MediaAsset {
   roomAvatarOf  Room?              @relation("RoomAvatar")
   roomPostMedia RoomPostMedia?
   sellerIdOf    SellerApplication?
+  productMedia  ProductMedia?
 
   @@index([ownerId, createdAt(sort: Desc)])
   @@index([status, updatedAt])
@@ -996,8 +1001,72 @@ model Seller {
 
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   application SellerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  products    Product[]
 
   @@map("sellers")
+}
+
+// ───────────── Kidili K6b: the catalogue (BR-SH-01, 04, 05, 15; Schema §28) ─────────────
+
+enum ProductStatus {
+  ACTIVE // on sale, unless hidden by an admin or the seller is suspended
+  PAUSED // the seller took it off sale for now
+  DELETED // kept for orders that name it (K6c); its photos are deleted
+
+  @@map("product_status")
+}
+
+model Product {
+  id            String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sellerId      String        @map("seller_id") @db.Uuid
+  name          String        @db.VarChar(80)
+  category      ShopCategory
+  description   String?       @db.VarChar(2000)
+  priceTzs      BigInt        @map("price_tzs")
+  pickupAllowed Boolean       @default(true) @map("pickup_allowed") // and the seller offers pick-up
+  status        ProductStatus @default(ACTIVE)
+  hiddenAt      DateTime?     @map("hidden_at") @db.Timestamptz // an admin hid it (BR-SH-15)
+  hiddenReason  String?       @map("hidden_reason") @db.VarChar(500)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @default(now()) @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz
+
+  seller     Seller             @relation(fields: [sellerId], references: [userId], onDelete: Cascade)
+  media      ProductMedia[]
+  options    ProductOption[]
+  reports    Report[]
+  modActions ModerationAction[]
+
+  @@index([sellerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("products")
+}
+
+model ProductMedia {
+  productId String @map("product_id") @db.Uuid
+  mediaId   String @unique @map("media_id") @db.Uuid
+  position  Int    @default(0) @db.SmallInt
+
+  product Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([productId, position])
+  @@map("product_media")
+}
+
+// Every product has at least one option; a product without choices has one with no label.
+model ProductOption {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  productId String    @map("product_id") @db.Uuid
+  label     String?   @db.VarChar(40) // e.g. "Terracotta"; null = the product has no options
+  stock     Int       @default(0)
+  reserved  Int       @default(0) // held while a payment is in progress (K6d)
+  position  Int       @default(0) @db.SmallInt
+  removedAt DateTime? @map("removed_at") @db.Timestamptz // kept for orders that name it (K6c)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+  @@map("product_options")
 }
 
 // ───────────── Notifications (notifications, Plan 1.9) ─────────────
@@ -1035,6 +1104,7 @@ model Report {
   targetMessageId  String?          @map("target_message_id") @db.Uuid // BR-CH-08
   targetRoomId     String?          @map("target_room_id") @db.Uuid // BR-UD-09
   targetRoomPostId String?          @map("target_room_post_id") @db.Uuid // BR-UD-09
+  targetProductId  String?          @map("target_product_id") @db.Uuid // BR-SH-15
   reportedUserId   String           @map("reported_user_id") @db.Uuid
   reason           ReportReason
   details          String?          @db.VarChar(1000)
@@ -1053,6 +1123,7 @@ model Report {
   targetMessage  Message?           @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
   targetRoom     Room?              @relation(fields: [targetRoomId], references: [id], onDelete: SetNull)
   targetRoomPost RoomPost?          @relation(fields: [targetRoomPostId], references: [id], onDelete: SetNull)
+  targetProduct  Product?           @relation(fields: [targetProductId], references: [id], onDelete: SetNull)
   actions        ModerationAction[]
 
   @@index([status, createdAt])
@@ -1063,6 +1134,7 @@ model Report {
   @@index([targetMessageId])
   @@index([targetRoomId])
   @@index([targetRoomPostId])
+  @@index([targetProductId])
   @@map("reports")
 }
 
@@ -1078,6 +1150,7 @@ model ModerationAction {
   targetMessageId  String?              @map("target_message_id") @db.Uuid
   targetRoomId     String?              @map("target_room_id") @db.Uuid
   targetRoomPostId String?              @map("target_room_post_id") @db.Uuid
+  targetProductId  String?              @map("target_product_id") @db.Uuid
   note             String               @db.VarChar(500)
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
@@ -1090,6 +1163,7 @@ model ModerationAction {
   targetMessage  Message?  @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
   targetRoom     Room?     @relation(fields: [targetRoomId], references: [id], onDelete: SetNull)
   targetRoomPost RoomPost? @relation(fields: [targetRoomPostId], references: [id], onDelete: SetNull)
+  targetProduct  Product?  @relation(fields: [targetProductId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([targetUserId])

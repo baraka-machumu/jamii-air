@@ -67,7 +67,7 @@ export class AdminDashboard {
 export class AdminReportItem {
   @ApiProperty() reportId!: string;
   @ApiProperty() status!: string;
-  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST'] }) targetType!: string;
+  @ApiProperty({ enum: ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST', 'PRODUCT'] }) targetType!: string;
   @ApiProperty() reason!: string;
   @ApiProperty(S) details!: string | null;
   @ApiProperty() createdAt!: string;
@@ -82,7 +82,8 @@ export class AdminReportItem {
   @ApiProperty(S) targetMessageId!: string | null;
   @ApiProperty(S) targetRoomId!: string | null;
   @ApiProperty(S) targetRoomPostId!: string | null;
-  @ApiProperty({ ...S, description: 'Caption, comment excerpt, story or message text, room name or room post text' }) targetPreview!: string | null;
+  @ApiProperty(S) targetProductId!: string | null;
+  @ApiProperty({ ...S, description: 'Caption, comment excerpt, story or message text, room name, room post text or product name' }) targetPreview!: string | null;
   @ApiProperty(S) targetThumbUrl!: string | null;
   @ApiProperty() openReportsOnTarget!: number;
 }
@@ -140,6 +141,13 @@ export class ReportTarget {
   @ApiPropertyOptional(S) hiddenReason?: string | null;
   @ApiPropertyOptional({ type: 'array', items: { type: 'object' }, description: 'A room post\'s photos or video' }) media?: object[];
   @ApiPropertyOptional({ type: 'object', nullable: true, additionalProperties: true, description: 'A room post\'s poll, with its votes' }) poll?: object | null;
+  // A product (BR-SH-15): name, status, hiddenAt, hiddenReason, deletedAt and media as above.
+  @ApiPropertyOptional() productId?: string;
+  @ApiPropertyOptional() category?: string;
+  @ApiPropertyOptional(S) description?: string | null;
+  @ApiPropertyOptional() priceTzs?: number;
+  @ApiPropertyOptional() shopName?: string;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' }, description: 'A product\'s options: id, label, stock' }) options?: object[];
 }
 
 export class AdminReportDetail {
@@ -158,7 +166,7 @@ export class AdminReportDetail {
   @ApiProperty(S) reportedDisplayName!: string | null;
   @ApiProperty() reportedUserStatus!: string;
   @ApiProperty(S) reportedAvatarUrl!: string | null;
-  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content' }) target!: ReportTarget;
+  @ApiProperty({ type: ReportTarget, description: 'Post (with image), comment, story (with media, kept while the report is open), message, room, room post, product or user — including hidden or deleted content' }) target!: ReportTarget;
   @ApiProperty({ type: [ReportRef], nullable: true }) otherReports!: ReportRef[] | null;
   @ApiProperty({ type: [ModerationEntry], nullable: true }) userHistory!: ModerationEntry[] | null;
 }
@@ -425,6 +433,63 @@ export class SellerApplicationDecision {
 export class SellerState {
   @ApiProperty() userId!: string;
   @ApiProperty() suspended!: boolean;
+}
+
+// ── Products (BR-SH-15, App Flow §16.11) ──
+
+export class AdminProductItem {
+  @ApiProperty() productId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() category!: string;
+  @ApiProperty() priceTzs!: number;
+  @ApiProperty({ enum: ['ACTIVE', 'PAUSED', 'DELETED'] }) status!: string;
+  @ApiProperty(S) hiddenAt!: string | null;
+  @ApiProperty({ type: 'object', nullable: true, additionalProperties: true, description: 'feedUrl, thumbUrl, blurhash of the first ready photo' }) cover!: object | null;
+  @ApiProperty() sellerId!: string;
+  @ApiProperty() sellerUsername!: string;
+  @ApiProperty() shopName!: string;
+  @ApiProperty({ description: 'The shop is suspended: none of its products are on sale' }) sellerSuspended!: boolean;
+  @ApiProperty() openReports!: number;
+  @ApiProperty() createdAt!: string;
+}
+
+export class AdminProductPage {
+  @ApiProperty({ type: [AdminProductItem] }) items!: AdminProductItem[];
+  @ApiProperty(S) nextCursor!: string | null;
+}
+
+export class AdminProduct {
+  @ApiProperty() productId!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() category!: string;
+  @ApiProperty(S) description!: string | null;
+  @ApiProperty() priceTzs!: number;
+  @ApiProperty() pickupAllowed!: boolean;
+  @ApiProperty({ enum: ['ACTIVE', 'PAUSED', 'DELETED'] }) status!: string;
+  @ApiProperty(S) hiddenAt!: string | null;
+  @ApiProperty({ ...S, description: 'What the seller reads in My shop' }) hiddenReason!: string | null;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() updatedAt!: string;
+  @ApiProperty(S) deletedAt!: string | null;
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'Every photo: id, status, blurhash, feedUrl, thumbUrl, size' }) media!: object[];
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'id, label, stock' }) options!: object[];
+  @ApiProperty() sellerId!: string;
+  @ApiProperty() sellerUsername!: string;
+  @ApiProperty(S) sellerDisplayName!: string | null;
+  @ApiProperty(S) sellerAvatarUrl!: string | null;
+  @ApiProperty() sellerStatus!: string;
+  @ApiProperty() shopName!: string;
+  @ApiProperty() shopRegion!: string;
+  @ApiProperty() deliveryFeeTzs!: number;
+  @ApiProperty(S) sellerSuspendedAt!: string | null;
+  @ApiProperty(S) sellerSuspendedReason!: string | null;
+  @ApiProperty({ type: 'array', items: { type: 'object' }, description: 'Open reports on the product' }) reports!: object[];
+  @ApiProperty({ type: [ModerationEntry] }) history!: ModerationEntry[];
+}
+
+export class ProductHiddenState {
+  @ApiProperty() productId!: string;
+  @ApiProperty() hidden!: boolean;
 }
 
 export class StoryState {

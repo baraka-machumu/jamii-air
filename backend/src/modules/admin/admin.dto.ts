@@ -11,7 +11,7 @@ export const ADMIN_ROLES = ['SUPER_ADMIN', 'MODERATOR'] as const;
 export const ADMIN_STATUSES = ['ACTIVE', 'DISABLED'] as const;
 export const USER_STATUSES = ['ACTIVE', 'SUSPENDED', 'PENDING_DELETION'] as const;
 export const REPORT_STATUSES = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'] as const;
-export const REPORT_TYPES = ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST'] as const;
+export const REPORT_TYPES = ['USER', 'POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST', 'PRODUCT'] as const;
 
 // ── Auth ──────────────────────────────────────────────────────
 
@@ -91,6 +91,13 @@ export const SELLER_APPLICATION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] a
 
 export class SellerApplicationsQuery extends PageQuery {
   @ApiPropertyOptional({ enum: SELLER_APPLICATION_STATUSES, default: 'PENDING' }) @IsOptional() @IsIn(SELLER_APPLICATION_STATUSES) status?: string;
+}
+
+export const PRODUCT_FILTERS = ['HIDDEN', 'REPORTED', 'DELETED'] as const;
+
+export class ProductsQuery extends PageQuery {
+  @ApiPropertyOptional({ description: 'Product name, shop name or seller username (contains)' }) @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @ApiPropertyOptional({ enum: PRODUCT_FILTERS, description: 'Default: every product not deleted' }) @IsOptional() @IsIn(PRODUCT_FILTERS) filter?: string;
 }
 
 export const ROOM_STATES = ['OPEN', 'CLOSED', 'DELETED'] as const;

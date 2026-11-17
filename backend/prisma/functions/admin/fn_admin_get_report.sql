@@ -4,7 +4,8 @@
 -- while the report is open even after the story has ended (fn_maint_expire_stories; BR-ST-08).
 -- A message comes with only the 10 messages before it in that chat, oldest first: the admin sees
 -- what was reported and its context, never the whole conversation (BR-CH-08, BR-CH-09). A room
--- or a room post comes with what the room page needs to judge it (BR-UD-09, Kidili K4.2).
+-- or a room post comes with what the room page needs to judge it (BR-UD-09, Kidili K4.2); a product
+-- with its photos, price, options and shop (BR-SH-15, Kidili K6b).
 CREATE OR REPLACE FUNCTION fn_admin_get_report(p_admin_id uuid, p_report_id uuid)
 RETURNS TABLE (
   report_id uuid, status report_status, target_type report_target_type, reason report_reason,
@@ -85,6 +86,15 @@ BEGIN
                       'poll', fn__room_poll(NULL, x.id, true))
              FROM room_posts x JOIN rooms xr ON xr.id = x.room_id
              WHERE x.id = r.target_room_post_id)
+           WHEN 'PRODUCT' THEN (
+             SELECT jsonb_build_object('productId', x.id, 'name', x.name, 'category', x.category,
+                      'description', x.description, 'priceTzs', x.price_tzs, 'status', x.status,
+                      'createdAt', x.created_at, 'hiddenAt', x.hidden_at, 'hiddenReason', x.hidden_reason,
+                      'deletedAt', x.deleted_at, 'shopName', xs.shop_name,
+                      'media', COALESCE(fn__product_media(x.id, false), '[]'::jsonb),
+                      'options', fn__product_options(x.id))
+             FROM products x JOIN sellers xs ON xs.user_id = x.seller_id
+             WHERE x.id = r.target_product_id)
            ELSE jsonb_build_object('userId', ru.id, 'bio', ru.bio, 'postCount', ru.post_count)
          END,
          COALESCE((
@@ -93,9 +103,9 @@ BEGIN
            FROM reports o JOIN users ou ON ou.id = o.reporter_id
            WHERE o.id <> r.id AND o.target_type = r.target_type
              AND COALESCE(o.target_post_id, o.target_comment_id, o.target_story_id, o.target_message_id, o.target_room_id,
-                          o.target_room_post_id, o.reported_user_id)
+                          o.target_room_post_id, o.target_product_id, o.reported_user_id)
                = COALESCE(r.target_post_id, r.target_comment_id, r.target_story_id, r.target_message_id, r.target_room_id,
-                          r.target_room_post_id, r.reported_user_id)), '[]'::jsonb),
+                          r.target_room_post_id, r.target_product_id, r.reported_user_id)), '[]'::jsonb),
          COALESCE((
            SELECT jsonb_agg(hist.item ORDER BY hist.created_at DESC) FROM (
              SELECT m.created_at, jsonb_build_object('action', m.action, 'note', m.note, 'adminName', ma.display_name,

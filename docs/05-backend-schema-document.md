@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.14 (2026-11-04: Kidili K6a sellers in the database — `seller_applications`, `sellers`, eight procedures, the sealed NIDA number and the private ID photo; see §27) · 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.15 (2026-11-18: Kidili K6b catalogue in the database — `products`, `product_media`, `product_options`, seventeen procedures, product reports and the portal's hide; see §28) · 1.14 (2026-11-04: Kidili K6a sellers in the database — `seller_applications`, `sellers`, eight procedures, the sealed NIDA number and the private ID photo; see §27) · 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1244,9 +1244,7 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 
 | Stage | Table | Key columns (draft) | Notes |
 |---|---|---|---|
-| K6 Shops | `products` | `id`, `seller_id`, `name`, `category`, `description`, `price_tzs` (bigint), `pickup_allowed`, `status` (ACTIVE, PAUSED, HIDDEN, DELETED), `created_at` | Photos via `product_media` |
-| | `product_options` | `id`, `product_id`, `label` (e.g. "Terracotta"), `stock`, `reserved` | Stock reserved at payment start |
-| | `cart_items` | `user_id`, `product_option_id`, `quantity`, `added_at` | PK (user, option) |
+| K6 Shops | `cart_items` | `user_id`, `product_option_id`, `quantity`, `added_at` | PK (user, option) |
 | | `orders` | `id`, `number` (human, e.g. 2051), `buyer_id`, `seller_id`, `status` (TRD §19.4), `items_tzs`, `delivery_tzs`, `total_tzs`, `fulfilment` (DELIVERY, PICKUP), `address` (jsonb), `checkout_id`, timestamps per step | One per shop per checkout |
 | | `order_items` | `order_id`, `product_option_id`, `name_snapshot`, `price_tzs`, `quantity` | Prices frozen at checkout |
 | | `order_events` | `order_id`, `status`, `actor` (buyer, seller, admin, system), `note`, `at` | Every move; the timeline |
@@ -1254,7 +1252,6 @@ keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*`
 | | `payouts` | `id`, `order_id`, `seller_id`, `amount_tzs`, `msisdn`, `status`, `provider_ref`, `attempts`, timestamps | One per completed order |
 | | `ledger_entries` | `id`, `account` (BUYER_PAYMENT, HOLDING, SELLER_PAYABLE, PAYOUT, REFUND), `amount_tzs`, `payment_id` / `payout_id` / `order_id`, `at` | Double entry; sums to zero per transaction. No commission account for now (D-22); adding one later is a new enum value |
 | All | `notification_type` | new values per stage (SELLER_APPROVED, SELLER_REJECTED, ORDER_PAID, ORDER_SENT, ORDER_COMPLETED, PAYOUT_SENT, ORDER_PROBLEM) | Added in their own migration, as §18 did |
-| All | `reports.target_type` | adds PRODUCT (STORY, MESSAGE, ROOM and ROOM_POST are built: §24–§26) | Admin report flow unchanged |
 
 **Visibility.** Stories reuse `fn__can_see_content`; room posts are public to anyone who can see
 the room; messages are visible only to the conversation's two members; a seller's products are
@@ -1484,3 +1481,40 @@ reinstates them.
 
 **My shop (Q-K5).** `fn_update_seller_settings` sets the one delivery fee per shop order and
 whether pick-up is offered.
+
+## 28. Changes in version 1.15 (Kidili K6b of 2026-11-18, BRS §6.3)
+
+The catalogue (BR-SH-01, 04, 05, 15; D-17), built from the §20 draft rows `products` and
+`product_options`, which are removed (with the PRODUCT report target). Two migrations; the
+procedure tests are in `test/db/products.db-spec.ts` (9).
+
+| Migration | What it does |
+|---|---|
+| `k_products_enums` | `media_purpose` + `PRODUCT`; `report_target_type` + `PRODUCT`; `moderation_action_type` + `HIDE_PRODUCT`, `UNHIDE_PRODUCT`. |
+| `k_products` | New enum `product_status` (ACTIVE, PAUSED, DELETED). `products` (`seller_id` → `sellers`, `name` 2–80, `category` `shop_category`, `description` ≤ 2000, `price_tzs` bigint 100–100,000,000, `pickup_allowed`, `status`, `hidden_at` with `hidden_reason`, `deleted_at` exactly when DELETED), `product_media` (`product_id`, `media_id` unique, `position` 0–9) and `product_options` (`label` ≤ 40 or null, `stock` 0–100,000, `reserved` ≤ stock for payments in progress, `position` 0–19, `removed_at`; labels unique per product ignoring case among the options not removed). Shops indexes: on sale newest first, by category, and a trigram index on the name. `reports.target_product_id` and `moderation_actions.target_product_id`; `reports_target` and `reports_open_dedupe` take the new target. A product photo is never a video (`media_assets_video_is_post`). No grants on the new tables. New: `fn__assert_selling`, `fn__product_media`, `fn__product_cover`, `fn__product_options`, `fn__product_on_sale`, `fn__save_product_parts`, `fn_create_product`, `fn_update_product`, `fn_set_product_paused`, `fn_delete_product`, `fn_get_shop_products`, `fn_get_my_products`, `fn_get_product`, `fn_get_shop`, `fn_admin_list_products`, `fn_admin_get_product`, `fn_admin_set_product_hidden`. Changed: `fn_submit_report`, `fn_admin_list_reports` (returns `target_product_id`, so it is dropped and re-created) and `fn_admin_get_report`. |
+
+**On sale (`fn__product_on_sale`).** A buyer sees a product when it is ACTIVE, not hidden by an
+admin, its seller is neither suspended by Kidili nor anything but an ACTIVE account, at least one of
+its photos is READY, and there is no block either way. Shops (`fn_get_shop_products`) applies the
+same rule inline, newest first by `(created_at, id)`. The seller always sees their own products
+that are not deleted, with every photo and its state, and the reason when an admin hid one.
+
+**Photos and options (`fn__save_product_parts`).** New product and Edit product send the whole
+product. Photos are 1–10 of the seller's uploads with purpose PRODUCT, or photos the product already
+has; a photo left out is queued for deletion; new ones go to the media worker, and
+`fn_complete_media_processing` needs no change (a product photo publishes nothing). Options are
+either one option with no label (a product without choices) or 1–20 named ones. An option sent with
+its id keeps that row, so carts and orders (K6c) that name it follow it; an option left out gets
+`removed_at` rather than being deleted. Every option is removed first and the ones sent come back,
+so two options may swap labels in one edit.
+
+**Selling while suspended (D-17).** A suspended shop cannot list or edit (JA403 SELLER_SUSPENDED)
+but can pause or delete; its products are off sale until it is reinstated.
+
+**Deleting.** A product is never deleted outright: it becomes DELETED, kept for orders that name
+it, and its photos are deleted at once.
+
+**Reports and hiding (BR-SH-15).** A product on sale can be reported; the reported user is the
+seller. The portal hides a product with a note that the seller reads in My shop, and can put it
+back; both go to `moderation_actions` with `target_product_id`, and a report given is closed.
+

@@ -7,7 +7,7 @@ export const MODERATION_ACTIONS = [
   'SUSPEND_USER', 'REINSTATE_USER', 'REVOKE_USER_SESSIONS',
   'RESOLVE_REPORT', 'DISMISS_REPORT', 'REMOVE_STORY', 'REMOVE_MESSAGE',
   'HIDE_ROOM_POST', 'UNHIDE_ROOM_POST', 'CLOSE_ROOM', 'REOPEN_ROOM', 'VERIFY_ROOM', 'UNVERIFY_ROOM', 'VERIFY_USER', 'UNVERIFY_USER',
-  'APPROVE_SELLER', 'REJECT_SELLER', 'SUSPEND_SELLER', 'REINSTATE_SELLER',
+  'APPROVE_SELLER', 'REJECT_SELLER', 'SUSPEND_SELLER', 'REINSTATE_SELLER', 'HIDE_PRODUCT', 'UNHIDE_PRODUCT',
 ] as const;
 
 /** What the admin side writes through `fn__admin_audit`. */
@@ -42,6 +42,8 @@ const ACTIONS: Record<string, string> = {
   REJECT_SELLER: 'Rejected a seller application',
   SUSPEND_SELLER: 'Suspended the seller',
   REINSTATE_SELLER: 'Let the seller sell again',
+  HIDE_PRODUCT: 'Hid a product',
+  UNHIDE_PRODUCT: 'Put a product back on sale',
   SELLER_ID_VIEWED: 'Looked at a seller’s ID photo',
   INVITE_CREATED: 'Created an invite code',
   INVITE_REVOKED: 'Revoked an invite code',

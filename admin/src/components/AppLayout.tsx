@@ -13,7 +13,7 @@
 // any page.
 import { useState } from 'react';
 import {
-  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, ScrollText,
+  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, Package, ScrollText,
   Shield, Store, Sun, Users, X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
@@ -56,6 +56,7 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
     heading: 'Shops',
     items: [
       { to: '/seller-applications', label: 'Seller applications', icon: Store, counted: true },
+      { to: '/products', label: 'Products', icon: Package },
     ],
   },
   {

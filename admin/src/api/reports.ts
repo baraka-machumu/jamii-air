@@ -22,7 +22,7 @@ export const PAGE_SIZE = 25;
 
 /** The statuses a report can be filtered by, plus "any". `OPEN` is where the queue starts. */
 export const REPORT_STATUSES: ReportStatus[] = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'];
-export const TARGET_TYPES: TargetType[] = ['POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST', 'USER'];
+export const TARGET_TYPES: TargetType[] = ['POST', 'COMMENT', 'STORY', 'MESSAGE', 'ROOM', 'ROOM_POST', 'PRODUCT', 'USER'];
 
 /** The reasons the app offers (CreateReportDto), so the filter lists exactly what can arrive. */
 export const REPORT_REASONS = [
@@ -43,7 +43,8 @@ const REASON_LABELS: Record<string, string> = {
 export const reasonLabel = (reason: string) => REASON_LABELS[reason] ?? reason;
 
 const TARGET_LABELS: Record<string, string> = {
-  POST: 'Post', COMMENT: 'Comment', STORY: 'Story', MESSAGE: 'Message', ROOM: 'Udaku room', ROOM_POST: 'Room post', USER: 'Account',
+  POST: 'Post', COMMENT: 'Comment', STORY: 'Story', MESSAGE: 'Message', ROOM: 'Udaku room', ROOM_POST: 'Room post', PRODUCT: 'Product',
+  USER: 'Account',
 };
 export const targetLabel = (type: string) => TARGET_LABELS[type] ?? type;
 
@@ -114,7 +115,8 @@ export function useUpdateReport(id: string): UseMutationResult<unknown, unknown,
 /** The target's own id, for the moderation actions and the links to it. */
 export function targetId(report: ReportDetail): string | null {
   const target = report.target as {
-    postId?: string; commentId?: string; storyId?: string; messageId?: string; roomId?: string; roomPostId?: string; userId?: string;
+    postId?: string; commentId?: string; storyId?: string; messageId?: string; roomId?: string; roomPostId?: string; productId?: string;
+    userId?: string;
   } | null;
   if (report.targetType === 'POST') return target?.postId ?? null;
   if (report.targetType === 'COMMENT') return target?.commentId ?? null;
@@ -122,5 +124,6 @@ export function targetId(report: ReportDetail): string | null {
   if (report.targetType === 'MESSAGE') return target?.messageId ?? null;
   if (report.targetType === 'ROOM') return target?.roomId ?? null;
   if (report.targetType === 'ROOM_POST') return target?.roomPostId ?? null;
+  if (report.targetType === 'PRODUCT') return target?.productId ?? null;
   return target?.userId ?? report.reportedUserId;
 }

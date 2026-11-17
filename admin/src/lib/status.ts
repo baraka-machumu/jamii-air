@@ -30,6 +30,9 @@ const STATUSES: Record<string, { label: string; tone: Tone }> = {
   PENDING: { label: 'Pending', tone: 'attention' },
   APPROVED: { label: 'Approved', tone: 'done' },
   REJECTED: { label: 'Rejected', tone: 'neutral' },
+  // Products (App Flow §16.11, K6b)
+  ON_SALE: { label: 'On sale', tone: 'done' },
+  PAUSED: { label: 'Paused by the seller', tone: 'neutral' },
   // Invite codes (App Flow §15.6)
   USED_UP: { label: 'Used up', tone: 'neutral' },
   EXPIRED: { label: 'Expired', tone: 'neutral' },

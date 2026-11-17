@@ -68,6 +68,11 @@ const ACTIONS = {
     call(api.POST('/api/v1/admin/sellers/{userId}/suspend', { params: { path: { userId } }, body: { note: body.note } })),
   reinstateSeller: (userId: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/sellers/{userId}/reinstate', { params: { path: { userId } }, body: { note: body.note } })),
+  // BR-SH-15: a product is hidden from Shops (its seller sees the note as the reason) or put back.
+  hideProduct: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/products/{id}/hide', { params: { path: { id } }, body })),
+  unhideProduct: (id: string, body: NoteInput) =>
+    call(api.POST('/api/v1/admin/products/{id}/unhide', { params: { path: { id } }, body })),
   // Revoking sessions is not about a report, so the server's body is the note alone.
   revokeSessions: (id: string, body: NoteInput) =>
     call(api.POST('/api/v1/admin/users/{id}/revoke-sessions', { params: { path: { id } }, body: { note: body.note } })),

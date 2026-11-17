@@ -14,6 +14,8 @@ import Post from '@/routes/Post';
 import Report from '@/routes/Report';
 import Reports from '@/routes/Reports';
 import Room from '@/routes/Room';
+import Product from '@/routes/Product';
+import Products from '@/routes/Products';
 import Rooms from '@/routes/Rooms';
 import SellerApplication from '@/routes/SellerApplication';
 import SellerApplications from '@/routes/SellerApplications';
@@ -57,6 +59,8 @@ export function App() {
         <Route path="rooms/:id" element={<Room />} />
         <Route path="seller-applications" element={<SellerApplications />} />
         <Route path="seller-applications/:id" element={<SellerApplication />} />
+        <Route path="products" element={<Products />} />
+        <Route path="products/:id" element={<Product />} />
         <Route path="invites" element={<Invites />} />
         <Route path="audit-log" element={<AuditLog />} />
         <Route path="admins" element={<Admins />} />

@@ -263,6 +263,24 @@ function Actions({ report, target, onPick }: {
         </Button>
       )}
 
+      {report.targetType === 'PRODUCT' && contentId && !deleted && !hidden && (
+        <Button
+          variant="destructive"
+          onClick={() => onPick({
+            kind: 'moderation',
+            action: 'hideProduct',
+            id: contentId,
+            title: 'Hide this product?',
+            description: 'It disappears from Shops at once. The seller still sees it in My shop, with your note as the reason.',
+            confirmLabel: 'Hide',
+            destructive: true,
+            closes: true,
+          })}
+        >
+          Hide product
+        </Button>
+      )}
+
       {report.targetType === 'MESSAGE' && contentId && !deleted && (
         <Button
           variant="destructive"
@@ -513,6 +531,36 @@ function TargetPreview({ type, target, reason }: { type: string; target: Target;
           {target.roomId && (
             <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} to={`/rooms/${target.roomId}`}>
               Open the room
+            </Link>
+          )}
+        </>
+      )}
+
+      {type === 'PRODUCT' && (
+        <>
+          {(target.media as { feedUrl?: string | null; thumbUrl?: string | null }[] | undefined ?? []).map((item, i) => (
+            item.feedUrl || item.thumbUrl ? (
+              <BlurredMedia key={i} src={item.feedUrl ?? item.thumbUrl ?? ''} alt={`Photo ${i + 1} of the reported product`}
+                reason={reasonLabel(reason)} className="max-h-[420px]" />
+            ) : null
+          ))}
+          <p className="font-medium">{target.name}</p>
+          <p className="tabular-nums">
+            TSh {(target.priceTzs ?? 0).toLocaleString('en-US')} · sold by {target.shopName ?? 'a shop'}
+          </p>
+          {target.description && (
+            <blockquote className="whitespace-pre-wrap rounded-md border-l-2 bg-secondary/40 p-3" aria-label="The reported product">
+              {target.description}
+            </blockquote>
+          )}
+          <p className="text-muted-foreground">
+            {target.status && <StatusBadge className="mr-2" status={target.hiddenAt ? 'HIDDEN' : target.status === 'ACTIVE' ? 'ON_SALE' : target.status} />}
+            {target.createdAt ? `Listed ${when(target.createdAt)}` : null}
+          </p>
+          {target.hiddenReason && <p>The seller is told: “{target.hiddenReason}”</p>}
+          {target.productId && (
+            <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} to={`/products/${target.productId}`}>
+              Open the product
             </Link>
           )}
         </>

@@ -1316,6 +1316,127 @@ export interface paths {
         patch: operations["SellersController_settings"];
         trace?: never;
     };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List a product (approved sellers, BR-SH-04): 1–10 photos, price, options with stock */
+        post: operations["ShopsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A product on sale, or your own (BR-SH-05) */
+        get: operations["ShopsController_get"];
+        /** Edit your product: the whole product again; photos left out are deleted */
+        put: operations["ShopsController_update"];
+        post?: never;
+        /** Delete your product: gone from Shops, its photos deleted */
+        delete: operations["ShopsController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take your product off sale for now */
+        post: operations["ShopsController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put your paused product back on sale */
+        post: operations["ShopsController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My shop → Products: yours, newest first, with their state and stock */
+        get: operations["ShopsController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shops/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shops: products on sale, newest first, by category, search or one seller (BR-SH-01) */
+        get: operations["ShopsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shops/{sellerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A seller’s shop card, for their profile and Shop tab */
+        get: operations["ShopsController_shop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1793,6 +1914,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Products, newest first, with their shop and open reports (BR-SH-15, App Flow §16.11) */
+        get: operations["AdminController_products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A product in any state: photos, options, shop, open reports, moderation history */
+        get: operations["AdminController_product"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide a product from Shops (BR-SH-15); the seller sees the note as the reason */
+        post: operations["AdminController_hideProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a hidden product back on sale */
+        post: operations["AdminController_unhideProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/rooms": {
         parameters: {
             query?: never;
@@ -2256,15 +2445,15 @@ export interface components {
         };
         CreateUploadDto: {
             /**
-             * @description VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE or a SELLER_ID
+             * @description VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE, a SELLER_ID or a PRODUCT
              * @enum {string}
              */
             kind: "IMAGE" | "VIDEO";
             /**
-             * @description MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins
+             * @description MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins. PRODUCT: a photo of a product a seller lists
              * @enum {string}
              */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID" | "PRODUCT";
             /**
              * @description Must match `kind`: images are JPEG/PNG/HEIC/WebP (the app sends JPEG after downscaling), video is MP4 or QuickTime
              * @enum {string}
@@ -2294,7 +2483,7 @@ export interface components {
             /** @enum {string} */
             kind: "IMAGE" | "VIDEO";
             /** @enum {string} */
-            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID";
+            purpose: "POST" | "AVATAR" | "STORY" | "MESSAGE" | "ROOM_POST" | "SELLER_ID" | "PRODUCT";
             /** @enum {string} */
             status: "PENDING_UPLOAD" | "UPLOADED" | "PROCESSING" | "READY" | "FAILED" | "DELETED";
             /** @description Video only, once processed */
@@ -2570,7 +2759,7 @@ export interface components {
         };
         CreateReportDto: {
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST" | "PRODUCT";
             /** @description The user, post, comment, story or message id (a message: one sent to you) */
             targetId: string;
             /** @enum {string} */
@@ -3074,6 +3263,148 @@ export interface components {
             deliveryFeeTzs: number;
             offersPickup: boolean;
         };
+        ProductOptionDto: {
+            /** @description An option the product already has (Edit product); leave out for a new one */
+            id?: string;
+            /** @description e.g. "Terracotta". null for a product without choices (then the only option) */
+            label: string | null;
+            stock: number;
+        };
+        ProductDto: {
+            name: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            description?: string | null;
+            /** @description Whole Tanzanian shillings (BR-SH-16) */
+            priceTzs: number;
+            /** @description Buyers may pick it up, when the shop offers pick-up */
+            pickupAllowed: boolean;
+            /** @description Uploads with purpose PRODUCT, in order; on an edit, the photos to keep and new ones */
+            mediaIds: string[];
+            /** @description One with label null, or 1–20 named options */
+            options: components["schemas"]["ProductOptionDto"][];
+        };
+        ProductPhoto: {
+            id: string;
+            /** @description The seller sees every photo with its state; a buyer only READY ones */
+            status: string;
+            blurhash: string | null;
+            /** @description The large image (≤ 1080 wide); null until processed */
+            url: string | null;
+            /** @description 320 × 320 */
+            thumbUrl: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        ProductOption: {
+            id: string;
+            label: string | null;
+            /** @description What a buyer can still take */
+            stock: number;
+        };
+        ProductSeller: {
+            id: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            isVerified: boolean;
+            shopName: string;
+            region: string;
+            /** @description One fee per shop order, however many items (Q-K5) */
+            deliveryFeeTzs: number;
+        };
+        Product: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            description: string | null;
+            priceTzs: number;
+            /** @description The seller allows pick-up for this product */
+            pickupAllowed: boolean;
+            /** @description Pick-up is possible: the product allows it and the shop offers it */
+            pickupAvailable: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED";
+            /** @description The seller only: why Kidili hid it */
+            hiddenReason: string | null;
+            isMine: boolean;
+            /** @description The seller only: Kidili has suspended the shop */
+            shopSuspended: boolean;
+            photos: components["schemas"]["ProductPhoto"][];
+            options: components["schemas"]["ProductOption"][];
+            seller: components["schemas"]["ProductSeller"];
+            createdAt: string;
+            updatedAt: string;
+        };
+        ProductState: {
+            id: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED";
+        };
+        ProductCover: {
+            url: string | null;
+            thumbUrl: string | null;
+            blurhash: string | null;
+            width: number | null;
+            height: number | null;
+        };
+        MyProduct: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            priceTzs: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED";
+            /** @description Kidili hid it, and why (BR-SH-15) */
+            hiddenReason: string | null;
+            /** @description Null while no photo is ready */
+            cover: components["schemas"]["ProductCover"] | null;
+            photosProcessing: number;
+            stockTotal: number;
+            /** @description Named options; 0 for a product without choices */
+            optionCount: number;
+            createdAt: string;
+        };
+        MyProductPage: {
+            items: components["schemas"]["MyProduct"][];
+            nextCursor: string | null;
+        };
+        ShopProduct: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            priceTzs: number;
+            cover: components["schemas"]["ProductCover"];
+            inStock: boolean;
+            sellerId: string;
+            sellerUsername: string;
+            shopName: string;
+            createdAt: string;
+        };
+        ShopProductPage: {
+            items: components["schemas"]["ShopProduct"][];
+            nextCursor: string | null;
+        };
+        Shop: {
+            sellerId: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            isVerified: boolean;
+            shopName: string;
+            /** @enum {string} */
+            category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+            region: string;
+            deliveryFeeTzs: number;
+            offersPickup: boolean;
+            productsOnSale: number;
+            isMine: boolean;
+            /** @description Only ever true on your own shop */
+            suspended: boolean;
+        };
         AdminLoginDto: {
             email: string;
             password: string;
@@ -3132,7 +3463,7 @@ export interface components {
             reportId: string;
             status: string;
             /** @enum {string} */
-            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
+            targetType: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST" | "PRODUCT";
             reason: string;
             details: string | null;
             createdAt: string;
@@ -3147,7 +3478,8 @@ export interface components {
             targetMessageId: string | null;
             targetRoomId: string | null;
             targetRoomPostId: string | null;
-            /** @description Caption, comment excerpt, story or message text, room name or room post text */
+            targetProductId: string | null;
+            /** @description Caption, comment excerpt, story or message text, room name, room post text or product name */
             targetPreview: string | null;
             targetThumbUrl: string | null;
             openReportsOnTarget: number;
@@ -3212,6 +3544,13 @@ export interface components {
             poll?: {
                 [key: string]: unknown;
             } | null;
+            productId?: string;
+            category?: string;
+            description?: string | null;
+            priceTzs?: number;
+            shopName?: string;
+            /** @description A product's options: id, label, stock */
+            options?: Record<string, never>[];
         };
         ReportRef: {
             reportId: string;
@@ -3250,7 +3589,7 @@ export interface components {
             reportedDisplayName: string | null;
             reportedUserStatus: string;
             reportedAvatarUrl: string | null;
-            /** @description Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content */
+            /** @description Post (with image), comment, story (with media, kept while the report is open), message, room, room post, product or user — including hidden or deleted content */
             target: components["schemas"]["ReportTarget"];
             otherReports: components["schemas"]["ReportRef"][] | null;
             userHistory: components["schemas"]["ModerationEntry"][] | null;
@@ -3472,6 +3811,67 @@ export interface components {
             userId: string;
             suspended: boolean;
         };
+        AdminProductItem: {
+            productId: string;
+            name: string;
+            category: string;
+            priceTzs: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "DELETED";
+            hiddenAt: string | null;
+            /** @description feedUrl, thumbUrl, blurhash of the first ready photo */
+            cover: {
+                [key: string]: unknown;
+            } | null;
+            sellerId: string;
+            sellerUsername: string;
+            shopName: string;
+            /** @description The shop is suspended: none of its products are on sale */
+            sellerSuspended: boolean;
+            openReports: number;
+            createdAt: string;
+        };
+        AdminProductPage: {
+            items: components["schemas"]["AdminProductItem"][];
+            nextCursor: string | null;
+        };
+        AdminProduct: {
+            productId: string;
+            name: string;
+            category: string;
+            description: string | null;
+            priceTzs: number;
+            pickupAllowed: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "DELETED";
+            hiddenAt: string | null;
+            /** @description What the seller reads in My shop */
+            hiddenReason: string | null;
+            createdAt: string;
+            updatedAt: string;
+            deletedAt: string | null;
+            /** @description Every photo: id, status, blurhash, feedUrl, thumbUrl, size */
+            media: Record<string, never>[];
+            /** @description id, label, stock */
+            options: Record<string, never>[];
+            sellerId: string;
+            sellerUsername: string;
+            sellerDisplayName: string | null;
+            sellerAvatarUrl: string | null;
+            sellerStatus: string;
+            shopName: string;
+            shopRegion: string;
+            deliveryFeeTzs: number;
+            sellerSuspendedAt: string | null;
+            sellerSuspendedReason: string | null;
+            /** @description Open reports on the product */
+            reports: Record<string, never>[];
+            history: components["schemas"]["ModerationEntry"][];
+        };
+        ProductHiddenState: {
+            productId: string;
+            hidden: boolean;
+        };
         AdminRoomItem: {
             roomId: string;
             name: string;
@@ -3675,7 +4075,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -5848,6 +6248,211 @@ export interface operations {
             };
         };
     };
+    ShopsController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe create: a repeat within 24 h returns the same product */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    ShopsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    ShopsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+        };
+    };
+    ShopsController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ShopsController_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductState"];
+                };
+            };
+        };
+    };
+    ShopsController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductState"];
+                };
+            };
+        };
+    };
+    ShopsController_mine: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProductPage"];
+                };
+            };
+        };
+    };
+    ShopsController_list: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Only this seller’s products (their Shop tab) */
+                sellerId?: string;
+                category?: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
+                /** @description In the product’s or the shop’s name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopProductPage"];
+                };
+            };
+        };
+    };
+    ShopsController_shop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shop"];
+                };
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -6012,7 +6617,7 @@ export interface operations {
                 limit?: number;
                 /** @description Comma-separated statuses; default OPEN,REVIEWING */
                 status?: string;
-                type?: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST";
+                type?: "USER" | "POST" | "COMMENT" | "STORY" | "MESSAGE" | "ROOM" | "ROOM_POST" | "PRODUCT";
             };
             header?: never;
             path?: never;
@@ -6531,6 +7136,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellerState"];
+                };
+            };
+        };
+    };
+    AdminController_products: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Product name, shop name or seller username (contains) */
+                q?: string;
+                /** @description Default: every product not deleted */
+                filter?: "HIDDEN" | "REPORTED" | "DELETED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductPage"];
+                };
+            };
+        };
+    };
+    AdminController_product: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProduct"];
+                };
+            };
+        };
+    };
+    AdminController_hideProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductHiddenState"];
+                };
+            };
+        };
+    };
+    AdminController_unhideProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductHiddenState"];
                 };
             };
         };

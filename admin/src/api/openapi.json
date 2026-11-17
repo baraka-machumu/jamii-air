@@ -3781,6 +3781,404 @@
         ]
       }
     },
+    "/api/v1/products": {
+      "post": {
+        "operationId": "ShopsController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Retry-safe create: a repeat within 24 h returns the same product",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List a product (approved sellers, BR-SH-04): 1–10 photos, price, options with stock",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "operationId": "ShopsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A product on sale, or your own (BR-SH-05)",
+        "tags": [
+          "shops"
+        ]
+      },
+      "put": {
+        "operationId": "ShopsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your product: the whole product again; photos left out are deleted",
+        "tags": [
+          "shops"
+        ]
+      },
+      "delete": {
+        "operationId": "ShopsController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your product: gone from Shops, its photos deleted",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/products/{id}/pause": {
+      "post": {
+        "operationId": "ShopsController_pause",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take your product off sale for now",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/products/{id}/resume": {
+      "post": {
+        "operationId": "ShopsController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put your paused product back on sale",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/me/products": {
+      "get": {
+        "operationId": "ShopsController_mine",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProductPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My shop → Products: yours, newest first, with their state and stock",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/shops/products": {
+      "get": {
+        "operationId": "ShopsController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sellerId",
+            "required": false,
+            "in": "query",
+            "description": "Only this seller’s products (their Shop tab)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FASHION",
+                "BEAUTY",
+                "PHONES",
+                "ELECTRONICS",
+                "HOME",
+                "FOOD",
+                "CRAFTS",
+                "BOOKS",
+                "KIDS",
+                "SPORTS",
+                "HEALTH",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "In the product’s or the shop’s name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopProductPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shops: products on sale, newest first, by category, search or one seller (BR-SH-01)",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
+    "/api/v1/shops/{sellerId}": {
+      "get": {
+        "operationId": "ShopsController_shop",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shop"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A seller’s shop card, for their profile and Shop tab",
+        "tags": [
+          "shops"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -4064,7 +4462,8 @@
                 "STORY",
                 "MESSAGE",
                 "ROOM",
-                "ROOM_POST"
+                "ROOM_POST",
+                "PRODUCT"
               ]
             }
           }
@@ -5041,6 +5440,205 @@
           }
         ],
         "summary": "Let a suspended seller sell again",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/products": {
+      "get": {
+        "operationId": "AdminController_products",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Product name, shop name or seller username (contains)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "description": "Default: every product not deleted",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HIDDEN",
+                "REPORTED",
+                "DELETED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Products, newest first, with their shop and open reports (BR-SH-15, App Flow §16.11)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}": {
+      "get": {
+        "operationId": "AdminController_product",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A product in any state: photos, options, shop, open reports, moderation history",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/hide": {
+      "post": {
+        "operationId": "AdminController_hideProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductHiddenState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide a product from Shops (BR-SH-15); the seller sees the note as the reason",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/products/{id}/unhide": {
+      "post": {
+        "operationId": "AdminController_unhideProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductHiddenState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put a hidden product back on sale",
         "tags": [
           "admin"
         ]
@@ -6520,7 +7118,7 @@
               "IMAGE",
               "VIDEO"
             ],
-            "description": "VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE or a SELLER_ID"
+            "description": "VIDEO is a POST, a STORY or a ROOM_POST (BR-CT-07, BR-ST-01, BR-UD-02), never an AVATAR, a MESSAGE, a SELLER_ID or a PRODUCT"
           },
           "purpose": {
             "type": "string",
@@ -6530,9 +7128,10 @@
               "STORY",
               "MESSAGE",
               "ROOM_POST",
-              "SELLER_ID"
+              "SELLER_ID",
+              "PRODUCT"
             ],
-            "description": "MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins"
+            "description": "MESSAGE: a photo in a chat, private to its two people. ROOM_POST: a photo or video an Udaku host posts (a room photo is an AVATAR). SELLER_ID: the photo of a seller applicant’s ID, private to admins. PRODUCT: a photo of a product a seller lists"
           },
           "mimeType": {
             "type": "string",
@@ -6613,7 +7212,8 @@
               "STORY",
               "MESSAGE",
               "ROOM_POST",
-              "SELLER_ID"
+              "SELLER_ID",
+              "PRODUCT"
             ]
           },
           "status": {
@@ -7568,7 +8168,8 @@
               "STORY",
               "MESSAGE",
               "ROOM",
-              "ROOM_POST"
+              "ROOM_POST",
+              "PRODUCT"
             ]
           },
           "targetId": {
@@ -9440,6 +10041,610 @@
           "offersPickup"
         ]
       },
+      "ProductOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An option the product already has (Edit product); leave out for a new one"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "e.g. \"Terracotta\". null for a product without choices (then the only option)"
+          },
+          "stock": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "label",
+          "stock"
+        ]
+      },
+      "ProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000
+          },
+          "priceTzs": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 100000000,
+            "description": "Whole Tanzanian shillings (BR-SH-16)"
+          },
+          "pickupAllowed": {
+            "type": "boolean",
+            "description": "Buyers may pick it up, when the shop offers pick-up"
+          },
+          "mediaIds": {
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Uploads with purpose PRODUCT, in order; on an edit, the photos to keep and new ones",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "One with label null, or 1–20 named options",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "priceTzs",
+          "pickupAllowed",
+          "mediaIds",
+          "options"
+        ]
+      },
+      "ProductPhoto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "The seller sees every photo with its state; a buyer only READY ones"
+          },
+          "blurhash": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "description": "The large image (≤ 1080 wide); null until processed"
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "320 × 320"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "blurhash",
+          "url",
+          "thumbUrl",
+          "width",
+          "height"
+        ]
+      },
+      "ProductOption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "description": "What a buyer can still take"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "stock"
+        ]
+      },
+      "ProductSeller": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "deliveryFeeTzs": {
+            "type": "number",
+            "description": "One fee per shop order, however many items (Q-K5)"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "isVerified",
+          "shopName",
+          "region",
+          "deliveryFeeTzs"
+        ]
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "pickupAllowed": {
+            "type": "boolean",
+            "description": "The seller allows pick-up for this product"
+          },
+          "pickupAvailable": {
+            "type": "boolean",
+            "description": "Pick-up is possible: the product allows it and the shop offers it"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED"
+            ]
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "The seller only: why Kidili hid it"
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "shopSuspended": {
+            "type": "boolean",
+            "description": "The seller only: Kidili has suspended the shop"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductPhoto"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductOption"
+            }
+          },
+          "seller": {
+            "$ref": "#/components/schemas/ProductSeller"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "description",
+          "priceTzs",
+          "pickupAllowed",
+          "pickupAvailable",
+          "status",
+          "hiddenReason",
+          "isMine",
+          "shopSuspended",
+          "photos",
+          "options",
+          "seller",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ProductState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "ProductCover": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "blurhash": {
+            "type": "string",
+            "nullable": true
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "url",
+          "thumbUrl",
+          "blurhash",
+          "width",
+          "height"
+        ]
+      },
+      "MyProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED"
+            ]
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Kidili hid it, and why (BR-SH-15)"
+          },
+          "cover": {
+            "nullable": true,
+            "description": "Null while no photo is ready",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductCover"
+              }
+            ]
+          },
+          "photosProcessing": {
+            "type": "number"
+          },
+          "stockTotal": {
+            "type": "number"
+          },
+          "optionCount": {
+            "type": "number",
+            "description": "Named options; 0 for a product without choices"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "priceTzs",
+          "status",
+          "hiddenReason",
+          "cover",
+          "photosProcessing",
+          "stockTotal",
+          "optionCount",
+          "createdAt"
+        ]
+      },
+      "MyProductPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyProduct"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ShopProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/ProductCover"
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerUsername": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "priceTzs",
+          "cover",
+          "inStock",
+          "sellerId",
+          "sellerUsername",
+          "shopName",
+          "createdAt"
+        ]
+      },
+      "ShopProductPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopProduct"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "Shop": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "BEAUTY",
+              "PHONES",
+              "ELECTRONICS",
+              "HOME",
+              "FOOD",
+              "CRAFTS",
+              "BOOKS",
+              "KIDS",
+              "SPORTS",
+              "HEALTH",
+              "OTHER"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "deliveryFeeTzs": {
+            "type": "number"
+          },
+          "offersPickup": {
+            "type": "boolean"
+          },
+          "productsOnSale": {
+            "type": "number"
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "Only ever true on your own shop"
+          }
+        },
+        "required": [
+          "sellerId",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "isVerified",
+          "shopName",
+          "category",
+          "region",
+          "deliveryFeeTzs",
+          "offersPickup",
+          "productsOnSale",
+          "isMine",
+          "suspended"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -9635,7 +10840,8 @@
               "STORY",
               "MESSAGE",
               "ROOM",
-              "ROOM_POST"
+              "ROOM_POST",
+              "PRODUCT"
             ]
           },
           "reason": {
@@ -9687,10 +10893,14 @@
             "type": "string",
             "nullable": true
           },
+          "targetProductId": {
+            "type": "string",
+            "nullable": true
+          },
           "targetPreview": {
             "type": "string",
             "nullable": true,
-            "description": "Caption, comment excerpt, story or message text, room name or room post text"
+            "description": "Caption, comment excerpt, story or message text, room name, room post text or product name"
           },
           "targetThumbUrl": {
             "type": "string",
@@ -9718,6 +10928,7 @@
           "targetMessageId",
           "targetRoomId",
           "targetRoomPostId",
+          "targetProductId",
           "targetPreview",
           "targetThumbUrl",
           "openReportsOnTarget"
@@ -9914,6 +11125,29 @@
             "nullable": true,
             "additionalProperties": true,
             "description": "A room post's poll, with its votes"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "A product's options: id, label, stock"
           }
         }
       },
@@ -10050,7 +11284,7 @@
             "nullable": true
           },
           "target": {
-            "description": "Post (with image), comment, story (with media, kept while the report is open), message, room, room post or user — including hidden or deleted content",
+            "description": "Post (with image), comment, story (with media, kept while the report is open), message, room, room post, product or user — including hidden or deleted content",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReportTarget"
@@ -10955,6 +12189,249 @@
           "suspended"
         ]
       },
+      "AdminProductItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "DELETED"
+            ]
+          },
+          "hiddenAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cover": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "feedUrl, thumbUrl, blurhash of the first ready photo"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerUsername": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "sellerSuspended": {
+            "type": "boolean",
+            "description": "The shop is suspended: none of its products are on sale"
+          },
+          "openReports": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "priceTzs",
+          "status",
+          "hiddenAt",
+          "cover",
+          "sellerId",
+          "sellerUsername",
+          "shopName",
+          "sellerSuspended",
+          "openReports",
+          "createdAt"
+        ]
+      },
+      "AdminProductPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProductItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminProduct": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "priceTzs": {
+            "type": "number"
+          },
+          "pickupAllowed": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "DELETED"
+            ]
+          },
+          "hiddenAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the seller reads in My shop"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Every photo: id, status, blurhash, feedUrl, thumbUrl, size"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "id, label, stock"
+          },
+          "sellerId": {
+            "type": "string"
+          },
+          "sellerUsername": {
+            "type": "string"
+          },
+          "sellerDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerAvatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerStatus": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "shopRegion": {
+            "type": "string"
+          },
+          "deliveryFeeTzs": {
+            "type": "number"
+          },
+          "sellerSuspendedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerSuspendedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Open reports on the product"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationEntry"
+            }
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "category",
+          "description",
+          "priceTzs",
+          "pickupAllowed",
+          "status",
+          "hiddenAt",
+          "hiddenReason",
+          "createdAt",
+          "updatedAt",
+          "deletedAt",
+          "media",
+          "options",
+          "sellerId",
+          "sellerUsername",
+          "sellerDisplayName",
+          "sellerAvatarUrl",
+          "sellerStatus",
+          "shopName",
+          "shopRegion",
+          "deliveryFeeTzs",
+          "sellerSuspendedAt",
+          "sellerSuspendedReason",
+          "reports",
+          "history"
+        ]
+      },
+      "ProductHiddenState": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "productId",
+          "hidden"
+        ]
+      },
       "AdminRoomItem": {
         "type": "object",
         "properties": {
@@ -11742,6 +13219,7 @@
               "INVALID_ACTION",
               "INVALID_CREDENTIALS",
               "INVALID_CURSOR",
+              "INVALID_FILTER",
               "INVALID_IDEMPOTENCY_KEY",
               "INVALID_PASSWORD",
               "INVALID_STATE",
@@ -11770,6 +13248,9 @@
               "POLL_OPTION_INVALID",
               "POLL_OPTIONS_INVALID",
               "POST_NOT_FOUND",
+              "PRODUCT_INVALID",
+              "PRODUCT_NOT_FOUND",
+              "PRODUCT_OPTIONS_INVALID",
               "RATE_LIMITED",
               "REPORT_ALREADY_HANDLED",
               "REPORT_NOT_FOUND",
@@ -11786,10 +13267,12 @@
               "ROOM_POST_NOT_FOUND",
               "RULES_NOT_ACCEPTED",
               "SELLER_NOT_FOUND",
+              "SELLER_SUSPENDED",
               "SERVICE_UNAVAILABLE",
               "SESSION_EXPIRED",
               "SESSION_INVALID",
               "SESSION_REUSE_DETECTED",
+              "SHOP_NOT_FOUND",
               "STORY_NOT_FOUND",
               "STORY_TEXT_TOO_LONG",
               "TAG_INVALID",

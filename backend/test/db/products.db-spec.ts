@@ -13,7 +13,8 @@ async function makeSeller(admin?: string): Promise<{ id: string; username: strin
   const shop = `Duka ${randomBytes(3).toString('hex')}`;
   const idPhoto = (await one(`SELECT * FROM fn_create_upload_intent($1, 'IMAGE', 'SELLER_ID', 'image/jpeg', 2048)`, [me.id])).media_id;
   const sent = await one(`SELECT * FROM fn_submit_seller_application($1, $2, 'FASHION', NULL, 'Arusha', 'MPESA',
-      '+255712345678', 'Neema Mollel', $3, '1234', $4, true)`, [me.id, shop, SEALED, idPhoto]);
+      '+255712345678', 'Neema Mollel', $3, '1234', $4, true, $5, NULL, NULL)`,
+    [me.id, shop, SEALED, idPhoto, String(10_000_000 + randomBytes(4).readUInt32BE() % 90_000_000)]);
   await one(`SELECT * FROM fn_admin_decide_seller_application($1, $2, true, 'Checked the ID')`, [admin ?? await createAdmin(), sent.application_id]);
   return { id: me.id, username: me.username, shop };
 }

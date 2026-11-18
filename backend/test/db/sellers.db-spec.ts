@@ -2,7 +2,8 @@
 // shop, payout number, NIDA number (sealed by the API) and an ID photo; one application waits at a
 // time; an admin approves (a seller with one delivery fee per shop order) or rejects with a reason,
 // which deletes the NIDA number and the photo; the applicant is told; an admin suspends a seller;
-// looking at an ID photo is audit-logged.
+// looking at an ID photo is audit-logged. K6a.2: every application names the Lipa merchant account
+// the API signed in to; one Lipa account belongs to one shop.
 import { randomBytes } from 'node:crypto';
 import { createAdmin, createUser, expectJa, expectSqlState, one, owner, q } from './helpers.ts';
 
@@ -12,11 +13,14 @@ async function idUpload(userId: string): Promise<string> {
   return (await one(`SELECT * FROM fn_create_upload_intent($1, 'IMAGE', 'SELLER_ID', 'image/jpeg', 2048)`, [userId])).media_id;
 }
 
-async function apply(userId: string, opts: { shop?: string; media?: string; rules?: boolean; msisdn?: string } = {}) {
+/** A fresh 8-digit Lipa code. */
+const lipaCode = () => String(10_000_000 + randomBytes(4).readUInt32BE() % 90_000_000);
+
+async function apply(userId: string, opts: { shop?: string; media?: string; rules?: boolean; msisdn?: string; lipa?: string | null } = {}) {
   return one(`SELECT * FROM fn_submit_seller_application($1, $2, 'FASHION', 'Vitenge na kanga', 'Dar es Salaam', 'MPESA',
-      $3, 'Amina Juma', $4, '6789', $5, $6)`,
+      $3, 'Amina Juma', $4, '6789', $5, $6, $7, 'AJ KANGA', '151017291')`,
     [userId, opts.shop ?? `Duka ${randomBytes(2).toString('hex')}`, opts.msisdn ?? '+255712345678', SEALED,
-      opts.media ?? await idUpload(userId), opts.rules ?? true]);
+      opts.media ?? await idUpload(userId), opts.rules ?? true, opts.lipa === undefined ? lipaCode() : opts.lipa]);
 }
 
 const decide = (admin: string, id: string, approve: boolean, note = 'Checked the ID') =>
@@ -40,6 +44,32 @@ describe('fn_submit_seller_application (BR-SH-02)', () => {
     await expectJa(apply(other.id, { media }), 'JA404', 'MEDIA_NOT_FOUND');
   });
 
+  it('needs a Lipa merchant account that is not behind someone else’s shop or waiting application (K6a.2)', async () => {
+    const [me, other, admin] = [await createUser(), await createUser(), await createAdmin()];
+    await expectJa(apply(me.id, { lipa: null }), 'JA400', 'APPLICATION_INVALID');
+    await expectJa(apply(me.id, { lipa: '30-400' }), 'JA400', 'APPLICATION_INVALID');
+
+    const code = lipaCode();
+    expect(await one('SELECT * FROM fn_check_seller_merchant($1, $2)', [me.id, code])).toEqual({ lipa_code: code });
+    const sent = await apply(me.id, { lipa: code });
+    await expectJa(one('SELECT * FROM fn_check_seller_merchant($1, $2)', [me.id, code]), 'JA409', 'APPLICATION_PENDING');
+    await expectJa(one('SELECT * FROM fn_check_seller_merchant($1, $2)', [other.id, code]), 'JA409', 'MERCHANT_IN_USE');
+    await expectJa(apply(other.id, { lipa: code }), 'JA409', 'MERCHANT_IN_USE');
+
+    // Rejected: the TIN is forgotten, the code and name are kept, and the code is free again.
+    await decide(admin, sent.application_id, false, 'The ID photo is unreadable');
+    const row = await one('SELECT * FROM seller_applications WHERE id = $1', [sent.application_id], owner);
+    expect(row).toMatchObject({ lipa_code: code, lipa_name: 'AJ KANGA', lipa_tin: null });
+    expect(row.lipa_verified_at).toBeInstanceOf(Date);
+    const again = await apply(other.id, { lipa: code });
+
+    // Approved: the shop keeps the Lipa code, and nobody else can apply with it.
+    await decide(admin, again.application_id, true);
+    expect((await one('SELECT lipa_code FROM sellers WHERE user_id = $1', [other.id], owner)).lipa_code).toBe(code);
+    await expectJa(one('SELECT * FROM fn_check_seller_merchant($1, $2)', [me.id, code]), 'JA409', 'MERCHANT_IN_USE');
+    await expectJa(one('SELECT * FROM fn_check_seller_merchant($1, $2)', [other.id, code]), 'JA409', 'ALREADY_SELLER');
+  });
+
   it('a video cannot be an ID photo', async () => {
     const me = await createUser();
     await expectSqlState(one(`SELECT * FROM fn_create_upload_intent($1, 'VIDEO', 'SELLER_ID', 'video/mp4', 4000000)`, [me.id]), '23514');
@@ -53,7 +83,11 @@ describe('the admin decides (BR-SH-03, NFR-11)', () => {
     const queue = await q(`SELECT * FROM fn_admin_list_seller_applications($1, 'PENDING', NULL, NULL, 50)`, [admin]);
     expect(queue.find((r) => r.application_id === sent.application_id)).toMatchObject({ username: me.username, reports_against: 0 });
     const detail = await one('SELECT * FROM fn_admin_get_seller_application($1, $2)', [admin, sent.application_id]);
-    expect(detail).toMatchObject({ nida_last4: '6789', legal_name: 'Amina Juma', has_id_photo: true, payout_msisdn: '+255712345678' });
+    expect(detail).toMatchObject({
+      nida_last4: '6789', legal_name: 'Amina Juma', has_id_photo: true, payout_msisdn: '+255712345678',
+      lipa_name: 'AJ KANGA', lipa_tin: '151017291',
+    });
+    expect(detail.lipa_code).toMatch(/^\d{8}$/);
     expect(Object.keys(detail)).not.toContain('nida_enc');
 
     const decided = await decide(admin, sent.application_id, true);

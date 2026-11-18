@@ -1,6 +1,8 @@
 // Shared e2e setup: the real HTTP pipeline (configureApp) on the local database.
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -11,7 +13,52 @@ process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 process.env.REQUIRE_INVITE = 'false';
 
+// ── A stand-in for the Lipa merchant login (Kidili K6a.2), shaped like the real answer ──
+// Any Lipa code signs in with LIPA_PASSPHRASE; the owner's NIDA number is 19980623 + the code,
+// zero-padded. A code starting 99 answers 502 (Lipa unavailable); one starting 88 signs in with no
+// name, NIDA number or city, and cash-out by T-PESA. Codes are random, so reruns never collide.
+export const LIPA_PASSPHRASE = 'lipa-test-pass';
+
+let lipaStub: Promise<string> | undefined;
+
+function startLipaStub(): Promise<string> {
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (chunk: Buffer) => { raw += chunk.toString(); });
+    req.on('end', () => {
+      const { LipaCode: code = '', Passphrase: pass } = JSON.parse(raw || '{}') as { LipaCode?: string; Passphrase?: string };
+      if (code.startsWith('99')) { res.writeHead(502, { 'Content-Type': 'text/html' }).end('<html>Bad Gateway</html>'); return; }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      if (pass !== LIPA_PASSPHRASE) { res.end(JSON.stringify({ Message: 'Invalid credentials', Status: 1, Data: null, Error: true })); return; }
+      const bare = code.startsWith('88');
+      res.end(JSON.stringify({
+        Message: 'Login successful', Status: 0, Error: false,
+        Data: {
+          id: 6, first_name: bare ? null : 'THERESIA', middle_name: bare ? null : 'JOHN', last_name: bare ? null : 'NGASSA', email: null,
+          phone_number: '255738045347', otp_fsp_id: '505', jamii_no: bare ? null : `19980623${code.padStart(12, '0')}`,
+          contact_person: 'THERESIA JOHN NGASSA', cash_out_fsp_name: bare ? 'T-PESA' : 'M-PESA', cash_out_client_name: 'THERESIA NGASSA',
+          cash_out_fsp_type: 'MNOs', address: '--', has_device: false, cashout_client_no: '255754000111', wallet_fsp_id: '505',
+          business_city: bare ? null : 'Dodoma', lipa_display_name: 'TJ NAFAKA', tin: '151017291', token: 'not-a-real-token',
+        },
+      }));
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      server.unref();
+      resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}/lipa/login`);
+    });
+  });
+}
+
+/** A fresh 8-digit Lipa code: an ordinary account, or (prefix '88' / '99') a bare one or Lipa down. */
+export function lipaCode(prefix = ''): string {
+  const n = String(randomBytes(4).readUInt32BE() % 1_000_000).padStart(6, '0');
+  return prefix ? `${prefix}${n}` : String(10_000_000 + (randomBytes(4).readUInt32BE() % 70_000_000));
+}
+
 export async function createApp(): Promise<INestApplication<App>> {
+  process.env.LIPA_MERCHANT_SHOP_AUTH = await (lipaStub ??= startLipaStub());
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/app.setup.js');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -48,6 +95,12 @@ export function as(app: INestApplication<App>, user: TestUser) {
     post: (url: string) => auth(request(server).post(url)),
     delete: (url: string) => auth(request(server).delete(url)),
   };
+}
+
+/** Apply to sell, step one: sign in to a Lipa merchant account (the stand-in); the merchant token. */
+export async function merchantToken(app: INestApplication<App>, user: TestUser, code = lipaCode()): Promise<string> {
+  const res = await as(app, user).post('/api/v1/sellers/merchant-check').send({ lipaCode: code, passphrase: LIPA_PASSPHRASE }).expect(200);
+  return res.body.merchantToken as string;
 }
 
 /** A real JPEG (1200 × 900) uploaded with a presigned PUT; returns its mediaId. */

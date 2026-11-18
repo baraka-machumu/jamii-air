@@ -7,7 +7,7 @@ import pg from 'pg';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import {
-  adminSession, as, createApp, expectConforms, mediaProcessor, openApiDocument, registerUser, type TestUser, uploadPhoto,
+  adminSession, as, createApp, expectConforms, mediaProcessor, merchantToken, openApiDocument, registerUser, type TestUser, uploadPhoto,
 } from './support.js';
 
 describe('Products (e2e)', () => {
@@ -19,8 +19,9 @@ describe('Products (e2e)', () => {
   async function seller(admin: { accessToken: string }): Promise<TestUser> {
     const me = await registerUser(app, 'shop');
     const idMediaId = await uploadPhoto(app, me, 'SELLER_ID');
+    const token = await merchantToken(app, me);
     const sent = (await as(app, me).post('/api/v1/sellers/applications').send({
-      shopName: `Duka ${me.username.slice(-6)}`, category: 'FASHION', region: 'Arusha', payoutNetwork: 'MPESA',
+      merchantToken: token, shopName: `Duka ${me.username.slice(-6)}`, category: 'FASHION', region: 'Arusha', payoutNetwork: 'MPESA',
       payoutMsisdn: '+255712345678', legalName: 'Neema Mollel', nidaNumber: '19900101123450001234', idMediaId, rulesAccepted: true,
     }).expect(201)).body;
     await request(app.getHttpServer()).post(`/api/v1/admin/seller-applications/${sent.application.id}/approve`)

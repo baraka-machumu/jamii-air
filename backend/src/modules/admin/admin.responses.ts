@@ -401,6 +401,10 @@ export class AdminSellerApplication {
   @ApiProperty({ description: 'The name on the ID' }) legalName!: string;
   @ApiProperty({ ...S, description: 'The NIDA number’s last four digits; the number itself is never returned' }) nidaLast4!: string | null;
   @ApiProperty({ description: 'Show ID photo asks for a short-lived link, and is audit-logged' }) hasIdPhoto!: boolean;
+  @ApiProperty({ ...S, description: 'The Lipa merchant account the API signed in to (K6a.2); null for applications sent before it' }) lipaCode!: string | null;
+  @ApiProperty({ ...S, description: 'Its display name on Lipa' }) lipaName!: string | null;
+  @ApiProperty({ ...S, description: 'Its TIN; deleted on rejection' }) lipaTin!: string | null;
+  @ApiProperty({ ...S, description: 'When the API signed in to it' }) lipaVerifiedAt!: string | null;
   @ApiProperty() createdAt!: string;
   @ApiProperty(S) reviewedAt!: string | null;
   @ApiProperty(S) reviewedByName!: string | null;

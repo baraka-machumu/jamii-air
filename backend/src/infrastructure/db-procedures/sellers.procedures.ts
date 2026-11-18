@@ -5,6 +5,7 @@ import { adminGetSellerApplication } from '../../generated/prisma/sql/adminGetSe
 import { adminGetSellerIdPhoto } from '../../generated/prisma/sql/adminGetSellerIdPhoto.js';
 import { adminListSellerApplications } from '../../generated/prisma/sql/adminListSellerApplications.js';
 import { adminSetSellerSuspended } from '../../generated/prisma/sql/adminSetSellerSuspended.js';
+import { checkSellerMerchant } from '../../generated/prisma/sql/checkSellerMerchant.js';
 import { getMySeller } from '../../generated/prisma/sql/getMySeller.js';
 import { submitSellerApplication } from '../../generated/prisma/sql/submitSellerApplication.js';
 import { updateSellerSettings } from '../../generated/prisma/sql/updateSellerSettings.js';
@@ -25,17 +26,27 @@ export interface SellerApplicationInput {
   nidaLast4: string;
   idMediaId: string;
   rulesAccepted: boolean;
+  /** The Lipa merchant account the API signed in to (K6a.2). */
+  lipaCode: string;
+  lipaName: string | null;
+  lipaTin: string | null;
 }
 
-/** Sellers (Schema §27, Kidili K6a). */
+/** Sellers (Schema §27, §29; Kidili K6a, K6a.2). */
 @Injectable()
 export class SellersProcedures {
   constructor(private readonly db: ProcedureRunner) {}
 
   async submit(viewerId: string, a: SellerApplicationInput) {
     const row = await this.db.one('fn_submit_seller_application', submitSellerApplication(viewerId, a.shopName, a.category, a.about,
-      a.region, a.payoutNetwork, a.payoutMsisdn, a.legalName, a.nidaSealed.toString('hex'), a.nidaLast4, a.idMediaId, a.rulesAccepted));
+      a.region, a.payoutNetwork, a.payoutMsisdn, a.legalName, a.nidaSealed.toString('hex'), a.nidaLast4, a.idMediaId, a.rulesAccepted,
+      a.lipaCode, a.lipaName, a.lipaTin));
     return { applicationId: row.application_id!, mediaToProcess: row.media_to_process ?? [] };
+  }
+
+  /** Raises ALREADY_SELLER, APPLICATION_PENDING or MERCHANT_IN_USE when this person may not apply with this Lipa code. */
+  async checkMerchant(viewerId: string, lipaCode: string): Promise<void> {
+    await this.db.one('fn_check_seller_merchant', checkSellerMerchant(viewerId, lipaCode));
   }
 
   mine(viewerId: string): Promise<MySellerRow> {

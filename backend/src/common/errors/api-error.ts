@@ -57,6 +57,10 @@ const MESSAGES: Record<string, string> = {
   CANNOT_BLOCK_SELF: 'You cannot block yourself.',
   CANNOT_REPORT_SELF: 'You cannot report yourself or your own content.',
   INVALID_IDEMPOTENCY_KEY: 'Idempotency-Key must be 8–64 characters: letters, digits, _ . : or -.',
+  MERCHANT_LOGIN_FAILED: 'Lipa did not accept this Lipa code and password.',
+  MERCHANT_UNAVAILABLE: 'The Lipa merchant system did not answer. Please try again later.',
+  MERCHANT_CHECK_EXPIRED: 'Please sign in to your Lipa merchant account again.',
+  MERCHANT_IN_USE: 'This Lipa merchant account already belongs to another Kidili shop.',
 };
 
 export function defaultMessage(code: string): string {

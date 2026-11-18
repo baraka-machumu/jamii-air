@@ -46,6 +46,9 @@ x-app-env: &app-env
   SMTP_SECURE: ${SMTP_SECURE:-false}
   MAIL_FROM: ${MAIL_FROM:-Kidili (UAT) <no-reply@jamii-air.uat>}
   MIN_APP_VERSION: ${MIN_APP_VERSION:-}
+  # Apply to sell signs in to the applicant's Lipa merchant account (K6a.2). Unset: that step
+  # answers 503 MERCHANT_UNAVAILABLE. The host must reach it (a private 10.x address).
+  LIPA_MERCHANT_SHOP_AUTH: ${LIPA_MERCHANT_SHOP_AUTH:-}
   # Rate limits count the client, not the portal's nginx (Plan 5.4, docs/09 F2). Only this stack's
   # Docker network is trusted: the API is published by DNAT (checked 2026-10-22), so a client on
   # :4011 arrives with its own public address and cannot claim another. If the network is ever

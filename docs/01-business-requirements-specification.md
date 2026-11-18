@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 01 — Business Requirements Specification |
-| **Version** | 1.5 (2026-11-01: the answers to Q-K1…Q-K8 written into §8.10–§8.14; D-22 no commission for now; BR-UD-11 verified mark) · 1.4 (2026-10-31: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, one-to-one Chat and Shops; see §6.3 and §8.9–§8.14) · 1.3 (R1 scope widened again by the owner on 2026-10-27: private accounts and Google sign-in — see §6.2) · 1.2 (R1 scope widened by the owner on 2026-10-16: video posts, comment replies, hashtags, multi-photo carousel — see §6.1) |
+| **Version** | 1.6 (2026-11-18: BR-SH-02 applying to sell starts by signing in to the applicant's Lipa merchant account; one Lipa account per shop; K6a.2) · 1.5 (2026-11-01: the answers to Q-K1…Q-K8 written into §8.10–§8.14; D-22 no commission for now; BR-UD-11 verified mark) · 1.4 (2026-10-31: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, one-to-one Chat and Shops; see §6.3 and §8.9–§8.14) · 1.3 (R1 scope widened again by the owner on 2026-10-27: private accounts and Google sign-in — see §6.2) · 1.2 (R1 scope widened by the owner on 2026-10-16: video posts, comment replies, hashtags, multi-photo carousel — see §6.1) |
 | **Date** | 2026-10-09 |
 | **Status** | **Signed off** — 2026-10-10; §6.1 scope change signed off 2026-10-16; §6.2 requested by the owner 2026-10-27; §6.3 (Kidili) decided by the owner 2026-10-31, screens on the [design canvas](https://claude.ai/artifact/9X3qXrP46Z5piDjwbFzr9p) approved by the owner 2026-10-31 |
 | **Related** | [00 Index & Review](00-README.md) · [02 TRD](02-technical-requirements-document.md) · [06 Implementation Plan](06-implementation-plan.md) |
@@ -349,7 +349,7 @@ Priority: **M** = Must (release blocked without it) · **S** = Should (strongly 
 | ID | Requirement | Priority |
 |---|---|---|
 | BR-SH-01 | Shops shows products from **approved sellers**, newest first, with categories and search. | M |
-| BR-SH-02 | A user can **apply to sell**: shop name, what they sell, region, the mobile-money number and network for payouts (in their own name), their NIDA number and a photo of their ID, and agree to the seller rules. They see the application's state. | M |
+| BR-SH-02 | A user can **apply to sell**: they first sign in to their **Lipa merchant account** (Lipa code and password; Kidili checks them with Lipa and keeps neither the password nor Lipa's session), then give the shop name, what they sell, region, the mobile-money number and network for payouts (in their own name), their NIDA number and a photo of their ID, and agree to the seller rules. The name and NIDA number come from the Lipa account when it has them; the shop name, region and payout number start from it. One Lipa account belongs to one Kidili shop. They see the application's state. | M |
 | BR-SH-03 | An admin approves or rejects an application in the **admin portal**; a rejection carries a reason sent to the applicant. An admin can later suspend a seller, which hides their products (D-17). | M |
 | BR-SH-04 | An approved seller lists a product: up to 10 photos, name, price in TSh, options (e.g. colour), stock and description. The seller sets **one delivery fee per shop order**, however many items it holds, and can offer pick-up instead (Q-K5). They can edit, pause or delete a product. | M |
 | BR-SH-05 | A product page shows its photos, price, options, the seller (with **Message**), delivery and stock. | M |

@@ -43,6 +43,8 @@ export class AppConfig {
   readonly push: PushConfig;
   /** Admin portal (TRD §8). */
   readonly admin: AdminConfig;
+  /** The Lipa merchant system Apply to sell signs in to (Kidili K6a.2). */
+  readonly lipa: LipaConfig;
   /** Oldest mobile app version the API serves (API-07); null = no gate. */
   readonly minAppVersion: string | null;
   /**
@@ -68,6 +70,7 @@ export class AppConfig {
     this.links = values.links;
     this.push = values.push;
     this.admin = values.admin;
+    this.lipa = values.lipa;
     this.minAppVersion = values.minAppVersion;
     this.trustProxy = values.trustProxy;
   }
@@ -120,6 +123,14 @@ export interface AdminConfig {
   totpKey: string;
   /** The admin portal's origin: the only one CORS allows, and only on /api/v1/admin. */
   origin: string;
+}
+
+export interface LipaConfig {
+  /**
+   * The Lipa merchant login (POST `{ LipaCode, Passphrase }`), e.g. http://10.26.203.99:8444/lipa/login.
+   * Null: Apply to sell answers 503 MERCHANT_UNAVAILABLE at its first step.
+   */
+  merchantAuthUrl: string | null;
 }
 
 export class ConfigError extends Error {
@@ -218,6 +229,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (new Set(secrets).size !== secrets.length) problems.push('JWT_ACCESS_SECRET, AUTH_CODE_SECRET, ADMIN_JWT_SECRET and ADMIN_TOTP_KEY must all differ');
   if (!/^https?:\/\/[^/]+$/.test(admin.origin)) problems.push('ADMIN_ORIGIN must be an origin, e.g. https://admin.example.com');
 
+  const lipa: LipaConfig = { merchantAuthUrl: env.LIPA_MERCHANT_SHOP_AUTH?.trim() || null };
+  if (lipa.merchantAuthUrl && !/^https?:\/\/.+/.test(lipa.merchantAuthUrl)) problems.push('LIPA_MERCHANT_SHOP_AUTH must be an http(s) URL');
+
   const minAppVersion = env.MIN_APP_VERSION?.trim() || null;
   if (minAppVersion && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(minAppVersion)) problems.push('MIN_APP_VERSION must look like 1.2.0');
 
@@ -225,7 +239,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (problems.length > 0) throw new ConfigError(problems);
   return new AppConfig({
-    nodeEnv, port, databaseUrl, logLevel, requireInvite: requireInvite!, jwtAccessSecret, authCodeSecret, smtp, mediaBaseUrl, redisUrl, s3, links, push, admin, minAppVersion,
+    nodeEnv, port, databaseUrl, logLevel, requireInvite: requireInvite!, jwtAccessSecret, authCodeSecret, smtp, mediaBaseUrl, redisUrl, s3, links, push, admin, lipa, minAppVersion,
     trustProxy,
   });
 }

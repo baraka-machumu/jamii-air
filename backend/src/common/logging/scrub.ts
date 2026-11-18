@@ -18,7 +18,7 @@ export const REDACTED = '[redacted]';
 const SECRET_KEYS = new Set([
   'password', 'newpassword', 'currentpassword', 'token', 'refreshtoken', 'accesstoken', 'idtoken',
   'authorization', 'cookie', 'set-cookie', 'email', 'dateofbirth', 'totp', 'totpsecret', 'secret',
-  'pushtoken', 'expopushtoken', 'subject',
+  'pushtoken', 'expopushtoken', 'subject', 'passphrase', 'merchanttoken', 'nidanumber',
 ]);
 
 const PATTERNS: [RegExp, string][] = [

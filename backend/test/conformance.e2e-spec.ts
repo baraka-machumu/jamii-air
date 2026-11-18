@@ -8,7 +8,10 @@ import pg from 'pg';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { totpAt, totpStep } from '../src/infrastructure/crypto/totp.js';
-import { as, createApp, expectConforms, mediaProcessor, openApiDocument, publishPost, publishVideo, registerUser, uploadPhoto } from './support.js';
+import {
+  as, createApp, expectConforms, LIPA_PASSPHRASE, lipaCode, mediaProcessor, merchantToken, openApiDocument, publishPost, publishVideo, registerUser,
+  uploadPhoto,
+} from './support.js';
 
 describe('API responses match the OpenAPI spec (e2e)', () => {
   let app: INestApplication<App>;
@@ -112,8 +115,10 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('RoomMemberState', (await as(app, me).post(`/api/v1/rooms/${room.id}/members/${fan.id}/remove`).expect(200)).body);
     ok('MySeller', (await as(app, me).get('/api/v1/me/seller').expect(200)).body);
     const idMediaId = await uploadPhoto(app, me, 'SELLER_ID');
-    ok('MySeller', (await as(app, me).post('/api/v1/sellers/applications').send({ shopName: 'Duka', category: 'FOOD', region: 'Arusha',
-      payoutNetwork: 'AIRTEL_MONEY', payoutMsisdn: '+255687654321', legalName: 'Juma Hassan', nidaNumber: '19900101123450001111', idMediaId,
+    const merchant = (await as(app, me).post('/api/v1/sellers/merchant-check').send({ lipaCode: lipaCode(), passphrase: LIPA_PASSPHRASE }).expect(200)).body;
+    ok('MerchantCheck', merchant);
+    ok('MySeller', (await as(app, me).post('/api/v1/sellers/applications').send({ merchantToken: merchant.merchantToken, shopName: 'Duka',
+      category: 'FOOD', region: 'Arusha', payoutNetwork: 'AIRTEL_MONEY', payoutMsisdn: '+255687654321', idMediaId,
       rulesAccepted: true }).expect(201)).body);
 
     ok('NotificationPage', (await as(app, me).get('/api/v1/notifications').expect(200)).body);
@@ -188,8 +193,9 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('AdminRoomDetail', (await a('get', `/api/v1/admin/rooms/${room.id}`).expect(200)).body);
 
     const idMediaId = await uploadPhoto(app, reporter, 'SELLER_ID');
-    await as(app, reporter).post('/api/v1/sellers/applications').send({ shopName: 'Duka la Neema', category: 'CRAFTS', region: 'Mwanza',
-      payoutNetwork: 'MIXX', payoutMsisdn: '+255621234567', legalName: 'Neema Ally', nidaNumber: '19900101123450002222', idMediaId,
+    const reporterToken = await merchantToken(app, reporter);
+    await as(app, reporter).post('/api/v1/sellers/applications').send({ merchantToken: reporterToken,
+      shopName: 'Duka la Neema', category: 'CRAFTS', region: 'Mwanza', payoutNetwork: 'MIXX', payoutMsisdn: '+255621234567', idMediaId,
       rulesAccepted: true }).expect(201);
     const applications = (await a('get', '/api/v1/admin/seller-applications?status=PENDING&limit=50').expect(200)).body;
     ok('AdminSellerApplicationPage', applications);

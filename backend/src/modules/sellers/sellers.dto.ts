@@ -1,4 +1,4 @@
-// Request / response shapes for sellers (TRD §5.1, BR-SH-02/03, NFR-11; Kidili K6a).
+// Request / response shapes for sellers (TRD §5.1, BR-SH-02/03, NFR-11; Kidili K6a, K6a.2).
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Equals, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
@@ -9,7 +9,31 @@ export const PAYOUT_NETWORKS = ['MPESA', 'MIXX', 'AIRTEL_MONEY'] as const;
 
 const S = { nullable: true, type: String } as const;
 
+/** Apply to sell, step one (K6a.2): sign in to your Lipa merchant account. */
+export class MerchantCheckDto {
+  @ApiProperty({ example: '30400227', description: 'Your Lipa merchant code' }) @Matches(/^[0-9]{3,20}$/) lipaCode!: string;
+  @ApiProperty({ minLength: 1, maxLength: 100, description: 'Your Lipa password. Sent to Lipa once; never kept' })
+  @IsString() @MinLength(1) @MaxLength(100) passphrase!: string;
+}
+
+/** What Kidili read from your Lipa merchant account: the form starts from it. */
+export class MerchantCheck {
+  @ApiProperty({ description: 'Send it with the application, before expiresAt. Opaque' }) merchantToken!: string;
+  @ApiProperty() expiresAt!: string;
+  @ApiProperty() lipaCode!: string;
+  @ApiProperty({ ...S, description: 'The display name on Lipa: a suggested shop name' }) lipaName!: string | null;
+  @ApiProperty({ ...S, description: 'The name on Lipa. When set, the application uses it and ignores legalName' }) legalName!: string | null;
+  @ApiProperty({ ...S, description: 'Last four digits of the NIDA number on Lipa. When set, the application uses that number and ignores nidaNumber' })
+  nidaLast4!: string | null;
+  @ApiProperty({ ...S, description: 'The business city on Lipa: a suggested region' }) region!: string | null;
+  @ApiProperty({ enum: PAYOUT_NETWORKS, nullable: true, description: 'Where Lipa pays out, when it is one Kidili pays to' })
+  payoutNetwork!: string | null;
+  @ApiProperty({ ...S, example: '+255712345678', description: 'A suggested payout number' }) payoutMsisdn!: string | null;
+}
+
 export class SellerApplicationDto {
+  @ApiProperty({ description: 'From POST /sellers/merchant-check: the Lipa merchant account you signed in to' })
+  @IsString() @MinLength(16) @MaxLength(2000) merchantToken!: string;
   @ApiProperty({ minLength: 2, maxLength: 60 }) @IsString() @MinLength(2) @MaxLength(60) shopName!: string;
   @ApiProperty({ enum: SHOP_CATEGORIES }) @IsIn(SHOP_CATEGORIES) category!: string;
   @ApiPropertyOptional({ maxLength: 300, description: 'What you sell' }) @IsOptional() @IsString() @MaxLength(300) about?: string;
@@ -17,9 +41,10 @@ export class SellerApplicationDto {
   @ApiProperty({ enum: PAYOUT_NETWORKS }) @IsIn(PAYOUT_NETWORKS) payoutNetwork!: string;
   @ApiProperty({ example: '+255712345678', description: 'The mobile-money number payouts go to, in your own name' })
   @Matches(/^\+255[67][0-9]{8}$/) payoutMsisdn!: string;
-  @ApiProperty({ minLength: 3, maxLength: 100, description: 'Your name as it is on your ID' }) @IsString() @MinLength(3) @MaxLength(100) legalName!: string;
-  @ApiProperty({ example: '19900101123450000123', description: 'Your 20-digit NIDA number. Stored encrypted; never shown in the app (NFR-11)' })
-  @Matches(/^[0-9]{20}$/) nidaNumber!: string;
+  @ApiPropertyOptional({ minLength: 3, maxLength: 100, description: 'Your name as it is on your ID. Only when Lipa has none (MerchantCheck.legalName is null)' })
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(100) legalName?: string;
+  @ApiPropertyOptional({ example: '19900101123450000123', description: 'Your 20-digit NIDA number, only when Lipa has none (MerchantCheck.nidaLast4 is null). Stored encrypted; never shown in the app (NFR-11)' })
+  @IsOptional() @Matches(/^[0-9]{20}$/) nidaNumber?: string;
   @ApiProperty({ description: 'An upload with purpose SELLER_ID: a photo of your ID' }) @IsUUID() idMediaId!: string;
   @ApiProperty({ description: 'You accept the seller rules' }) @IsBoolean() @Equals(true) rulesAccepted!: boolean;
 }

@@ -950,7 +950,9 @@ enum SellerApplicationStatus {
 /// Apply to sell (BR-SH-02, D-17, Kidili K6a). One PENDING at a time per person; a rejected applicant
 /// may apply again. The NIDA number is sealed in Node (AES-256-GCM, TRD §19.5) and only its last
 /// four digits are readable here; the ID photo (purpose SELLER_ID) is private. Both are deleted on
-/// rejection (NFR-11).
+/// rejection (NFR-11). Since K6a.2 the applicant first signs in to their Lipa merchant account: the
+/// API checks it, and the name and NIDA number come from that account; the Lipa code is kept, and
+/// one Lipa account belongs to one Kidili shop.
 model SellerApplication {
   id              String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
   userId          String                  @map("user_id") @db.Uuid
@@ -965,6 +967,10 @@ model SellerApplication {
   nidaLast4       String?                 @map("nida_last4") @db.Char(4)
   idMediaId       String?                 @unique @map("id_media_id") @db.Uuid
   rulesAcceptedAt DateTime                @map("rules_accepted_at") @db.Timestamptz
+  lipaCode        String?                 @map("lipa_code") @db.VarChar(20) // the Lipa merchant account checked; null before K6a.2
+  lipaName        String?                 @map("lipa_name") @db.VarChar(100) // its display name
+  lipaTin         String?                 @map("lipa_tin") @db.VarChar(20) // its TIN; null once rejected
+  lipaVerifiedAt  DateTime?               @map("lipa_verified_at") @db.Timestamptz // when the API signed in to it
   status          SellerApplicationStatus @default(PENDING)
   reason          String?                 @db.VarChar(500) // a rejection's reason, sent to the applicant
   reviewedById    String?                 @map("reviewed_by_id") @db.Uuid
@@ -992,6 +998,7 @@ model Seller {
   region          String        @db.VarChar(40)
   payoutNetwork   PayoutNetwork @map("payout_network")
   payoutMsisdn    String        @map("payout_msisdn") @db.VarChar(13)
+  lipaCode        String?       @unique @map("lipa_code") @db.VarChar(20) // one Lipa merchant account, one shop (K6a.2)
   deliveryFeeTzs  BigInt        @default(0) @map("delivery_fee_tzs")
   offersPickup    Boolean       @default(false) @map("offers_pickup")
   approvedAt      DateTime      @default(now()) @map("approved_at") @db.Timestamptz

@@ -1,6 +1,8 @@
-// Sellers (App Flow §16.9; BR-SH-02/03, Kidili K6a): where you stand — your shop once approved, and
-// your latest application — applying to sell, and My shop's settings (one delivery fee per shop
-// order and pick-up, Q-K5). The NIDA number is sent once and never comes back (NFR-11).
+// Sellers (App Flow §16.9; BR-SH-02/03, Kidili K6a, K6a.2): where you stand — your shop once
+// approved, and your latest application — applying to sell (first signing in to your Lipa merchant
+// account), and My shop's settings (one delivery fee per shop order and pick-up, Q-K5). The NIDA
+// number is sent once, or taken from Lipa, and never comes back (NFR-11); the Lipa password is sent
+// once and kept nowhere.
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { api, call } from './client';
 import type { components } from './schema';
@@ -8,6 +10,7 @@ import type { components } from './schema';
 export type MySeller = components['schemas']['MySeller'];
 export type MyShop = components['schemas']['MyShop'];
 export type SellerApplication = components['schemas']['SellerApplicationDto'];
+export type MerchantCheck = components['schemas']['MerchantCheck'];
 
 export const SHOP_CATEGORIES = [
   'FASHION', 'BEAUTY', 'PHONES', 'ELECTRONICS', 'HOME', 'FOOD', 'CRAFTS', 'BOOKS', 'KIDS', 'SPORTS', 'HEALTH', 'OTHER',
@@ -34,6 +37,11 @@ export function useMySeller(enabled = true) {
   });
 }
 
+/** Apply to sell, step one: sign in to your Lipa merchant account; what the form starts from. */
+export function checkMerchant(lipaCode: string, passphrase: string): Promise<MerchantCheck> {
+  return call(api.POST('/api/v1/sellers/merchant-check', { body: { lipaCode, passphrase } }));
+}
+
 export async function applyToSell(queryClient: QueryClient, body: SellerApplication): Promise<MySeller> {
   const state = await call(api.POST('/api/v1/sellers/applications', { body }));
   queryClient.setQueryData(mySellerKey, state);
@@ -53,6 +61,18 @@ export function toMsisdn(typed: string): string | null {
   const digits = typed.replace(/\D/g, '');
   const local = digits.startsWith('255') ? digits.slice(3) : digits.startsWith('0') ? digits.slice(1) : digits;
   return /^[67]\d{8}$/.test(local) ? `+255${local}` : null;
+}
+
+/** A Lipa merchant code as typed ("304 002 27" too): its digits, or null when it is not 3–20 digits. */
+export function toLipaCode(typed: string): string | null {
+  const digits = typed.replace(/[\s-]/g, '');
+  return /^\d{3,20}$/.test(digits) ? digits : null;
+}
+
+/** "+255712345678" → "0712 345 678", the way people write their own number. */
+export function localPhone(msisdn: string): string {
+  const local = msisdn.replace(/^\+255/, '0');
+  return local.length === 10 ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local;
 }
 
 /** The 20 digits of a NIDA number, however it was typed (with or without dashes); null otherwise. */

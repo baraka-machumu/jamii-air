@@ -1,8 +1,11 @@
-// Apply to sell (App Flow §16.9 step 1; BR-SH-02, Kidili K6a), from + → Sell a product or Profile →
-// Start selling. The steps Apply → Kidili reviews → Start selling sit on top. With no application
-// (or after a rejection, on Apply again) it is the form: shop name, what you sell (a category and a
-// line), region, payout network and number (in your name), the name on your ID, the NIDA number, a
-// photo of the ID and the seller rules → Send application. Then "Application in review" with what
+// Apply to sell (App Flow §16.9 step 1; BR-SH-02, Kidili K6a, K6a.2), from + → Sell a product or
+// Profile → Start selling. The steps Apply → Kidili reviews → Start selling sit on top. With no
+// application (or after a rejection, on Apply again) it starts with Your Lipa account: the Lipa code
+// and password, checked by the API with Lipa (the password is kept nowhere). Then the form, filled
+// from Lipa where it can be: shop name, what you sell (a category and a line), region, payout network
+// and number (in your name), the name on your ID and the NIDA number — both locked when they come
+// from Lipa — a photo of the ID and the seller rules → Send application. Signed in more than 30
+// minutes ago: back to the Lipa step, with everything typed kept. Then "Application in review" with what
 // was sent; a rejection shows Kidili's reason. An approved seller is sent on to My shop, or to New
 // product when they came from + → Sell a product (?next=product, K6b).
 // The ID photo is uploaded with purpose SELLER_ID: private to Kidili's reviewers, deleted on a
@@ -15,8 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import {
-  applyToSell, MAX_LEGAL_NAME, MAX_REGION, MAX_SHOP_ABOUT, MAX_SHOP_NAME, type MySeller, NETWORK_NAME, PAYOUT_NETWORKS,
-  type PayoutNetwork, SHOP_CATEGORIES, type ShopCategory, toMsisdn, toNida, useMySeller,
+  applyToSell, checkMerchant, localPhone, MAX_LEGAL_NAME, MAX_REGION, MAX_SHOP_ABOUT, MAX_SHOP_NAME, type MerchantCheck, type MySeller,
+  NETWORK_NAME, PAYOUT_NETWORKS, type PayoutNetwork, SHOP_CATEGORIES, type ShopCategory, toLipaCode, toMsisdn, toNida, useMySeller,
 } from '@/api/sellers';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
@@ -35,6 +38,8 @@ import { maxFontScale } from '@/theme/tokens';
 
 /** The seller rules' keys in `sellers.rules`, in the order they are read. */
 const RULES = ['own', 'honest', 'banned', 'send', 'paid', 'suspend'] as const;
+/** A merchant token this close to expiring is not worth sending: sign in to Lipa again first. */
+const TOKEN_MARGIN_MS = 60_000;
 
 export default function ApplyToSell() {
   const { t } = useTranslation();
@@ -168,20 +173,41 @@ function ApplicationForm({ shopName: firstName, onPendingElsewhere }: { shopName
   const [left, setLeft] = useState<ReadonlySet<Field>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [merchant, setMerchant] = useState<MerchantCheck | null>(null);
+  const [notice, setNotice] = useState<string>();
 
+  // The name and NIDA number are typed only when Lipa has none.
+  const needName = !merchant?.legalName;
+  const needNida = !merchant?.nidaLast4;
   const msisdn = toMsisdn(phone);
   const nidaNumber = toNida(nida);
   const fieldError: Record<Field, string | undefined> = {
     shopName: shopName.trim().length < 2 ? t('sellers.shopNameError') : undefined,
     region: region.trim().length < 2 ? t('sellers.regionError') : undefined,
     phone: msisdn ? undefined : t('sellers.phoneError'),
-    legalName: legalName.trim().length < 3 ? t('sellers.legalNameError') : undefined,
-    nida: nidaNumber ? undefined : t('sellers.nidaError'),
+    legalName: needName && legalName.trim().length < 3 ? t('sellers.legalNameError') : undefined,
+    nida: needNida && !nidaNumber ? t('sellers.nidaError') : undefined,
   };
   // A field says what is wrong once you have left it, not while you are still typing.
   const shown = (field: Field) => (left.has(field) ? fieldError[field] : undefined);
   const leave = (field: Field) => () => setLeft((was) => new Set(was).add(field));
   const valid = !Object.values(fieldError).some(Boolean) && !!category && !!network && !!photo && rules;
+
+  /** Lipa's details fill what is still empty; nothing already typed is overwritten. */
+  const signedIn = (m: MerchantCheck) => {
+    if (!shopName.trim() && m.lipaName) setShopName(m.lipaName.slice(0, MAX_SHOP_NAME));
+    if (!region.trim() && m.region) setRegion(m.region.slice(0, MAX_REGION));
+    if (!network && m.payoutNetwork) setNetwork(m.payoutNetwork);
+    if (!phone.trim() && m.payoutMsisdn) setPhone(localPhone(m.payoutMsisdn));
+    setNotice(undefined);
+    setError(undefined);
+    setMerchant(m);
+  };
+  const signInAgain = (why?: string) => {
+    setMerchant(null);
+    setNotice(why);
+    setBusy(false);
+  };
 
   const choosePhoto = async (source: PhotoSource) => {
     const picked = await pickImage(source, t);
@@ -189,29 +215,48 @@ function ApplicationForm({ shopName: firstName, onPendingElsewhere }: { shopName
   };
 
   const submit = async () => {
-    if (!valid || busy) return;
+    if (!valid || busy || !merchant) return;
+    if (Date.parse(merchant.expiresAt) - Date.now() < TOKEN_MARGIN_MS) { signInAgain(t('sellers.lipaExpired')); return; }
     setBusy(true);
     setError(undefined);
     try {
       const idMediaId = await uploadImage(await prepareImage(photo!.uri, photo!.width, photo!.height), 'SELLER_ID');
       await applyToSell(queryClient, {
-        shopName: shopName.trim(), category: category!, ...(about.trim() && { about: about.trim() }), region: region.trim(),
-        payoutNetwork: network!, payoutMsisdn: msisdn!, legalName: legalName.trim(), nidaNumber: nidaNumber!, idMediaId,
+        merchantToken: merchant.merchantToken, shopName: shopName.trim(), category: category!,
+        ...(about.trim() && { about: about.trim() }), region: region.trim(), payoutNetwork: network!, payoutMsisdn: msisdn!,
+        ...(needName && { legalName: legalName.trim() }), ...(needNida && { nidaNumber: nidaNumber! }), idMediaId,
         rulesAccepted: true,
       });
     } catch (e) {
+      const code = (e as { code?: string }).code;
       // Sent from another phone a moment ago: show that one rather than an error.
-      if ((e as { code?: string }).code === 'APPLICATION_PENDING') { onPendingElsewhere(); return; }
+      if (code === 'APPLICATION_PENDING') { onPendingElsewhere(); return; }
+      if (code === 'MERCHANT_CHECK_EXPIRED') { signInAgain(t('sellers.lipaExpired')); return; }
       setError(errorMessage(e, t));
       setBusy(false);
     }
   };
+
+  if (!merchant) return <LipaSignIn notice={notice} onSignedIn={signedIn} onPendingElsewhere={onPendingElsewhere} />;
 
   return (
     <KeyboardAvoidingView style={[styles.fill, { paddingBottom: keyboard }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md, paddingBottom: space.lg }}>
         <Steps at={0} />
         <Text muted>{t('sellers.intro')}</Text>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md, gap: space.xs }]}
+          testID="seller-lipa-account">
+          <View style={[styles.photoRow, { gap: space.xs }]}>
+            <Icon name="check" size={18} color={colors.success} strokeWidth={3} />
+            <Text variant="caption" muted>{t('sellers.lipaSignedIn')}</Text>
+          </View>
+          {merchant.lipaName ? <Text variant="bodyStrong">{merchant.lipaName}</Text> : null}
+          <Text muted>{t('sellers.lipaCodeValue', { code: merchant.lipaCode })}</Text>
+          <Pressable onPress={() => signInAgain()} disabled={busy} accessibilityRole="button" hitSlop={6} testID="seller-lipa-other">
+            <Text variant="button" color={colors.primary}>{t('sellers.lipaOther')}</Text>
+          </Pressable>
+        </View>
 
         <Section title={t('sellers.yourShop')}>
           <TextField label={t('sellers.shopName')} value={shopName} onChangeText={setShopName} maxLength={MAX_SHOP_NAME}
@@ -234,11 +279,16 @@ function ApplicationForm({ shopName: firstName, onPendingElsewhere }: { shopName
         </Section>
 
         <Section title={t('sellers.identity')} body={t('sellers.identityBody')}>
-          <TextField label={t('sellers.legalName')} value={legalName} onChangeText={setLegalName} maxLength={MAX_LEGAL_NAME}
-            autoCapitalize="words" autoComplete="name" error={shown('legalName')} onBlur={leave('legalName')} testID="seller-legal-name" />
-          <TextField label={t('sellers.nida')} value={nida} onChangeText={setNida} keyboardType="number-pad" maxLength={23}
-            autoComplete="off" autoCorrect={false} error={shown('nida')} onBlur={leave('nida')} helper={t('sellers.nidaHelper')}
-            testID="seller-nida" />
+          {needName ? (
+            <TextField label={t('sellers.legalName')} value={legalName} onChangeText={setLegalName} maxLength={MAX_LEGAL_NAME}
+              autoCapitalize="words" autoComplete="name" error={shown('legalName')} onBlur={leave('legalName')} testID="seller-legal-name" />
+          ) : <Locked label={t('sellers.legalName')} value={merchant.legalName!} testID="seller-legal-name-lipa" />}
+          {needNida ? (
+            <TextField label={t('sellers.nida')} value={nida} onChangeText={setNida} keyboardType="number-pad" maxLength={23}
+              autoComplete="off" autoCorrect={false} error={shown('nida')} onBlur={leave('nida')} helper={t('sellers.nidaHelper')}
+              testID="seller-nida" />
+          ) : <Locked label={t('sellers.nida')} value={t('sellers.nidaOnFile', { last4: merchant.nidaLast4 })} testID="seller-nida-lipa" />}
+          {!needName || !needNida ? <Text variant="caption" muted>{t('sellers.fromLipa')}</Text> : null}
           <View style={{ gap: space.xs }}>
             <Text variant="caption" muted>{t('sellers.idPhoto')}</Text>
             {photo ? (
@@ -280,6 +330,69 @@ function ApplicationForm({ shopName: firstName, onPendingElsewhere }: { shopName
         <Button label={t('sellers.send')} onPress={() => void submit()} loading={busy} disabled={!valid} testID="seller-send" />
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Apply to sell, step one (K6a.2): the Lipa code and password, checked by the API with Lipa. */
+function LipaSignIn({ notice, onSignedIn, onPendingElsewhere }: {
+  notice?: string; onSignedIn: (merchant: MerchantCheck) => void; onPendingElsewhere: () => void;
+}) {
+  const { t } = useTranslation();
+  const { space } = useTheme();
+  const keyboard = useAndroidKeyboardHeight();
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [leftCode, setLeftCode] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const lipaCode = toLipaCode(code);
+  const valid = !!lipaCode && password.length > 0;
+
+  const submit = async () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      onSignedIn(await checkMerchant(lipaCode!, password));
+    } catch (e) {
+      if ((e as { code?: string }).code === 'APPLICATION_PENDING') { onPendingElsewhere(); return; }
+      setError(errorMessage(e, t));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView style={[styles.fill, { paddingBottom: keyboard }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.md, paddingBottom: space.lg }}>
+        <Steps at={0} />
+        <Text muted>{t('sellers.intro')}</Text>
+        <FormMessage text={notice} tone="info" />
+        <Section title={t('sellers.lipaTitle')} body={t('sellers.lipaBody')}>
+          <TextField label={t('sellers.lipaCode')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={24}
+            autoComplete="off" autoCorrect={false} error={leftCode && !lipaCode ? t('sellers.lipaCodeError') : undefined}
+            onBlur={() => setLeftCode(true)} testID="seller-lipa-code" />
+          <TextField label={t('sellers.lipaPassword')} value={password} onChangeText={setPassword} secure maxLength={100}
+            autoComplete="off" autoCorrect={false} autoCapitalize="none" helper={t('sellers.lipaPrivate')} returnKeyType="go"
+            onSubmitEditing={() => void submit()} testID="seller-lipa-password" />
+        </Section>
+        <FormMessage text={error} />
+        <Button label={t('sellers.lipaContinue')} onPress={() => void submit()} loading={busy} disabled={!valid} testID="seller-lipa-continue" />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** A value that came from Lipa: shown like a field, not editable. */
+function Locked({ label, value, testID }: { label: string; value: string; testID: string }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View style={styles.lockedRoot} accessible accessibilityLabel={`${label}: ${value}`} testID={testID}>
+      <Text variant="caption" muted>{label}</Text>
+      <View style={[styles.locked, { backgroundColor: colors.surfaceMuted, borderColor: colors.border, borderRadius: radius.sm }]}>
+        <Text style={styles.fill}>{value}</Text>
+        <Icon name="lock" size={16} color={colors.textMuted} />
+      </View>
+    </View>
   );
 }
 
@@ -334,4 +447,6 @@ const styles = StyleSheet.create({
   photoRow: { flexDirection: 'row', alignItems: 'center' },
   photo: { width: 72, height: 72 },
   rule: { flexDirection: 'row', gap: 8 },
+  lockedRoot: { gap: 4 },
+  locked: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, paddingHorizontal: 14, minHeight: 52 },
 });

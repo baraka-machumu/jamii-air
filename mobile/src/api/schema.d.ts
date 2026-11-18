@@ -1281,6 +1281,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sellers/merchant-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply to sell, step one (K6a.2): sign in to your Lipa merchant account. Answers what the form starts from and a merchant token for the application
+         * @description 422 MERCHANT_LOGIN_FAILED: Lipa refused the code or password. 409 MERCHANT_IN_USE: the account is behind another shop or waiting application. 503 MERCHANT_UNAVAILABLE: Lipa did not answer. 429 after five refused sign-ins to one code in an hour.
+         */
+        post: operations["SellersController_checkMerchant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/applications": {
         parameters: {
             query?: never;
@@ -1290,7 +1310,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply to sell (BR-SH-02): shop, payout number, NIDA number and an ID photo; Kidili reviews it */
+        /**
+         * Apply to sell (BR-SH-02): the merchant token, shop, payout number and an ID photo; Kidili reviews it
+         * @description The name and NIDA number come from the Lipa account when it has them. 422 MERCHANT_CHECK_EXPIRED: sign in to Lipa again.
+         */
         post: operations["SellersController_apply"];
         delete?: never;
         options?: never;
@@ -3194,7 +3217,42 @@ export interface components {
         VoteDto: {
             optionId: string;
         };
+        MerchantCheckDto: {
+            /**
+             * @description Your Lipa merchant code
+             * @example 30400227
+             */
+            lipaCode: string;
+            /** @description Your Lipa password. Sent to Lipa once; never kept */
+            passphrase: string;
+        };
+        MerchantCheck: {
+            /** @description Send it with the application, before expiresAt. Opaque */
+            merchantToken: string;
+            expiresAt: string;
+            lipaCode: string;
+            /** @description The display name on Lipa: a suggested shop name */
+            lipaName: string | null;
+            /** @description The name on Lipa. When set, the application uses it and ignores legalName */
+            legalName: string | null;
+            /** @description Last four digits of the NIDA number on Lipa. When set, the application uses that number and ignores nidaNumber */
+            nidaLast4: string | null;
+            /** @description The business city on Lipa: a suggested region */
+            region: string | null;
+            /**
+             * @description Where Lipa pays out, when it is one Kidili pays to
+             * @enum {string|null}
+             */
+            payoutNetwork: "MPESA" | "MIXX" | "AIRTEL_MONEY" | null;
+            /**
+             * @description A suggested payout number
+             * @example +255712345678
+             */
+            payoutMsisdn: string | null;
+        };
         SellerApplicationDto: {
+            /** @description From POST /sellers/merchant-check: the Lipa merchant account you signed in to */
+            merchantToken: string;
             shopName: string;
             /** @enum {string} */
             category: "FASHION" | "BEAUTY" | "PHONES" | "ELECTRONICS" | "HOME" | "FOOD" | "CRAFTS" | "BOOKS" | "KIDS" | "SPORTS" | "HEALTH" | "OTHER";
@@ -3209,13 +3267,13 @@ export interface components {
              * @example +255712345678
              */
             payoutMsisdn: string;
-            /** @description Your name as it is on your ID */
-            legalName: string;
+            /** @description Your name as it is on your ID. Only when Lipa has none (MerchantCheck.legalName is null) */
+            legalName?: string;
             /**
-             * @description Your 20-digit NIDA number. Stored encrypted; never shown in the app (NFR-11)
+             * @description Your 20-digit NIDA number, only when Lipa has none (MerchantCheck.nidaLast4 is null). Stored encrypted; never shown in the app (NFR-11)
              * @example 19900101123450000123
              */
-            nidaNumber: string;
+            nidaNumber?: string;
             /** @description An upload with purpose SELLER_ID: a photo of your ID */
             idMediaId: string;
             /** @description You accept the seller rules */
@@ -3777,6 +3835,14 @@ export interface components {
             nidaLast4: string | null;
             /** @description Show ID photo asks for a short-lived link, and is audit-logged */
             hasIdPhoto: boolean;
+            /** @description The Lipa merchant account the API signed in to (K6a.2); null for applications sent before it */
+            lipaCode: string | null;
+            /** @description Its display name on Lipa */
+            lipaName: string | null;
+            /** @description Its TIN; deleted on rejection */
+            lipaTin: string | null;
+            /** @description When the API signed in to it */
+            lipaVerifiedAt: string | null;
             createdAt: string;
             reviewedAt: string | null;
             reviewedByName: string | null;
@@ -4075,7 +4141,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -6179,6 +6245,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoomPoll"];
+                };
+            };
+        };
+    };
+    SellersController_checkMerchant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantCheck"];
                 };
             };
         };

@@ -1,10 +1,12 @@
 // Kidili K6a against a stubbed API: selling (App Flow §16.9; BR-SH-02/03). Apply to sell from the
-// Create menu (the form, the private ID photo upload, the exact request), the application in
-// review, a rejection with its reason and Apply again, My shop (delivery fee, pick-up, a
-// suspension), the profile's shop card and menu row, and the seller decisions in Activity.
+// Create menu (K6a.2: signing in to Lipa first, the form filled from Lipa with the name and NIDA
+// number locked, Lipa without them, signing in again; then the private ID photo upload and the
+// exact request), the application in review, a rejection with its reason and Apply again, My shop
+// (delivery fee, pick-up, a suspension), the profile's shop card and menu row, and the seller
+// decisions in Activity.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { toMsisdn, toNida } from '@/api/sellers';
+import { localPhone, toLipaCode, toMsisdn, toNida } from '@/api/sellers';
 import { tokenStore } from '@/auth/tokenStore';
 import { closeSheet } from '@/components/Sheet';
 import { hideToast } from '@/components/Toast';
@@ -49,20 +51,36 @@ const shop = (extra: object = {}) => ({
   deliveryFeeTzs: 3000, offersPickup: false, approvedAt: '2026-11-04T08:00:00.000Z', suspended: false, suspendedReason: null, ...extra,
 });
 const none = { isSeller: false, shop: null, application: null };
+/** What Lipa gave for the sample account, as the API passes it on. */
+const LIPA = {
+  merchantToken: 'mt-1', expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(), lipaCode: '30400227', lipaName: 'TJ NAFAKA',
+  legalName: 'THERESIA JOHN NGASSA', nidaLast4: '0111', region: null, payoutNetwork: 'MPESA', payoutMsisdn: '+255754000111',
+};
+const failure = (status: number, code: string) => json(status, { error: { code, message: code }, requestId: 'r1' });
 
 let requests: StubRequest[];
 let mine: object;
+let lipa: object;
+/** An error the next application gets instead of 201. */
+let applyFails: string | null;
 const sent = (method: string, path: string) => requests.filter((r) => r.method === method && r.path === path);
 
-function api(state: object = none, notifications: object[] = []) {
+function api(state: object = none, notifications: object[] = [], merchant: object = LIPA) {
   mine = state;
+  lipa = merchant;
+  applyFails = null;
   requests = stubApi((req) => {
+    if (req.path === '/api/v1/sellers/merchant-check') {
+      if (req.body.lipaCode === '99999999') return failure(503, 'MERCHANT_UNAVAILABLE');
+      return req.body.passphrase === 'right' ? json(200, lipa) : failure(422, 'MERCHANT_LOGIN_FAILED');
+    }
     if (req.path === '/api/v1/me') return json(200, me);
     if (req.path === '/api/v1/me/seller' && req.method === 'GET') return json(200, mine);
     if (req.path === '/api/v1/me/seller' && req.method === 'PATCH') {
       return json(200, { deliveryFeeTzs: req.body.deliveryFeeTzs ?? 3000, offersPickup: req.body.offersPickup ?? false });
     }
     if (req.path === '/api/v1/sellers/applications') {
+      if (applyFails) { const code = applyFails; applyFails = null; return failure(422, code); }
       mine = { isSeller: false, shop: null, application: application('PENDING', { shopName: req.body.shopName }) };
       return json(201, mine);
     }
@@ -82,6 +100,32 @@ beforeEach(async () => {
   closeSheet();
 });
 
+/** Apply to sell, step one, with the right password; resolves once the form is open. */
+async function signInToLipa() {
+  expect(await screen.findByText('Your Lipa account')).toBeTruthy();
+  fireEvent.changeText(screen.getByTestId('seller-lipa-code'), '30400227');
+  fireEvent.changeText(screen.getByTestId('seller-lipa-password'), 'right');
+  fireEvent.press(screen.getByTestId('seller-lipa-continue'));
+  expect(await screen.findByText('Seller rules')).toBeTruthy();
+}
+
+function fillShop() {
+  fireEvent.changeText(screen.getByTestId('seller-shop-name'), 'Mama Lishe Kitchen');
+  fireEvent.press(screen.getByTestId('seller-category-FOOD'));
+  fireEvent.changeText(screen.getByTestId('seller-region'), 'Arusha');
+  fireEvent.press(screen.getByTestId('seller-network-MIXX'));
+  fireEvent.changeText(screen.getByTestId('seller-phone'), '0712 345 678');
+}
+
+async function sendApplication() {
+  fireEvent.press(screen.getByTestId('seller-id-library'));
+  expect(await screen.findByText('ID photo added')).toBeTruthy();
+  fireEvent.press(screen.getByRole('checkbox', { name: /I accept the seller rules/ }));
+  await waitFor(() => expect(screen.getByTestId('seller-send').props.accessibilityState).toMatchObject({ disabled: false }));
+  fireEvent.press(screen.getByTestId('seller-send'));
+  expect(await screen.findByText('Application in review')).toBeTruthy();
+}
+
 describe('Apply to sell (§16.9 step 1)', () => {
   it('+ → Sell a product opens the form; Send application uploads the ID privately and shows the review', async () => {
     renderRouter(routes, { initialUrl: '/' });
@@ -89,8 +133,31 @@ describe('Apply to sell (§16.9 step 1)', () => {
     fireEvent.press(screen.getByTestId('tab-create'));
     fireEvent.press(await screen.findByTestId('create-sell'));
 
-    expect(await screen.findByText('Seller rules')).toBeTruthy();
+    // Step one: the Lipa account. A wrong password says so; the right one opens the form.
+    expect(await screen.findByText('Your Lipa account')).toBeTruthy();
     expect(screen.getByLabelText('Step 1 of 3: Apply')).toBeTruthy();
+    expect(screen.queryByText('Seller rules')).toBeNull();
+    expect(screen.getByTestId('seller-lipa-continue').props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.changeText(screen.getByTestId('seller-lipa-code'), '304 002 27');
+    fireEvent.changeText(screen.getByTestId('seller-lipa-password'), 'wrong');
+    fireEvent.press(screen.getByTestId('seller-lipa-continue'));
+    expect(await screen.findByText("That Lipa code and password don't match. Check them and try again.")).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('seller-lipa-password'), 'right');
+    fireEvent.press(screen.getByTestId('seller-lipa-continue'));
+
+    expect(await screen.findByText('Seller rules')).toBeTruthy();
+    expect(sent('POST', '/api/v1/sellers/merchant-check').map((r) => r.body)).toEqual([
+      { lipaCode: '30400227', passphrase: 'wrong' }, { lipaCode: '30400227', passphrase: 'right' },
+    ]);
+    // Filled from Lipa: the shop name, the payout network and number; the name and NIDA number locked.
+    expect(screen.getByText('Lipa code 30400227')).toBeTruthy();
+    expect(screen.getByTestId('seller-shop-name').props.value).toBe('TJ NAFAKA');
+    expect(screen.getByTestId('seller-network-MPESA').props.accessibilityState).toMatchObject({ checked: true });
+    expect(screen.getByTestId('seller-phone').props.value).toBe('0754 000 111');
+    expect(screen.getByLabelText('Your name as it is on your ID: THERESIA JOHN NGASSA')).toBeTruthy();
+    expect(screen.getByLabelText('NIDA number: Ends in 0111')).toBeTruthy();
+    expect(screen.queryByTestId('seller-legal-name')).toBeNull();
+    expect(screen.queryByTestId('seller-nida')).toBeNull();
     const send = screen.getByTestId('seller-send');
     expect(send.props.accessibilityState).toMatchObject({ disabled: true });
 
@@ -98,14 +165,11 @@ describe('Apply to sell (§16.9 step 1)', () => {
     fireEvent.press(screen.getByTestId('seller-category-FOOD'));
     fireEvent.changeText(screen.getByTestId('seller-about'), 'Pilau and chapati, delivered in Arusha');
     fireEvent.changeText(screen.getByTestId('seller-region'), 'Arusha');
-    fireEvent.press(screen.getByTestId('seller-network-MPESA'));
     fireEvent.changeText(screen.getByTestId('seller-phone'), '0712 345');
     fireEvent(screen.getByTestId('seller-phone'), 'blur');
     expect(screen.getByText('Enter a Tanzanian mobile number, like 0712 345 678.')).toBeTruthy();
     fireEvent.changeText(screen.getByTestId('seller-phone'), '0712 345 678');
     expect(screen.queryByText('Enter a Tanzanian mobile number, like 0712 345 678.')).toBeNull();
-    fireEvent.changeText(screen.getByTestId('seller-legal-name'), 'Amina Juma Mollel');
-    fireEvent.changeText(screen.getByTestId('seller-nida'), '19900101-12345-00001-23');
     fireEvent.press(screen.getByTestId('seller-id-library'));
     expect(await screen.findByText('ID photo added')).toBeTruthy();
     expect(send.props.accessibilityState).toMatchObject({ disabled: true }); // the rules are not accepted yet
@@ -115,13 +179,59 @@ describe('Apply to sell (§16.9 step 1)', () => {
     fireEvent.press(screen.getByTestId('seller-send'));
     expect(await screen.findByText('Application in review')).toBeTruthy();
     expect(jest.mocked(uploadImage).mock.calls[0]![1]).toBe('SELLER_ID');
+    // The name and NIDA number are not sent: the API takes them from Lipa.
     expect(sent('POST', '/api/v1/sellers/applications')[0]!.body).toEqual({
-      shopName: 'Mama Lishe Kitchen', category: 'FOOD', about: 'Pilau and chapati, delivered in Arusha', region: 'Arusha',
-      payoutNetwork: 'MPESA', payoutMsisdn: '+255712345678', legalName: 'Amina Juma Mollel', nidaNumber: '19900101123450000123',
-      idMediaId: 'id-media-1', rulesAccepted: true,
+      merchantToken: 'mt-1', shopName: 'Mama Lishe Kitchen', category: 'FOOD', about: 'Pilau and chapati, delivered in Arusha',
+      region: 'Arusha', payoutNetwork: 'MPESA', payoutMsisdn: '+255712345678', idMediaId: 'id-media-1', rulesAccepted: true,
     });
     expect(screen.getByLabelText('Step 2 of 3: Kidili reviews')).toBeTruthy();
     expect(screen.getByText('Mama Lishe Kitchen')).toBeTruthy();
+  });
+
+  it('asks for the name and NIDA number when Lipa has none, and sends them', async () => {
+    api(none, [], { ...LIPA, lipaName: null, legalName: null, nidaLast4: null, payoutNetwork: null, payoutMsisdn: null });
+    renderRouter(routes, { initialUrl: '/sell' });
+    await signInToLipa();
+    expect(screen.getByTestId('seller-shop-name').props.value).toBe('');
+    expect(screen.queryByText('These come from your Lipa account. If one is wrong, ask Lipa to fix it first.')).toBeNull();
+    fillShop();
+    fireEvent.changeText(screen.getByTestId('seller-legal-name'), 'Amina Juma Mollel');
+    fireEvent.changeText(screen.getByTestId('seller-nida'), '19900101-12345-00001-23');
+    await sendApplication();
+    expect(sent('POST', '/api/v1/sellers/applications')[0]!.body).toMatchObject({
+      merchantToken: 'mt-1', legalName: 'Amina Juma Mollel', nidaNumber: '19900101123450000123',
+    });
+  });
+
+  it('when the Lipa sign-in has run out, signs in again and keeps what was typed', async () => {
+    renderRouter(routes, { initialUrl: '/sell' });
+    await signInToLipa();
+    fillShop();
+    applyFails = 'MERCHANT_CHECK_EXPIRED';
+    fireEvent.press(screen.getByTestId('seller-id-library'));
+    expect(await screen.findByText('ID photo added')).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox', { name: /I accept the seller rules/ }));
+    await waitFor(() => expect(screen.getByTestId('seller-send').props.accessibilityState).toMatchObject({ disabled: false }));
+    fireEvent.press(screen.getByTestId('seller-send'));
+
+    expect(await screen.findByText("It's been a while, so please sign in to Lipa again. Everything you typed is still here.")).toBeTruthy();
+    await signInToLipa();
+    expect(screen.getByTestId('seller-shop-name').props.value).toBe('Mama Lishe Kitchen');
+    expect(screen.getByText('ID photo added')).toBeTruthy();
+  });
+
+  it('says when Lipa cannot be reached, and lets you use another Lipa account', async () => {
+    renderRouter(routes, { initialUrl: '/sell' });
+    expect(await screen.findByText('Your Lipa account')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('seller-lipa-code'), '99999999');
+    fireEvent.changeText(screen.getByTestId('seller-lipa-password'), 'right');
+    fireEvent.press(screen.getByTestId('seller-lipa-continue'));
+    expect(await screen.findByText("We couldn't reach Lipa just now. Please try again in a little while.")).toBeTruthy();
+
+    await signInToLipa();
+    fireEvent.press(screen.getByTestId('seller-lipa-other'));
+    expect(await screen.findByText('Your Lipa account')).toBeTruthy();
+    expect(screen.getByTestId('seller-lipa-password').props.value).toBe('');
   });
 
   it('an application in review shows what was sent, not the form', async () => {
@@ -138,7 +248,8 @@ describe('Apply to sell (§16.9 step 1)', () => {
     expect(await screen.findByText('Application not approved')).toBeTruthy();
     expect(screen.getByText('The ID photo is blurred.')).toBeTruthy();
     fireEvent.press(screen.getByTestId('seller-apply-again'));
-    expect(await screen.findByText('Seller rules')).toBeTruthy();
+    await signInToLipa();
+    // The shop name applied with before is kept, not replaced by Lipa's display name.
     expect(screen.getByTestId('seller-shop-name').props.value).toBe('Mama Lishe Kitchen');
   });
 });
@@ -169,7 +280,7 @@ describe('My shop (§16.9 step 3)', () => {
 
   it('someone who is not a seller is sent to Apply to sell', async () => {
     renderRouter(routes, { initialUrl: '/my-shop' });
-    expect(await screen.findByText('Seller rules')).toBeTruthy();
+    expect(await screen.findByText('Your Lipa account')).toBeTruthy();
   });
 
   it("My profile shows a seller's shop card, which opens My shop; the menu has My shop", async () => {
@@ -213,6 +324,13 @@ describe('numbers as the API takes them', () => {
     expect(toMsisdn('0612345678')).toBe('+255612345678');
     expect(toMsisdn('0812345678')).toBeNull();
     expect(toMsisdn('071234567')).toBeNull();
+  });
+
+  it('reads a Lipa code with spaces, and writes a payout number the local way', () => {
+    expect(toLipaCode('304 002 27')).toBe('30400227');
+    expect(toLipaCode('12')).toBeNull();
+    expect(toLipaCode('3040a')).toBeNull();
+    expect(localPhone('+255754000111')).toBe('0754 000 111');
   });
 
   it('reads a NIDA number with or without dashes', () => {

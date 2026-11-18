@@ -3682,8 +3682,47 @@
         ]
       }
     },
+    "/api/v1/sellers/merchant-check": {
+      "post": {
+        "description": "422 MERCHANT_LOGIN_FAILED: Lipa refused the code or password. 409 MERCHANT_IN_USE: the account is behind another shop or waiting application. 503 MERCHANT_UNAVAILABLE: Lipa did not answer. 429 after five refused sign-ins to one code in an hour.",
+        "operationId": "SellersController_checkMerchant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantCheck"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply to sell, step one (K6a.2): sign in to your Lipa merchant account. Answers what the form starts from and a merchant token for the application",
+        "tags": [
+          "sellers"
+        ]
+      }
+    },
     "/api/v1/sellers/applications": {
       "post": {
+        "description": "The name and NIDA number come from the Lipa account when it has them. 422 MERCHANT_CHECK_EXPIRED: sign in to Lipa again.",
         "operationId": "SellersController_apply",
         "parameters": [],
         "requestBody": {
@@ -3713,7 +3752,7 @@
             "bearer": []
           }
         ],
-        "summary": "Apply to sell (BR-SH-02): shop, payout number, NIDA number and an ID photo; Kidili reviews it",
+        "summary": "Apply to sell (BR-SH-02): the merchant token, shop, payout number and an ID photo; Kidili reviews it",
         "tags": [
           "sellers"
         ]
@@ -9790,9 +9829,95 @@
           "optionId"
         ]
       },
+      "MerchantCheckDto": {
+        "type": "object",
+        "properties": {
+          "lipaCode": {
+            "type": "string",
+            "example": "30400227",
+            "description": "Your Lipa merchant code"
+          },
+          "passphrase": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Your Lipa password. Sent to Lipa once; never kept"
+          }
+        },
+        "required": [
+          "lipaCode",
+          "passphrase"
+        ]
+      },
+      "MerchantCheck": {
+        "type": "object",
+        "properties": {
+          "merchantToken": {
+            "type": "string",
+            "description": "Send it with the application, before expiresAt. Opaque"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "lipaCode": {
+            "type": "string"
+          },
+          "lipaName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The display name on Lipa: a suggested shop name"
+          },
+          "legalName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name on Lipa. When set, the application uses it and ignores legalName"
+          },
+          "nidaLast4": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last four digits of the NIDA number on Lipa. When set, the application uses that number and ignores nidaNumber"
+          },
+          "region": {
+            "type": "string",
+            "nullable": true,
+            "description": "The business city on Lipa: a suggested region"
+          },
+          "payoutNetwork": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL_MONEY"
+            ],
+            "nullable": true,
+            "description": "Where Lipa pays out, when it is one Kidili pays to"
+          },
+          "payoutMsisdn": {
+            "type": "string",
+            "nullable": true,
+            "example": "+255712345678",
+            "description": "A suggested payout number"
+          }
+        },
+        "required": [
+          "merchantToken",
+          "expiresAt",
+          "lipaCode",
+          "lipaName",
+          "legalName",
+          "nidaLast4",
+          "region",
+          "payoutNetwork",
+          "payoutMsisdn"
+        ]
+      },
       "SellerApplicationDto": {
         "type": "object",
         "properties": {
+          "merchantToken": {
+            "type": "string",
+            "description": "From POST /sellers/merchant-check: the Lipa merchant account you signed in to"
+          },
           "shopName": {
             "type": "string",
             "minLength": 2,
@@ -9843,12 +9968,12 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 100,
-            "description": "Your name as it is on your ID"
+            "description": "Your name as it is on your ID. Only when Lipa has none (MerchantCheck.legalName is null)"
           },
           "nidaNumber": {
             "type": "string",
             "example": "19900101123450000123",
-            "description": "Your 20-digit NIDA number. Stored encrypted; never shown in the app (NFR-11)"
+            "description": "Your 20-digit NIDA number, only when Lipa has none (MerchantCheck.nidaLast4 is null). Stored encrypted; never shown in the app (NFR-11)"
           },
           "idMediaId": {
             "type": "string",
@@ -9860,13 +9985,12 @@
           }
         },
         "required": [
+          "merchantToken",
           "shopName",
           "category",
           "region",
           "payoutNetwork",
           "payoutMsisdn",
-          "legalName",
-          "nidaNumber",
           "idMediaId",
           "rulesAccepted"
         ]
@@ -12043,6 +12167,26 @@
             "type": "boolean",
             "description": "Show ID photo asks for a short-lived link, and is audit-logged"
           },
+          "lipaCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Lipa merchant account the API signed in to (K6a.2); null for applications sent before it"
+          },
+          "lipaName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its display name on Lipa"
+          },
+          "lipaTin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Its TIN; deleted on rejection"
+          },
+          "lipaVerifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the API signed in to it"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -12116,6 +12260,10 @@
           "legalName",
           "nidaLast4",
           "hasIdPhoto",
+          "lipaCode",
+          "lipaName",
+          "lipaTin",
+          "lipaVerifiedAt",
           "createdAt",
           "reviewedAt",
           "reviewedByName",
@@ -13232,6 +13380,10 @@
               "MEDIA_NOT_FOUND",
               "MEDIA_NOT_UPLOADED",
               "MEMBER_NOT_FOUND",
+              "MERCHANT_CHECK_EXPIRED",
+              "MERCHANT_IN_USE",
+              "MERCHANT_LOGIN_FAILED",
+              "MERCHANT_UNAVAILABLE",
               "MESSAGE_EMPTY",
               "MESSAGE_NOT_FOUND",
               "MESSAGE_REQUEST_PENDING",

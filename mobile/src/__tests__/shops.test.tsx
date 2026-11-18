@@ -168,7 +168,7 @@ describe('New product (§16.9 step 2)', () => {
 
   it('someone who is not a seller is sent to Apply to sell', async () => {
     renderRouter(routes, { initialUrl: '/product/edit' });
-    expect(await screen.findByText('Seller rules')).toBeTruthy();
+    expect(await screen.findByText('Your Lipa account')).toBeTruthy();
   });
 
   it('reads a price however it is typed', () => {

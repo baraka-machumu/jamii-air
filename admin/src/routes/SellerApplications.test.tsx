@@ -23,7 +23,8 @@ const item = {
 
 const detail = (extra: object = {}) => ({
   ...item, about: 'Pilau and chapati', payoutNetwork: 'MPESA', payoutMsisdn: '+255712345678', legalName: 'Amina Juma Mollel',
-  nidaLast4: '0123', hasIdPhoto: true, reviewedByName: null, reason: null, postCount: 12, followerCount: 40,
+  nidaLast4: '0123', hasIdPhoto: true, lipaCode: '30400227', lipaName: 'TJ NAFAKA', lipaTin: '151017291',
+  lipaVerifiedAt: daysAgo(1), reviewedByName: null, reason: null, postCount: 12, followerCount: 40,
   sellerSuspendedAt: null, sellerSuspendedReason: null,
   earlier: [{ applicationId: 'sa0', status: 'REJECTED', shopName: 'Amina Foods', reason: 'Blurred ID photo', createdAt: daysAgo(20) }],
   ...extra,
@@ -85,10 +86,13 @@ describe('Seller applications (App Flow §16.11)', () => {
     expect(calls.some((c) => c.path === '/api/v1/admin/seller-applications' && c.query.includes('status=REJECTED'))).toBe(true);
   });
 
-  it('an application: the NIDA number masked, the ID photo only after Show ID photo, earlier applications', async () => {
+  it('an application: the Lipa account, the NIDA number masked, the ID photo only after Show ID photo, earlier applications', async () => {
     const user = userEvent.setup();
     renderAt(<App />, '/seller-applications/sa1');
     expect(await screen.findByText('Amina Juma Mollel')).toBeTruthy();
+    expect(screen.getByText('30400227')).toBeTruthy();
+    expect(screen.getByText('TJ NAFAKA')).toBeTruthy();
+    expect(screen.getByText('151017291')).toBeTruthy();
     expect(screen.getByText('•••• •••• •••• •••• 0123')).toBeTruthy();
     expect(screen.getByText('M-Pesa ·', { exact: false })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Amina Foods' })).toBeTruthy();
@@ -127,5 +131,11 @@ describe('Seller applications (App Flow §16.11)', () => {
     await user.type(within(dialog).getByLabelText('Reason'), 'Fake goods reported');
     await user.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     await waitFor(() => expect(calls.find((c) => c.path === '/api/v1/admin/sellers/u1/suspend')?.body).toEqual({ note: 'Fake goods reported' }));
+  });
+
+  it('an application sent before the Lipa sign-in says so', async () => {
+    current = detail({ lipaCode: null, lipaName: null, lipaTin: null, lipaVerifiedAt: null });
+    renderAt(<App />, '/seller-applications/sa1');
+    expect(await screen.findByText('Sent before Apply to sell asked for a Lipa account.')).toBeTruthy();
   });
 });

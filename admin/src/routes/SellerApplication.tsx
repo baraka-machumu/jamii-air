@@ -1,5 +1,5 @@
-// One seller application (App Flow §16.11; BR-SH-02/03, NFR-11, Kidili K6a): the shop, where payouts
-// would go, the name on the ID with the NIDA number masked to its last four digits, and the ID photo
+// One seller application (App Flow §16.11; BR-SH-02/03, NFR-11, Kidili K6a, K6a.2): the shop, where
+// payouts would go, the Lipa merchant account the applicant signed in to (code, name, TIN), the name on the ID with the NIDA number masked to its last four digits, and the ID photo
 // hidden until Show ID photo — a 5-minute link, and an audit-log row for every look. The applicant's
 // account (age, posts, followers, reports) and their earlier applications sit beside it.
 // A pending application is approved (the applicant is told) or rejected with a reason the applicant
@@ -73,6 +73,25 @@ export default function SellerApplication() {
             {suspended && (
               <p className="mt-3">Suspended from selling {when(data.sellerSuspendedAt!)}{data.sellerSuspendedReason ? `: “${data.sellerSuspendedReason}”` : ''}</p>
             )}
+          </Card>
+
+          <Card className="p-4">
+            <h2 className="font-semibold">Lipa merchant</h2>
+            {data.lipaCode ? (
+              <>
+                <p className="mt-1 text-muted-foreground">
+                  The applicant signed in to this Lipa account {when(data.lipaVerifiedAt!)}. The name and NIDA number below came from it when Lipa had them.
+                </p>
+                <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+                  <Term label="Lipa code"><span className="tabular-nums">{data.lipaCode}</span></Term>
+                  <Term label="Name on Lipa">{data.lipaName ?? <span className="text-muted-foreground">Not given</span>}</Term>
+                  <Term label="TIN">
+                    {data.lipaTin ? <span className="tabular-nums">{data.lipaTin}</span>
+                      : <span className="text-muted-foreground">{data.status === 'REJECTED' ? 'Deleted' : 'Not given'}</span>}
+                  </Term>
+                </dl>
+              </>
+            ) : <p className="mt-1 text-muted-foreground">Sent before Apply to sell asked for a Lipa account.</p>}
           </Card>
 
           <Card className="p-4">

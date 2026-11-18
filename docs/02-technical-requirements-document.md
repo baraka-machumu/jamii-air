@@ -742,7 +742,9 @@ extension, outside the bucket's public read — and the admin's link is valid 5 
 starts with the applicant's Lipa code and password; the API (`LipaMerchantClient`) POSTs
 `{ LipaCode, Passphrase }` to `LIPA_MERCHANT_SHOP_AUTH` (15-second timeout) and reads
 `{ Status: 0, Error: false, Data: {…} }` as signed in. Anything else with a status below 500 is a
-refusal; a 5xx, no answer or an answer that is not Lipa's JSON is *unavailable* (503, "try again
+refusal — Lipa answers a wrong password or an unknown code with HTTP 400
+`{ Status: 1, Error: true, Data: [], ErrorCode: "UNK-5031", Message }` (checked against the live
+system 2026-11-18; `ErrorCode` and `Message` are logged, nothing about the account); a 5xx, no answer or an answer that is not Lipa's JSON is *unavailable* (503, "try again
 later"), so a wrong password is never reported as an outage or the other way round. The password is
 passed through once and never stored or logged (`passphrase`, `merchantToken` and `nidaNumber` are
 redacted keys in the logs); Lipa's own session `token` is dropped. From `Data` the API keeps the

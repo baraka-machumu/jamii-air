@@ -43,6 +43,15 @@ describe('LipaMerchantClient', () => {
   });
 
   it('is refused (null) when Lipa says no, whatever the HTTP status below 500', async () => {
+    // Lipa's real answer to a wrong password or an unknown code (seen live, 2026-11-18).
+    answer(400, {
+      Message: 'Incorrect LipaCode or passphrase. Please check and try again.',
+      Status: 1,
+      Data: [],
+      Error: true,
+      ErrorCode: 'UNK-5031',
+    });
+    expect(await client().login('30400227', 'wrong')).toBeNull();
     answer(200, { Message: 'Invalid credentials', Status: 1, Data: null, Error: true });
     expect(await client().login('30400227', 'wrong')).toBeNull();
     answer(401, { Message: 'Unauthorized', Status: 401, Error: true });

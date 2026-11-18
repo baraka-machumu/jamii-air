@@ -2,6 +2,8 @@
 // the applicant's Lipa merchant account, so Kidili knows the shop is a real merchant and takes the
 // owner's name and NIDA number (`jamii_no`) from that account. POST `{ LipaCode, Passphrase }` →
 //   { "Message": "Login successful", "Status": 0, "Error": false, "Data": { first_name, …, jamii_no, token } }
+// A wrong password or an unknown code is HTTP 400 (seen live, 2026-11-18):
+//   { "Message": "Incorrect LipaCode or passphrase. …", "Status": 1, "Error": true, "Data": [], "ErrorCode": "UNK-5031" }
 // The passphrase goes straight through and is never kept or logged; nor is Lipa's own `token`.
 //
 // Three outcomes: the merchant (signed in), null (Lipa said no: a wrong code or password, or an
@@ -41,7 +43,8 @@ interface LipaResponse {
   Message?: unknown;
   Status?: unknown;
   Error?: unknown;
-  Data?: Record<string, unknown> | null;
+  ErrorCode?: unknown;
+  Data?: Record<string, unknown> | unknown[] | null;
 }
 
 @Injectable()
@@ -82,9 +85,12 @@ export class LipaMerchantClient {
     }
 
     const data = body.Data;
-    if (body.Error !== false || body.Status !== 0 || typeof data !== 'object' || data === null) {
+    if (body.Error !== false || body.Status !== 0 || typeof data !== 'object' || data === null || Array.isArray(data)) {
       // Lipa's own words, for whoever reads the logs; never the code's owner's details.
-      this.logger.log({ status: res.status, lipaStatus: body.Status, lipaMessage: text(body.Message) }, 'Lipa merchant login refused');
+      this.logger.log(
+        { status: res.status, lipaStatus: body.Status, lipaError: text(body.ErrorCode), lipaMessage: text(body.Message) },
+        'Lipa merchant login refused',
+      );
       return null;
     }
 

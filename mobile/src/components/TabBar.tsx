@@ -1,7 +1,7 @@
 // Bottom bar (App Flow §16.1, BR-BN-02) as Baraza's floating dock (Design Brief §16.4): Home ·
-// Udaku · + · Chat · Profile in a raised capsule clear of the screen's edges. The open tab grows a
-// purple pill with its name; the others are icons (their names are their accessibility labels).
-// The + is not a tab: a terracotta speech bubble that opens the Create menu (§16.5). Tapping the
+// Udaku · + · Chat · Profile in a raised capsule clear of the screen's edges. Every tab is its icon
+// over its name (BR-BN-02, "with labels"); the open one has a lilac pill behind the icon and is
+// purple, the others a muted grey. The + is not a tab: a terracotta speech bubble that opens the Create menu (§16.5). Tapping the
 // active tab again scrolls it to the top (useScrollToTop), and Home on Home returns to Posts.
 // While Home shows The Ocean the dock is ink on the Ocean's black, so the video is not cut off by a
 // cream strip: white for the active tab, a warm grey for the rest.
@@ -54,21 +54,23 @@ export function TabBar({ state, navigation, insets }: TabBarProps) {
     return (
       <Pressable key={route.key} onPress={onPress} accessibilityRole="tab" accessibilityLabel={label}
         accessibilityState={{ selected: focused }} testID={`tab-${route.name}`}
-        style={[styles.tab, focused && [styles.tabOn, { backgroundColor: ocean ? overlay.dockOnOcean : colors.brandSoft }]]}>
-        {tab.icon === 'avatar' ? (
-          // The ring carries this tab the way the stroke carries the others, so it uses the same
-          // `color`: never transparent, which left an invisible tile (3.12.c, WCAG 3:1 for controls).
-          <View style={[styles.avatar, { borderColor: color }]}>
-            <View style={[styles.avatarInner, { backgroundColor: focused ? colors.brand : colors.surfaceMuted }]} />
-          </View>
-        ) : (
-          <Icon name={tab.icon} color={color} filled={focused} fillColor={color} />
-        )}
-        {focused ? (
-          <Text variant="chip" color={color} maxFontSizeMultiplier={maxFontScale.compact} numberOfLines={1}>{t(tab.label)}</Text>
-        ) : null}
-        {route.name === 'chat' && chatDot ? <View testID="chat-dot" style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.surface }]} /> : null}
-        {route.name === 'udaku' && udakuDot ? <View testID="udaku-dot" style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.surface }]} /> : null}
+        style={styles.tab}>
+        <View style={[styles.pill, focused && { backgroundColor: ocean ? overlay.dockOnOcean : colors.brandSoft }]}>
+          {tab.icon === 'avatar' ? (
+            // The ring carries this tab the way the stroke carries the others, so it uses the same
+            // `color`: never transparent, which left an invisible tile (3.12.c, WCAG 3:1 for controls).
+            <View style={[styles.avatar, { borderColor: color }]}>
+              <View style={[styles.avatarInner, { backgroundColor: focused ? colors.brand : colors.surfaceMuted }]} />
+            </View>
+          ) : (
+            <Icon name={tab.icon} color={color} filled={focused} fillColor={color} />
+          )}
+          {route.name === 'chat' && chatDot ? <View testID="chat-dot" style={[styles.dot, { backgroundColor: colors.primary, borderColor: colors.surface }]} /> : null}
+          {route.name === 'udaku' && udakuDot ? <View testID="udaku-dot" style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.surface }]} /> : null}
+        </View>
+        {/* Long names (Nyumbani) shrink to fit rather than wrap or clip. */}
+        <Text variant="chip" color={color} style={styles.label} maxFontSizeMultiplier={maxFontScale.compact}
+          numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(tab.label)}</Text>
       </Pressable>
     );
   });
@@ -101,17 +103,18 @@ const styles = StyleSheet.create({
   ground: { paddingHorizontal: 16, paddingTop: 6 },
   dock: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', height: 64, borderRadius: 32,
-    borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8,
+    borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6,
     shadowColor: '#1E1A16', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8,
   },
-  tab: { minWidth: touchTarget, height: touchTarget, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  tabOn: { paddingHorizontal: 14 },
+  tab: { flex: 1, minWidth: touchTarget, height: 60, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  pill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, lineHeight: 15 },
   create: { minWidth: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   plus: {
     alignItems: 'center', justifyContent: 'center',
     shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.35, shadowRadius: 12, elevation: 4,
   },
-  dot: { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
+  dot: { position: 'absolute', top: 0, right: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   avatar: { width: 26, height: 26, borderRadius: squircle(26), borderWidth: 2, padding: 1.5 },
   avatarInner: { flex: 1, borderRadius: squircle(20) },
 });

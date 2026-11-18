@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.7 (2026-11-18: §16.4 every dock tab shows its name under its icon; I.6) · 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -374,8 +374,9 @@ bubbles, soft tiles and pills rather than a photo grid with bare icons.
 ### 16.4 Navigation
 
 - **Floating dock** (`TabBar`): a white capsule 64 px tall, 16 px from the sides, lifted by a soft
-  shadow over the cream ground. The open tab grows a lilac pill with its name in purple; the others
-  are icons (their names are their screen-reader labels). The + bubble sits in the middle. On the
+  shadow over the cream ground. Every tab is its icon over its name (Nunito bold 12 px, shrinking
+  to fit a long name such as Nyumbani). The open tab has a lilac pill behind its filled icon and is
+  purple; the others are a muted grey. The + bubble sits in the middle. On the
   Ocean the dock is ink on black.
 - **Section pills** (`TopTabs`): the open section is a filled purple pill, the others white with a
   hairline; over video they are glass, the open one white. They scroll sideways if they outgrow

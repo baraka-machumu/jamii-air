@@ -29,15 +29,14 @@ beforeEach(async () => {
 });
 
 describe('bottom bar (BR-BN-02)', () => {
-  it('is Home · Udaku · + · Chat · Profile, named, the open one labelled, and no Search or Activity tab', async () => {
+  it('is Home · Udaku · + · Chat · Profile, every one labelled, and no Search or Activity tab', async () => {
     renderRouter(routes, { initialUrl: '/' });
     await screen.findByText("It's quiet here, for now");
+    // Every tab shows its name under its icon, open or not (BR-BN-02, Design Brief §16.4).
     for (const [id, label] of [['index', 'Home'], ['udaku', 'Udaku'], ['chat', 'Chat'], ['profile', 'Profile']] as const) {
       expect(screen.getByTestId(`tab-${id}`).props.accessibilityLabel).toBe(label);
+      expect(within(screen.getByTestId(`tab-${id}`)).getByText(label)).toBeTruthy();
     }
-    // Baraza's dock: only the open tab shows its name (Design Brief §16.4).
-    expect(within(screen.getByTestId('tab-index')).getByText('Home')).toBeTruthy();
-    expect(within(screen.getByTestId('tab-udaku')).queryByText('Udaku')).toBeNull();
     expect(screen.getByTestId('tab-create')).toBeTruthy();
     expect(screen.queryByTestId('tab-search')).toBeNull();
     expect(screen.queryByTestId('tab-activity')).toBeNull();

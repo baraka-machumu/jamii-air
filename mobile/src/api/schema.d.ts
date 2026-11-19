@@ -2876,7 +2876,7 @@ export interface components {
             clientId: string;
             /** @enum {string} */
             kind: "TEXT" | "PHOTO" | "POST" | "STORY_REPLY";
-            /** @description TEXT and STORY_REPLY: required; POST and PHOTO: optional words with it are not kept */
+            /** @description TEXT and STORY_REPLY: required; PHOTO: optional, its caption; POST: not kept */
             body?: string;
             /** @description PHOTO: an upload with purpose MESSAGE */
             mediaId?: string;

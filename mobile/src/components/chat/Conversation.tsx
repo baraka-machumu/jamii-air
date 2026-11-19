@@ -1,7 +1,9 @@
 // One chat (App Flow §16.7 steps 2–7; BR-CH-01…10), in Baraza: a header with the other person
 // (a tap opens their profile) and ⋯ (Mute, Block, Report, Delete chat); the messages as bubbles,
 // yours purple on the right, theirs white on the left, newest at the bottom, with a chip for each
-// day; ticks on yours (BR-CH-03); "typing…"; and the composer — photo, text (2,000), Send.
+// day; ticks on yours (BR-CH-03); "typing…"; and the composer — photo, text (2,000), Send. A picked
+// photo waits above the box as a small preview (✕ takes it off) so words can go with it as its
+// caption; Send sends both as one message.
 //
 // A message shows at once as "Sending…" and turns into "Not sent · Tap to retry" if it fails; a
 // retry is the same message (src/chat/outbox.ts). A long-press: Copy, Delete for everyone (yours),
@@ -15,7 +17,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
@@ -25,10 +27,10 @@ import { errorMessage } from '@/api/errors';
 import type { PostMediaItem } from '@/api/posts';
 import { useOpenChat } from '@/chat/open';
 import { emitTyping, useIsTyping } from '@/chat/socket';
-import { discardPending, type PendingMessage, runPending, sendChat, useOutbox } from '@/chat/outbox';
+import { discardPending, type PendingMessage, runPending, sendChat, useOutbox, useSentPhotos } from '@/chat/outbox';
 import { copyText } from '@/engagement/share';
 import { formatDay, formatTime } from '@/i18n/time';
-import { pickImage } from '@/media/pickImage';
+import { type PickedImage, pickImage } from '@/media/pickImage';
 import { confirmBlock } from '@/safety/block';
 import { openReport } from '@/safety/report';
 import { useSession } from '@/stores/session';
@@ -47,6 +49,8 @@ import { showToast } from '../Toast';
 import { Ticks } from './Ticks';
 
 export const MAX_MESSAGE = 2000;
+/** A photo's width in a bubble. */
+const PHOTO_WIDTH = 220;
 
 type Row =
   | { type: 'message'; message: ChatMessage }
@@ -64,6 +68,8 @@ export function Conversation({ head }: { head: ChatHead }) {
   const messages = useMessages(conversationId);
   const pending = useOutbox((s) => s.items).filter((p) => p.recipientId === head.other.id);
   const [draft, setDraft] = useState('');
+  const [photo, setPhoto] = useState<PickedImage | null>(null);
+  const input = useRef<TextInput>(null);
   const [viewing, setViewing] = useState<{ url: string; width: number | null; height: number | null } | null>(null);
   const name = head.other.displayName || head.other.username;
 
@@ -96,16 +102,24 @@ export function Conversation({ head }: { head: ChatHead }) {
     return out;
   }, [pending, messages.data, i18n.language]);
 
+  const canSend = !!photo || !!draft.trim();
+
   const send = () => {
     const body = draft.trim();
-    if (!body || !head.canSend) return;
+    if (!canSend || !head.canSend) return;
     setDraft('');
-    void sendChat(queryClient, { recipientId: head.other.id, conversationId, kind: 'TEXT', body });
+    setPhoto(null);
+    void sendChat(queryClient, photo
+      ? { recipientId: head.other.id, conversationId, kind: 'PHOTO', photo, body: body || undefined }
+      : { recipientId: head.other.id, conversationId, kind: 'TEXT', body });
   };
 
-  const sendPhoto = async () => {
-    const photo = await pickImage('library', t);
-    if (photo) void sendChat(queryClient, { recipientId: head.other.id, conversationId, kind: 'PHOTO', photo });
+  /** The photo waits above the box for a caption; Send sends it. */
+  const pickPhoto = async () => {
+    const picked = await pickImage('library', t);
+    if (!picked) return;
+    setPhoto(picked);
+    input.current?.focus();
   };
 
   const onType = (text: string) => {
@@ -237,19 +251,30 @@ export function Conversation({ head }: { head: ChatHead }) {
       ) : waiting ? (
         <Text testID="chat-waiting" muted style={[styles.textCenter, { padding: space.md }]}>{t('chat.waiting', { username: head.other.username })}</Text>
       ) : (
-        <View style={[styles.composer, { borderTopColor: colors.border, paddingHorizontal: space.sm }]}>
-          <Pressable onPress={() => void sendPhoto()} accessibilityRole="button" accessibilityLabel={t('chat.sendPhoto')} style={styles.icon}>
-            <Icon name="image" color={colors.brand} />
-          </Pressable>
-          <TextInput value={draft} onChangeText={onType} placeholder={t('chat.placeholder')} placeholderTextColor={colors.textMuted}
-            accessibilityLabel={t('chat.placeholder')} multiline maxLength={MAX_MESSAGE}
-            style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]} />
-          <Pressable onPress={send} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel={t('chat.send')}
-            accessibilityState={{ disabled: !draft.trim() }} style={styles.icon}>
-            <View style={[styles.sendBubble, bubble(44, 'bottomRight'), { backgroundColor: draft.trim() ? colors.primary : colors.surfaceMuted }]}>
-              <Icon name="send" size={20} color={draft.trim() ? colors.onPrimary : colors.textMuted} strokeWidth={2.4} />
+        <View style={[styles.composerWrap, { borderTopColor: colors.border, paddingHorizontal: space.sm }]}>
+          {photo ? (
+            <View testID="chat-attachment" style={[styles.attachment, { backgroundColor: colors.surfaceMuted }]}>
+              <Image source={{ uri: photo.uri }} style={styles.attachmentThumb} contentFit="cover" accessibilityIgnoresInvertColors />
+              <Text variant="caption" muted style={styles.fill} numberOfLines={2}>{t('chat.captionHint')}</Text>
+              <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('chat.removePhoto')} style={styles.icon}>
+                <Icon name="close" size={20} color={colors.text} />
+              </Pressable>
             </View>
-          </Pressable>
+          ) : null}
+          <View style={styles.composer}>
+            <Pressable onPress={() => void pickPhoto()} accessibilityRole="button" accessibilityLabel={photo ? t('chat.changePhoto') : t('chat.sendPhoto')} style={styles.icon}>
+              <Icon name="image" color={colors.brand} />
+            </Pressable>
+            <TextInput ref={input} value={draft} onChangeText={onType} placeholder={photo ? t('chat.captionPlaceholder') : t('chat.placeholder')}
+              placeholderTextColor={colors.textMuted} accessibilityLabel={photo ? t('chat.captionPlaceholder') : t('chat.placeholder')} multiline maxLength={MAX_MESSAGE}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]} />
+            <Pressable onPress={send} disabled={!canSend} accessibilityRole="button" accessibilityLabel={t('chat.send')}
+              accessibilityState={{ disabled: !canSend }} style={styles.icon}>
+              <View style={[styles.sendBubble, bubble(44, 'bottomRight'), { backgroundColor: canSend ? colors.primary : colors.surfaceMuted }]}>
+                <Icon name="send" size={20} color={canSend ? colors.onPrimary : colors.textMuted} strokeWidth={2.4} />
+              </View>
+            </Pressable>
+          </View>
         </View>
       )}
 
@@ -269,6 +294,7 @@ function Bubble({ message: m, mine, head, onLongPress, onPhoto, onPost, onStory 
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const me = useSession((s) => s.user?.id);
+  const local = useSentPhotos((s) => (mine && m.kind === 'PHOTO' ? s.byId[m.id] : undefined));
   const ink = mine ? colors.onBrand : colors.text;
   const shape = mine
     ? { backgroundColor: colors.brand, borderBottomRightRadius: 6 }
@@ -279,16 +305,25 @@ function Bubble({ message: m, mine, head, onLongPress, onPhoto, onPost, onStory 
     content = <Text variant="caption" color={ink} style={styles.italic}>{t('chat.deleted')}</Text>;
   } else if (m.kind === 'PHOTO') {
     const photo = m.photo;
-    const ratio = photo?.width && photo.height ? photo.width / photo.height : 4 / 5;
-    content = photo?.url ? (
-      <Pressable onPress={() => onPhoto(photo.url!, photo.width, photo.height)} accessibilityRole="button" accessibilityLabel={t('chat.photo')}>
-        <Image source={{ uri: photo.url, cacheKey: photo.id }} placeholder={photo.blurhash ? { blurhash: photo.blurhash } : undefined}
-          style={[styles.photo, { aspectRatio: ratio }]} contentFit="cover" accessibilityIgnoresInvertColors />
-      </Pressable>
-    ) : (
-      <View style={[styles.photo, styles.center, { aspectRatio: ratio, backgroundColor: colors.surfaceMuted }]}>
-        <Text variant="caption" muted>{t('chat.photoProcessing')}</Text>
-      </View>
+    // Until the server's copy is ready, your own photo shows from the phone.
+    const url = photo?.url ?? local?.uri ?? null;
+    const width = photo?.width ?? local?.width ?? null;
+    const height = photo?.height ?? local?.height ?? null;
+    const failed = photo?.status === 'FAILED';
+    content = (
+      <PhotoWithCaption caption={m.body} ink={ink}>
+        {url ? (
+          <Pressable onPress={() => onPhoto(url, width, height)} accessibilityRole="button" accessibilityLabel={t('chat.photo')}>
+            <Image source={photo?.url ? { uri: url, cacheKey: photo.id } : { uri: url }} placeholder={photo?.blurhash ? { blurhash: photo.blurhash } : undefined}
+              style={[styles.photo, { aspectRatio: photoRatio(width, height) }]} contentFit="cover" accessibilityIgnoresInvertColors />
+          </Pressable>
+        ) : (
+          <View testID="chat-photo-waiting" style={[styles.photo, styles.photoWaiting, { aspectRatio: photoRatio(width, height), backgroundColor: colors.surfaceMuted }]}>
+            {failed ? null : <ActivityIndicator color={colors.textMuted} />}
+            <Text variant="caption" muted>{failed ? t('chat.photoFailed') : t('chat.photoProcessing')}</Text>
+          </View>
+        )}
+      </PhotoWithCaption>
     );
   } else if (m.kind === 'POST' && m.post) {
     const post = m.post;
@@ -346,12 +381,33 @@ function PendingBubble({ pending, onRetry, onDiscard }: { pending: PendingMessag
       <Pressable onPress={failed ? onRetry : undefined} onLongPress={failed ? onDiscard : undefined} disabled={!failed}
         accessibilityRole={failed ? 'button' : undefined} accessibilityHint={failed ? t('chat.retryHint') : undefined}
         style={[styles.column, styles.columnMine, { opacity: failed ? 1 : 0.65 }]}>
-        <View style={[styles.bubble, { backgroundColor: colors.brand, borderBottomRightRadius: 6 }]}>
-          {pending.photo ? <Image source={{ uri: pending.photo.uri }} style={[styles.photo, { aspectRatio: pending.photo.width / pending.photo.height }]} contentFit="cover" /> : null}
-          {pending.body ? <Text color={colors.onBrand}>{pending.body}</Text> : null}
+        <View style={[styles.bubble, pending.photo ? styles.bubblePhoto : null, { backgroundColor: colors.brand, borderBottomRightRadius: 6 }]}>
+          {pending.photo ? (
+            <PhotoWithCaption caption={pending.body} ink={colors.onBrand}>
+              <Image source={{ uri: pending.photo.uri }} style={[styles.photo, { aspectRatio: photoRatio(pending.photo.width, pending.photo.height) }]}
+                contentFit="cover" accessibilityIgnoresInvertColors />
+            </PhotoWithCaption>
+          ) : <Text color={colors.onBrand}>{pending.body}</Text>}
         </View>
         <Text variant="caption" color={failed ? colors.danger : colors.textMuted}>{failed ? t('chat.notSent') : t('chat.sending')}</Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** A photo's shape in a bubble: its own, kept between tall (3:5) and wide (16:9) so one photo
+ * never fills the screen; full screen shows all of it. */
+export function photoRatio(width: number | null | undefined, height: number | null | undefined): number {
+  const ratio = width && height ? width / height : 4 / 5;
+  return Math.min(Math.max(ratio, 3 / 5), 16 / 9);
+}
+
+/** A photo with its caption under it, inside the bubble and wrapped to the photo's width. */
+function PhotoWithCaption({ caption, ink, children }: { caption?: string | null; ink: string; children: ReactNode }) {
+  return (
+    <View style={styles.photoColumn}>
+      {children}
+      {caption ? <Text color={ink} selectable style={styles.caption}>{caption}</Text> : null}
     </View>
   );
 }
@@ -376,13 +432,20 @@ const styles = StyleSheet.create({
   columnMine: { alignItems: 'flex-end' },
   bubble: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9 },
   bubblePhoto: { padding: 4 },
-  photo: { width: 220, borderRadius: 14 },
+  photo: { width: PHOTO_WIDTH, borderRadius: 14 },
+  photoColumn: { width: PHOTO_WIDTH },
+  // Not styles.center: its flex: 1 stretched the box over the whole chat (owner's screenshot, 2026-11-18).
+  photoWaiting: { alignItems: 'center', justifyContent: 'center', gap: 6 },
+  caption: { paddingHorizontal: 8, paddingTop: 6, paddingBottom: 3 },
   card: { flexDirection: 'row', gap: 8, alignItems: 'center', borderRadius: 12, padding: 6, width: 230 },
   cardThumb: { width: 48, height: 48, borderRadius: squircle(48) },
   storyRef: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   storyThumb: { width: 32, height: 48, borderRadius: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  composerWrap: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8, gap: 8 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  attachment: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 6 },
+  attachmentThumb: { width: 56, height: 56, borderRadius: 12 },
   input: { flex: 1, minHeight: 42, maxHeight: 120, borderRadius: 21, borderWidth: 1, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 15 },
   sendBubble: { alignItems: 'center', justifyContent: 'center' },
 });

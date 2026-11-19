@@ -99,7 +99,8 @@ function Row({ chat, onPress }: { chat: ChatSummary; onPress: () => void }) {
   let preview = '';
   if (typing) preview = t('chat.typing');
   else if (last) {
-    const what = last.deleted ? t('chat.deleted') : last.kind === 'PHOTO' ? t('chat.photo') : last.kind === 'POST' ? t('chat.sharedPost') : last.body ?? '';
+    const what = last.deleted ? t('chat.deleted')
+      : last.kind === 'PHOTO' ? (last.body ? `${t('chat.photo')}: ${last.body}` : t('chat.photo')) : last.kind === 'POST' ? t('chat.sharedPost') : last.body ?? '';
     preview = mine ? t('chat.youSaid', { text: what }) : what;
   }
 

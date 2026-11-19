@@ -62,7 +62,20 @@ export function useMessages(conversationId: string | null | undefined) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     enabled: !!conversationId,
+    // A new photo has no link until the server has made its copies (a few seconds), and no live
+    // event says when: look again every few seconds while one is being made.
+    refetchInterval: (query) => (query.state.data?.pages.some((page) => page.items.some(photoInTheMaking)) ? PHOTO_POLL_MS : false),
   });
+}
+
+export const PHOTO_POLL_MS = 3000;
+/** How long a photo may take before the chat stops looking for it. */
+const PHOTO_WAIT_MS = 2 * 60 * 1000;
+
+function photoInTheMaking(m: ChatMessage): boolean {
+  return m.kind === 'PHOTO' && !m.deleted && !!m.photo && !m.photo.url
+    && (m.photo.status === 'UPLOADED' || m.photo.status === 'PROCESSING')
+    && Date.now() - new Date(m.createdAt).getTime() < PHOTO_WAIT_MS;
 }
 
 /** Puts a message at the top of its chat (newest first), once, replacing an older copy. */

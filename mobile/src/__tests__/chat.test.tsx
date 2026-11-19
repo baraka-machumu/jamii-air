@@ -1,11 +1,12 @@
 // Kidili K5.4 against a stubbed API and a fake live connection: Chat (App Flow §16.7; BR-CH-01…10).
 // The Chats list and its filters, a conversation (ticks, read on open, send, a failed send retried
 // with the same client id), requests (Accept, and the sender's one message), live events (a new
-// message, typing), Message on a profile and a reply to a story.
+// message, typing), a photo with a caption, Message on a profile and a reply to a story.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { tokenStore } from '@/auth/tokenStore';
 import { useOutbox } from '@/chat/outbox';
+import { photoRatio } from '@/components/chat/Conversation';
 import { closeSheet } from '@/components/Sheet';
 import { hideToast } from '@/components/Toast';
 import { useHomeSection } from '@/stores/home';
@@ -30,6 +31,17 @@ jest.mock('socket.io-client', () => ({
     disconnect: jest.fn(),
   })),
 }));
+// A photo from the library, uploaded as media-1.
+jest.mock('@/media/pickImage', () => ({
+  ...jest.requireActual('@/media/pickImage'),
+  pickImage: jest.fn(async () => ({ uri: 'file:///beach.jpg', width: 3000, height: 4000 })),
+}));
+jest.mock('@/media/upload', () => ({
+  ...jest.requireActual('@/media/upload'),
+  prepareImage: jest.fn(async (uri: string) => ({ uri, width: 1080, height: 1440 })),
+  uploadImage: jest.fn(async () => 'media-1'),
+}));
+
 const serverSends = (event: string, payload: unknown) => act(() => { mockHandlers[event]?.(payload); });
 
 const juma = { id: 'id-2', username: 'juma', displayName: 'Juma M', avatarUrl: null };
@@ -139,6 +151,52 @@ describe('Conversation (§16.7 steps 2–3)', () => {
     serverSends('message.new', message('m9', { body: 'Nimefika!' }));
     expect(await screen.findByText('Nimefika!')).toBeTruthy();
     expect(mockEmit).toHaveBeenCalledWith('delivered');
+  });
+
+  it('a photo waits above the box for a caption, then goes with it as one message and shows at once', async () => {
+    sendReply = (req) => json(201, message('m3', {
+      senderId: 'u1', kind: 'PHOTO', body: req.body.body, clientId: req.body.clientId,
+      photo: { id: 'media-1', status: 'UPLOADED', blurhash: null, url: null, thumbUrl: null, width: null, height: null },
+    }));
+    renderRouter(routes, { initialUrl: '/chat/id-2' });
+    await screen.findByText('Text m2');
+    fireEvent.press(screen.getByLabelText('Send a photo'));
+    expect(await screen.findByTestId('chat-attachment')).toBeTruthy();
+    expect(sent('POST', '/api/v1/chats/messages')).toHaveLength(0); // nothing sent on picking
+
+    // ✕ takes it off; pick again and write a caption.
+    fireEvent.press(screen.getByLabelText('Remove photo'));
+    expect(screen.queryByTestId('chat-attachment')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Send a photo'));
+    await screen.findByTestId('chat-attachment');
+    fireEvent.changeText(screen.getByLabelText('Add a caption…'), 'Ufukweni leo');
+    fireEvent.press(screen.getByLabelText('Send'));
+
+    await waitFor(() => expect(sent('POST', '/api/v1/chats/messages')).toHaveLength(1));
+    expect(sent('POST', '/api/v1/chats/messages')[0]!.body).toMatchObject({ kind: 'PHOTO', mediaId: 'media-1', body: 'Ufukweni leo' });
+    expect(screen.queryByTestId('chat-attachment')).toBeNull();
+    expect(await screen.findByText('Ufukweni leo')).toBeTruthy();
+    // The server's copy is not ready yet: your photo shows from the phone, not an empty box.
+    await waitFor(() => expect(screen.queryByText('Sending…')).toBeNull());
+    expect(screen.queryByTestId('chat-photo-waiting')).toBeNull();
+    expect(screen.getByLabelText('Photo')).toBeTruthy();
+  });
+
+  it('a photo from them shows its caption, and waits in a photo-sized box until it is ready', async () => {
+    api({ messages: [message('m4', { kind: 'PHOTO', body: 'Tazama!', photo: { id: 'p4', status: 'PROCESSING', blurhash: null, url: null, thumbUrl: null, width: 1080, height: 1920 } })] });
+    renderRouter(routes, { initialUrl: '/chat/id-2' });
+    expect(await screen.findByText('Tazama!')).toBeTruthy();
+    expect(screen.getByTestId('chat-photo-waiting')).toHaveStyle({ width: 220 });
+    expect(screen.getByText('Photo on its way…')).toBeTruthy();
+  });
+});
+
+describe('photoRatio', () => {
+  it('keeps a photo between 3:5 and 16:9 so one photo never fills the chat', () => {
+    expect(photoRatio(1080, 1920)).toBeCloseTo(3 / 5);
+    expect(photoRatio(4000, 1000)).toBeCloseTo(16 / 9);
+    expect(photoRatio(1000, 1000)).toBe(1);
+    expect(photoRatio(null, null)).toBeCloseTo(4 / 5);
   });
 });
 

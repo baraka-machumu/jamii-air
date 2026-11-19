@@ -29,6 +29,10 @@ export interface PendingMessage {
 
 export const useOutbox = create<{ items: PendingMessage[] }>(() => ({ items: [] }));
 
+/** Your own sent photos by message id: they show from the phone while the server makes its copies,
+ * so a photo never turns into an empty "on its way" box the moment it is sent. */
+export const useSentPhotos = create<{ byId: Record<string, { uri: string; width: number; height: number }> }>(() => ({ byId: {} }));
+
 const update = (clientId: string, patch: Partial<PendingMessage>) =>
   useOutbox.setState((s) => ({ items: s.items.map((m) => (m.clientId === clientId ? { ...m, ...patch } : m)) }));
 const drop = (clientId: string) => useOutbox.setState((s) => ({ items: s.items.filter((m) => m.clientId !== clientId) }));
@@ -63,6 +67,7 @@ export async function runPending(queryClient: QueryClient, clientId: string): Pr
         body: item.body?.trim() || undefined, mediaId, postId: item.postId, storyId: item.storyId,
       },
     }));
+    if (item.photo) useSentPhotos.setState((s) => ({ byId: { ...s.byId, [message.id]: item.photo! } }));
     drop(clientId);
     addMessage(queryClient, message);
     // The first message made the chat: the screen that opened it by person now knows its id.

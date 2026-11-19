@@ -42,7 +42,8 @@ export class ChatService {
 
     const sent = await this.procedures.send(viewerId, {
       recipientId: dto.recipientId, clientId: dto.clientId, kind: dto.kind,
-      body: dto.kind === 'TEXT' || dto.kind === 'STORY_REPLY' ? dto.body ?? null : null,
+      // A photo keeps its words as its caption; a shared post does not.
+      body: dto.kind === 'POST' ? null : dto.body ?? null,
       mediaId: dto.mediaId ?? null, postId: dto.postId ?? null, storyId: dto.storyId ?? null,
     });
     const message = await this.message(viewerId, sent.conversationId, sent.messageId);

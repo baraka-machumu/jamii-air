@@ -59,7 +59,7 @@ export function messagePushText(
 ): { title: string; body: string } {
   const sw = lang === 'sw';
   if (m.isRequest) return { title: 'Kidili', body: sw ? `${m.sender} amekutumia ombi la ujumbe` : `${m.sender} sent you a message request` };
-  const body = m.kind === 'PHOTO' ? (sw ? 'Ametuma picha' : 'Sent a photo')
+  const body = m.kind === 'PHOTO' ? `${sw ? 'Ametuma picha' : 'Sent a photo'}${m.body ? `: ${m.body}` : ''}`
     : m.kind === 'POST' ? (sw ? 'Ameshiriki chapisho' : 'Shared a post')
       : m.kind === 'STORY_REPLY' ? `${sw ? 'Amejibu hadithi yako' : 'Replied to your story'}: ${m.body ?? ''}`
         : m.body ?? '';

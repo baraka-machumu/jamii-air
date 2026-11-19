@@ -24,7 +24,7 @@ export class SendMessageDto {
   @IsIn(MESSAGE_KINDS)
   kind!: (typeof MESSAGE_KINDS)[number];
 
-  @ApiPropertyOptional({ maxLength: MAX_MESSAGE, description: 'TEXT and STORY_REPLY: required; POST and PHOTO: optional words with it are not kept' })
+  @ApiPropertyOptional({ maxLength: MAX_MESSAGE, description: 'TEXT and STORY_REPLY: required; PHOTO: optional, its caption; POST: not kept' })
   @IsOptional() @IsString() @MaxLength(MAX_MESSAGE)
   body?: string;
 

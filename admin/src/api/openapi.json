@@ -8545,7 +8545,7 @@
           "body": {
             "type": "string",
             "maxLength": 2000,
-            "description": "TEXT and STORY_REPLY: required; POST and PHOTO: optional words with it are not kept"
+            "description": "TEXT and STORY_REPLY: required; PHOTO: optional, its caption; POST: not kept"
           },
           "mediaId": {
             "type": "string",

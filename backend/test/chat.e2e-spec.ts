@@ -128,8 +128,9 @@ describe('Chat (e2e)', () => {
     await as(app, b).put(`/api/v1/users/${a.id}/follow`).expect(200);
     const mediaId = await uploadPhoto(app, a, 'MESSAGE');
     const sent = (await as(app, a).post('/api/v1/chats/messages')
-      .send({ recipientId: b.id, clientId: cid(), kind: 'PHOTO', mediaId }).expect(201)).body;
+      .send({ recipientId: b.id, clientId: cid(), kind: 'PHOTO', mediaId, body: '  Look at this  ' }).expect(201)).body;
     expect(sent.photo).toMatchObject({ id: mediaId, url: null });
+    expect(sent.body).toBe('Look at this'); // a photo keeps its caption
     expect(await (await mediaProcessor(app)).process(mediaId)).toBe('READY');
 
     const [photo] = (await as(app, b).get(`/api/v1/chats/${sent.conversationId}/messages`).expect(200)).body.items;

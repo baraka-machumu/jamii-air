@@ -198,7 +198,7 @@ To be ticked on the reference Android against UAT, stage by stage.
 | D-21 | Payment provider choice **pending** (cost) | 2026-10-31 | Owner |
 | — | Design canvas **approved** | 2026-10-31 | Owner |
 | D-22 | **No commission** on sales for now; decided later | 2026-11-01 | Owner |
-| D-23 | Buyers pay **straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20 | 2026-11-20 | Owner ("user can pay using mobile money to merchant account"); the buyer-protection trade in [11](../11-payment-design.md) §2 to be confirmed (P0.1) |
+| D-23 | Buyers pay **straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20 | 2026-11-20 | Owner ("user can pay using mobile money to merchant account"); the buyer-protection trade in [11](../11-payment-design.md) §2 confirmed 2026-11-20 (P0.1) |
 | D-24 | Payments through the **Jamii billing gateway** the ordering platform uses: **push payment** and **Visa / Mastercard** for now. Answers D-21, widens D-16 | 2026-11-20 | Owner ("we will use bank payment visa and push payment for now") |
 | — | Q-K1…Q-K3, Q-K5…Q-K8: the proposed answers accepted (table above) | 2026-11-01 | Owner |
 | — | Design first: every stage starts by drawing any screen not yet on the canvas | 2026-10-31 | Owner |

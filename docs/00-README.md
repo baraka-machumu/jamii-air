@@ -82,7 +82,7 @@ Read in this order. Every later document builds on the decisions in the earlier 
 
 | # | Decision | Effect on the documents |
 |---|---|---|
-| D-23 | **Buyers pay straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20. | [11](11-payment-design.md) §2, §10; payouts and the ledger dropped from Schema §20's draft; the buyer-protection trade to be confirmed by the owner ([tracker](backlog/k6-payments-delivery.md) P0.1); BRS BR-SH-12/13/14 rewritten in P0.5. |
+| D-23 | **Buyers pay straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20. | [11](11-payment-design.md) §2, §10; payouts and the ledger dropped from Schema §20's draft; the buyer-protection trade confirmed by the owner 2026-11-20 ([tracker](backlog/k6-payments-delivery.md) P0.1); BRS BR-SH-12/13/14 rewritten in P0.5. |
 | D-24 | **Payments through the Jamii billing gateway** (the one the ordering platform uses): **push payment** and **Visa / Mastercard** for now. Answers D-21; widens D-16 beyond the three mobile-money networks. | [10](10-payment-integration.md); K6d no longer blocked; [08](08-release-readiness-tracker.md) C5 and D6 answered. |
 
 ## 4. Review of the source guidelines

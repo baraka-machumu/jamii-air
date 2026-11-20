@@ -33,22 +33,22 @@ known, Q-G8), third-party courier companies, an in-app map (§9.6), background l
 
 | # | Decision | Who, when | Replaces |
 |---|---|---|---|
-| **D-23** | **Buyers pay straight into the seller's Lipa merchant account** through the Jamii billing gateway. Kidili never holds buyers' money and makes **no payouts**. | Owner, 2026-11-20 | **D-20** (Kidili pays the seller after delivery) and the payout half of BR-SH-12; the "legal advice on holding buyers' money" item is no longer needed |
+| **D-23** | **Buyers pay straight into the seller's Lipa merchant account** through the Jamii billing gateway. Kidili never holds buyers' money and makes **no payouts**. | Owner, 2026-11-20; trade below confirmed 2026-11-20 | **D-20** (Kidili pays the seller after delivery) and the payout half of BR-SH-12; the "legal advice on holding buyers' money" item is no longer needed |
 | **D-24** | **Payment channels for now: push payment** (mobile money and Jamii wallets) **and card** (Visa / Mastercard, hosted page). The provider is the **Jamii billing gateway** the ordering platform uses. | Owner, 2026-11-20 | **D-21** (provider pending) and **D-16** (mobile money only) |
-| P-1 | *Proposed.* **Checkout is per shop.** The cart stays grouped by shop; each shop has its own **Checkout**. | Engineer | BR-SH-07 still holds ("one order per shop"); it only stops a single tap paying two shops |
-| P-2 | *Proposed.* **QR** (scan `QrPayload` with any banking or wallet app) is shown as a secondary way to pay, at no extra cost. | Engineer | — |
-| P-3 | *Proposed.* **A delivery agent is a Kidili account** the seller adds to their shop; the seller can also deliver themselves. | Engineer | New BR-SH-17 |
-| P-4 | *Proposed.* **The buyer gives a 4-digit handover code** to the agent (or to the seller at pick-up) to mark the order delivered. | Engineer | New BR-SH-18 |
-| P-5 | *Proposed.* **Live location in the first version: foreground only, no in-app map** — the buyer sees how long ago and how far away, and an *Open in maps* link. Background tracking and a map come later. | Engineer | — |
-| P-6 | *Proposed.* An unpaid order holds its stock for **30 minutes** (a setting), then is cancelled. | Engineer | — |
-| P-7 | *Proposed.* An order **completes 3 days after delivery** with no problem raised (Q-K3's 3 days, now counted from delivery and only closing the order, since there is no payout). | Engineer | Q-K3's trigger |
+| P-1 | **Checkout is per shop.** The cart stays grouped by shop; each shop has its own **Checkout**. | Engineer; confirmed by owner 2026-11-20 | BR-SH-07 still holds ("one order per shop"); it only stops a single tap paying two shops |
+| P-2 | **QR** (scan `QrPayload` with any banking or wallet app) is shown as a secondary way to pay, at no extra cost. | Engineer; confirmed by owner 2026-11-20 | — |
+| P-3 | **A delivery agent is a Kidili account** the seller adds to their shop; the seller can also deliver themselves. | Engineer; confirmed by owner 2026-11-20 | New BR-SH-17 |
+| P-4 | **The buyer gives a 4-digit handover code** to the agent (or to the seller at pick-up) to mark the order delivered. | Engineer; confirmed by owner 2026-11-20 | New BR-SH-18 |
+| P-5 | **Live location in the first version: foreground only, no in-app map** — the buyer sees how long ago and how far away, and an *Open in maps* link. Background tracking and a map come later. | Engineer; confirmed by owner 2026-11-20 | — |
+| P-6 | An unpaid order holds its stock for **30 minutes** (a setting), then is cancelled. | Engineer; confirmed by owner 2026-11-20 | — |
+| P-7 | An order **completes 3 days after delivery** with no problem raised (Q-K3's 3 days, now counted from delivery and only closing the order, since there is no payout). | Engineer; confirmed by owner 2026-11-20 | Q-K3's trigger |
 
 **What D-23 costs the buyer.** With Kidili holding the money until delivery (D-20), a buyer whose
 order never came got their money back from Kidili. Now the seller has the money as soon as the buyer
 pays. What protects the buyer instead: every seller is a Lipa merchant whose identity Lipa checked
 and an admin approved (K6a, K6a.2); the delivery handover code; problems raised in the app go to the
 seller and the portal; and an admin can suspend a shop. A refund is the seller's to make (§10). The
-owner should know this trade before Shops go live (tracker P0.1).
+owner confirmed this trade on 2026-11-20 (tracker P0.1).
 
 ## 3. Who does what
 
@@ -559,7 +559,8 @@ waiting for review*. Every action audit-logged with new `moderation_action_type`
 
 ## 16. What changes in the existing documents
 
-When the owner confirms P-1…P-7, in the same commit as the first task built from them:
+The owner confirmed D-23 and P-1…P-7 on 2026-11-20. In the same commit as the first task built from
+them:
 
 - **BRS §8.14:** BR-SH-08 (channels: D-24), BR-SH-12 (no payout: D-23), BR-SH-13/14 (refunds
   recorded, not paid by Kidili), new BR-SH-17 delivery agents, BR-SH-18 handover code, BR-SH-19 live

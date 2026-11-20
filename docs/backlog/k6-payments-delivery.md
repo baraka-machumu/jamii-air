@@ -20,7 +20,7 @@ phases P1–P4 do not wait for the gateway's credentials; only P6.2 does.
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P0.1 | Owner confirms **D-23** (paid straight to the seller; no payouts) knowing the trade in design §2, and **P-1…P-7** (per-shop checkout, QR, agents as accounts, handover code, foreground location without a map, 30-minute stock hold, completion 3 days after delivery) | S | owner | To do | — | Design §2 |
+| P0.1 | Owner confirms **D-23** (paid straight to the seller; no payouts) knowing the trade in design §2, and **P-1…P-7** (per-shop checkout, QR, agents as accounts, handover code, foreground location without a map, 30-minute stock hold, completion 3 days after delivery) | S | owner | Done | — | Design §2. Confirmed by the owner 2026-11-20, unchanged |
 | P0.2 | Ask the gateway team for **Kidili's own** credentials: client id, secret, key id, channel id, ext system code, requested-by code, the gateway's public key; callback client id, secret, key id; card merchant code and API key | S | owner · ops | To do | P0.1 | Integration §6. Never the ordering platform's |
 | P0.3 | Make Kidili's **callback key pair** (RSA 3072) on the UAT host; give the gateway team the public key and its key id | S | ops | To do | P0.2 | SP-09, SP-10. Private key 0400, never in git |
 | P0.4 | Gateway team answers **Q-G1…Q-G11**; record the answers in integration §10 | S | owner · ops | To do | P0.2 | Q-G1 (callback reachability) and Q-G2 (checksum) matter most |

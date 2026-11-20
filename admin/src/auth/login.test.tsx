@@ -104,6 +104,20 @@ describe('the authenticator step, on a later sign-in', () => {
     expect(await bodyOf('/api/v1/admin/auth/totp/verify')).toEqual({ challengeToken: 'chal-1', code: '123456' });
   });
 
+  it('opens the portal straight from the password when the server has 2FA switched off', async () => {
+    const user = userEvent.setup();
+    server({
+      ...noSession,
+      '/api/v1/admin/auth/login': () => json(200, { totpRequired: false, enrollmentRequired: false, session }),
+    });
+    renderAt(<App />, '/login');
+    await fillPassword(user);
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument());
+    expect(useSession.getState().accessToken).toBe('token-1');
+    expect(calls.some((call) => call.path.includes('/totp/'))).toBe(false);
+  });
+
   it('takes digits only, and waits for all six', async () => {
     const user = userEvent.setup();
     server({ ...noSession, '/api/v1/admin/auth/login': step });

@@ -6,6 +6,10 @@
 //                                       HttpOnly cookie the browser keeps
 //   3. restore() on every page load   → one refresh with that cookie, so a reload is not a sign-in
 //
+// While 2FA is switched off on the server (ADMIN_TOTP_REQUIRED=false: local and UAT, never
+// production), step 1 already returns the session for an admin who has set up an authenticator,
+// and step 2 is skipped.
+//
 // The timeouts (60 min idle, 12 h absolute) live in src/auth/timeout.ts; the server enforces the
 // same limits, so the portal is only being honest about them, never the authority.
 import { ADMIN_CLIENT_HEADER, api, call, refreshSession } from '@/api/client';
@@ -15,9 +19,17 @@ import { useSession } from '@/stores/session';
 export type LoginStep = components['schemas']['AdminLoginStep'];
 export type TotpEnrollment = components['schemas']['TotpEnrollment'];
 
-/** Step 1. Throws ApiError for wrong credentials (INVALID_CREDENTIALS) or a locked account. */
-export function login(email: string, password: string): Promise<LoginStep> {
-  return call(api.POST('/api/v1/admin/auth/login', { body: { email, password } }));
+/**
+ * Step 1. Throws ApiError for wrong credentials (INVALID_CREDENTIALS) or a locked account. Returns
+ * null when the server signed the admin in already (2FA switched off): the store is signed in.
+ */
+export async function login(email: string, password: string): Promise<LoginStep | null> {
+  const step = await call(api.POST('/api/v1/admin/auth/login', { body: { email, password } }));
+  if (step.session) {
+    useSession.getState().signIn(step.session.accessToken, step.session.admin);
+    return null;
+  }
+  return step;
 }
 
 /** Step 2, later sign-ins: the 6-digit code from the authenticator. */

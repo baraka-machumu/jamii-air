@@ -54,7 +54,9 @@ function PasswordStep({ onNext }: { onNext: (step: LoginStep) => void }) {
     setBusy(true);
     setError(undefined);
     try {
-      onNext(await login(email.trim(), password));
+      // null: signed in already (2FA switched off on the server); App swaps this page for the portal.
+      const step = await login(email.trim(), password);
+      if (step) onNext(step);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -94,7 +96,7 @@ function AuthenticatorStep({ step, onRestart }: { step: LoginStep; onRestart: ()
     setError(undefined);
     try {
       const send = enrolling ? enrollCode : verifyCode;
-      await send(step.challengeToken, code.trim());
+      await send(step.challengeToken ?? '', code.trim());
       // On success the session store flips to signedIn and App swaps this page for the portal.
     } catch (failure) {
       setError(errorMessage(failure));

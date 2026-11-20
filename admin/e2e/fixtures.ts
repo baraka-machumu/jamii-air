@@ -67,8 +67,11 @@ export async function signIn(page: Page, fixtures: Seed = seed()): Promise<void>
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   // Step two is the same route with new state (4.2): the code field appearing is the step change.
+  // An API run with ADMIN_TOTP_REQUIRED=false (a local .env, I.9) skips it and opens the dashboard.
   const code = page.getByLabel('6-digit code');
-  await expect(code).toBeVisible();
+  const dashboard = page.getByRole('heading', { name: 'Dashboard' });
+  await expect(code.or(dashboard)).toBeVisible();
+  if (await dashboard.isVisible()) return;
 
   // A code the server has already seen is refused, and it cannot know which ones an earlier run
   // spent - two runs inside the same 30-second window would use the same one. So a refusal is

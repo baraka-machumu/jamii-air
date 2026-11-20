@@ -25,10 +25,12 @@ export class AdminAuthController {
   @AdminPublic()
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: FIFTEEN_MIN } }) // AP-07
-  @ApiOperation({ summary: 'Step 1: email + password → TOTP challenge (or first-time enrollment)' })
+  @ApiOperation({ summary: 'Step 1: email + password → TOTP challenge (or first-time enrollment); a session at once when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) for an admin with an authenticator already set up' })
   @ApiResponse({ status: 200, type: AdminLoginStep })
-  login(@Body() dto: AdminLoginDto, @UserAgent() ua?: string): Promise<AdminLoginStep> {
-    return this.auth.login(dto.email, dto.password, ua ?? null);
+  async login(@Body() dto: AdminLoginDto, @Res({ passthrough: true }) res: Response, @UserAgent() ua?: string): Promise<AdminLoginStep> {
+    const step = await this.auth.login(dto.email, dto.password, ua ?? null);
+    if ('session' in step) return { totpRequired: false, enrollmentRequired: false, session: this.respond(res, step.session) };
+    return step;
   }
 
   @Post('totp/enroll')

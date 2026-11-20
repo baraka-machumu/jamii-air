@@ -12,6 +12,8 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 process.env.REQUIRE_INVITE = 'false';
+// The admin tests sign in with 2FA, whatever the local .env says (it may switch it off, I.9).
+process.env.ADMIN_TOTP_REQUIRED = 'true';
 
 // ── A stand-in for the Lipa merchant login (Kidili K6a.2), shaped like the real answer ──
 // Any Lipa code signs in with LIPA_PASSPHRASE; the owner's NIDA number is 19980623 + the code,

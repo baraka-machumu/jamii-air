@@ -93,6 +93,14 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...valid, ADMIN_ORIGIN: 'https://admin.example.com/' }).admin.origin).toBe('https://admin.example.com');
   });
 
+  it('asks admins for 2FA unless told not to, and never lets production switch it off', () => {
+    expect(loadConfig(valid).admin.totpRequired).toBe(true);
+    expect(loadConfig({ ...valid, NODE_ENV: 'uat', ADMIN_TOTP_REQUIRED: 'false' }).admin.totpRequired).toBe(false);
+    expect(problems({ ...valid, ADMIN_TOTP_REQUIRED: 'off' })).toEqual(['ADMIN_TOTP_REQUIRED must be true or false']);
+    expect(problems({ ...valid, NODE_ENV: 'production', ADMIN_TOTP_REQUIRED: 'false' }))
+      .toContain('ADMIN_TOTP_REQUIRED cannot be false in production');
+  });
+
   it('builds share links on the API by default and validates app-link identities (SH-01)', () => {
     expect(loadConfig(valid).links).toEqual({
       webBaseUrl: 'http://localhost:3000', androidPackage: null, androidCertSha256: [], iosAppId: null, iosStoreUrl: null,

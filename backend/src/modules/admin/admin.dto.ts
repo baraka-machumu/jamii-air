@@ -35,13 +35,6 @@ export class TotpEnrollment {
   @ApiProperty({ description: 'Encode as the QR code' }) otpauthUrl!: string;
 }
 
-export class AdminLoginStep {
-  @ApiProperty() totpRequired!: boolean;
-  @ApiProperty({ description: 'First login: set up the authenticator (enrollment), then POST /totp/enroll' }) enrollmentRequired!: boolean;
-  @ApiProperty({ description: 'Valid 5 minutes' }) challengeToken!: string;
-  @ApiPropertyOptional({ type: TotpEnrollment }) enrollment?: TotpEnrollment;
-}
-
 export class AdminIdentity {
   @ApiProperty() id!: string;
   @ApiProperty() email!: string;
@@ -53,6 +46,17 @@ export class AdminSessionResponse {
   @ApiProperty({ description: 'Keep in memory only; the refresh token is an HttpOnly cookie' }) accessToken!: string;
   @ApiProperty({ description: 'Seconds' }) expiresIn!: number;
   @ApiProperty({ type: AdminIdentity }) admin!: AdminIdentity;
+}
+
+export class AdminLoginStep {
+  @ApiProperty() totpRequired!: boolean;
+  @ApiProperty({ description: 'First login: set up the authenticator (enrollment), then POST /totp/enroll' }) enrollmentRequired!: boolean;
+  @ApiPropertyOptional({ description: 'Valid 5 minutes; absent when the session is already in `session`' }) challengeToken?: string;
+  @ApiPropertyOptional({ type: TotpEnrollment }) enrollment?: TotpEnrollment;
+  @ApiPropertyOptional({
+    type: AdminSessionResponse,
+    description: 'Only when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) and this admin has already set up an authenticator: signed in already, the refresh cookie is set',
+  }) session?: AdminSessionResponse;
 }
 
 // ── Moderation ────────────────────────────────────────────────

@@ -123,6 +123,12 @@ export interface AdminConfig {
   totpKey: string;
   /** The admin portal's origin: the only one CORS allows, and only on /api/v1/admin. */
   origin: string;
+  /**
+   * ADMIN_TOTP_REQUIRED (default true). False lets an admin who has already set up an
+   * authenticator in with email and password alone - a temporary switch for local and UAT, asked
+   * for by the owner (2026-11-20). Refused in production: there the portal always asks for the code.
+   */
+  totpRequired: boolean;
 }
 
 export interface LipaConfig {
@@ -222,7 +228,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     jwtSecret: env.ADMIN_JWT_SECRET ?? '',
     totpKey: env.ADMIN_TOTP_KEY ?? '',
     origin: (env.ADMIN_ORIGIN || 'http://localhost:5173').replace(/\/+$/, ''),
+    totpRequired: parseBoolean(env.ADMIN_TOTP_REQUIRED ?? 'true') ?? true,
   };
+  if (parseBoolean(env.ADMIN_TOTP_REQUIRED ?? 'true') === undefined) problems.push('ADMIN_TOTP_REQUIRED must be true or false');
+  if (nodeEnv === 'production' && !admin.totpRequired) problems.push('ADMIN_TOTP_REQUIRED cannot be false in production');
   if (admin.jwtSecret.length < 32) problems.push('ADMIN_JWT_SECRET must be at least 32 characters');
   if (admin.totpKey.length < 32) problems.push('ADMIN_TOTP_KEY must be at least 32 characters');
   const secrets = [jwtAccessSecret, authCodeSecret, admin.jwtSecret, admin.totpKey].filter(Boolean);

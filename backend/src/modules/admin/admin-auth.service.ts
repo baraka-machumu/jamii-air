@@ -2,6 +2,11 @@
 //   1. email + password → a 5-minute challenge token (stage "enroll" with a new TOTP secret on the
 //      first login, else "verify");
 //   2. a TOTP code → session: refresh cookie (idle 30 min, absolute 12 h) + 15-minute access token.
+// With ADMIN_TOTP_REQUIRED=false (local and UAT only; the config refuses it in production) step 1
+// starts the session itself for an admin who has already set up an authenticator, and there is
+// no step 2. An admin who never has still enrols once: the database only opens a session for an
+// account with TOTP enabled (fn_admin_create_session, fn_admin_rotate_session), and that second
+// line of defence stays.
 // Every wrong password or code counts towards the lock after 10 failures (AP-07); the count only
 // resets once the whole sign-in succeeded, so a known password cannot be used to reset it.
 import { Inject, Injectable } from '@nestjs/common';
@@ -43,11 +48,14 @@ export interface AdminSession {
 
 export type LoginStep =
   | { totpRequired: true; enrollmentRequired: false; challengeToken: string }
-  | { totpRequired: false; enrollmentRequired: true; challengeToken: string; enrollment: { secret: string; otpauthUrl: string } };
+  | { totpRequired: false; enrollmentRequired: true; challengeToken: string; enrollment: { secret: string; otpauthUrl: string } }
+  /** ADMIN_TOTP_REQUIRED=false: the password was enough. */
+  | { totpRequired: false; enrollmentRequired: false; session: AdminSession };
 
 @Injectable()
 export class AdminAuthService {
   private readonly box: SecretBox;
+  private readonly totpRequired: boolean;
 
   constructor(
     private readonly procedures: AdminAuthProcedures,
@@ -57,6 +65,7 @@ export class AdminAuthService {
     config: AppConfig,
   ) {
     this.box = new SecretBox(config.admin.totpKey);
+    this.totpRequired = config.admin.totpRequired;
   }
 
   async login(email: string, password: string, userAgent: string | null): Promise<LoginStep> {
@@ -72,6 +81,9 @@ export class AdminAuthService {
     }
 
     const base = { sub: candidate.adminId, email: email.trim().toLowerCase() };
+    if (!this.totpRequired && candidate.totpEnabled) {
+      return { totpRequired: false, enrollmentRequired: false, session: await this.startSession({ ...base, stage: 'verify' }, userAgent) };
+    }
     if (candidate.totpEnabled) {
       return { totpRequired: true, enrollmentRequired: false, challengeToken: await this.challenge({ ...base, stage: 'verify' }) };
     }

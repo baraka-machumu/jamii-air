@@ -4244,7 +4244,7 @@
             }
           }
         },
-        "summary": "Step 1: email + password → TOTP challenge (or first-time enrollment)",
+        "summary": "Step 1: email + password → TOTP challenge (or first-time enrollment); a session at once when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) for an admin with an authenticator already set up",
         "tags": [
           "admin auth"
         ]
@@ -10801,47 +10801,6 @@
           "otpauthUrl"
         ]
       },
-      "AdminLoginStep": {
-        "type": "object",
-        "properties": {
-          "totpRequired": {
-            "type": "boolean"
-          },
-          "enrollmentRequired": {
-            "type": "boolean",
-            "description": "First login: set up the authenticator (enrollment), then POST /totp/enroll"
-          },
-          "challengeToken": {
-            "type": "string",
-            "description": "Valid 5 minutes"
-          },
-          "enrollment": {
-            "$ref": "#/components/schemas/TotpEnrollment"
-          }
-        },
-        "required": [
-          "totpRequired",
-          "enrollmentRequired",
-          "challengeToken"
-        ]
-      },
-      "AdminTotpDto": {
-        "type": "object",
-        "properties": {
-          "challengeToken": {
-            "type": "string",
-            "description": "From POST /admin/auth/login"
-          },
-          "code": {
-            "type": "string",
-            "example": "123456"
-          }
-        },
-        "required": [
-          "challengeToken",
-          "code"
-        ]
-      },
       "AdminIdentity": {
         "type": "object",
         "properties": {
@@ -10889,6 +10848,54 @@
           "accessToken",
           "expiresIn",
           "admin"
+        ]
+      },
+      "AdminLoginStep": {
+        "type": "object",
+        "properties": {
+          "totpRequired": {
+            "type": "boolean"
+          },
+          "enrollmentRequired": {
+            "type": "boolean",
+            "description": "First login: set up the authenticator (enrollment), then POST /totp/enroll"
+          },
+          "challengeToken": {
+            "type": "string",
+            "description": "Valid 5 minutes; absent when the session is already in `session`"
+          },
+          "enrollment": {
+            "$ref": "#/components/schemas/TotpEnrollment"
+          },
+          "session": {
+            "description": "Only when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) and this admin has already set up an authenticator: signed in already, the refresh cookie is set",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminSessionResponse"
+              }
+            ]
+          }
+        },
+        "required": [
+          "totpRequired",
+          "enrollmentRequired"
+        ]
+      },
+      "AdminTotpDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "description": "From POST /admin/auth/login"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "challengeToken",
+          "code"
         ]
       },
       "AdminChangePasswordDto": {

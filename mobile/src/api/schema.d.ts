@@ -1469,7 +1469,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Step 1: email + password → TOTP challenge (or first-time enrollment) */
+        /** Step 1: email + password → TOTP challenge (or first-time enrollment); a session at once when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) for an admin with an authenticator already set up */
         post: operations["AdminAuthController_login"];
         delete?: never;
         options?: never;
@@ -3473,20 +3473,6 @@ export interface components {
             /** @description Encode as the QR code */
             otpauthUrl: string;
         };
-        AdminLoginStep: {
-            totpRequired: boolean;
-            /** @description First login: set up the authenticator (enrollment), then POST /totp/enroll */
-            enrollmentRequired: boolean;
-            /** @description Valid 5 minutes */
-            challengeToken: string;
-            enrollment?: components["schemas"]["TotpEnrollment"];
-        };
-        AdminTotpDto: {
-            /** @description From POST /admin/auth/login */
-            challengeToken: string;
-            /** @example 123456 */
-            code: string;
-        };
         AdminIdentity: {
             id: string;
             email: string;
@@ -3501,6 +3487,22 @@ export interface components {
             /** @description Seconds */
             expiresIn: number;
             admin: components["schemas"]["AdminIdentity"];
+        };
+        AdminLoginStep: {
+            totpRequired: boolean;
+            /** @description First login: set up the authenticator (enrollment), then POST /totp/enroll */
+            enrollmentRequired: boolean;
+            /** @description Valid 5 minutes; absent when the session is already in `session` */
+            challengeToken?: string;
+            enrollment?: components["schemas"]["TotpEnrollment"];
+            /** @description Only when 2FA is switched off (ADMIN_TOTP_REQUIRED=false, never in production) and this admin has already set up an authenticator: signed in already, the refresh cookie is set */
+            session?: components["schemas"]["AdminSessionResponse"];
+        };
+        AdminTotpDto: {
+            /** @description From POST /admin/auth/login */
+            challengeToken: string;
+            /** @example 123456 */
+            code: string;
         };
         AdminChangePasswordDto: {
             currentPassword: string;

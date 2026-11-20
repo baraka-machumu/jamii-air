@@ -28,6 +28,8 @@ x-app-env: &app-env
   ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?}
   ADMIN_TOTP_KEY: ${ADMIN_TOTP_KEY:?}
   ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
+  # Admin 2FA (TRD AP-04). false in the host .env skips the code for admins who have set it up (I.9).
+  ADMIN_TOTP_REQUIRED: ${ADMIN_TOTP_REQUIRED:-true}
   S3_ENDPOINT: http://minio:9000
   S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?}
   MEDIA_BASE_URL: ${MEDIA_BASE_URL:?}

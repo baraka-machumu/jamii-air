@@ -272,4 +272,32 @@ describe('admin (e2e)', () => {
     const mobile = await http().get('/api/v1/health/live').set('Origin', origin).expect(200);
     expect(mobile.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('lets an enrolled admin in with the password alone when 2FA is switched off (ADMIN_TOTP_REQUIRED=false)', async () => {
+    const admin = await arrangeAdmin('MODERATOR');
+    await signIn(admin); // sets up the authenticator, as every admin already has
+    const newcomer = await arrangeAdmin('MODERATOR');
+
+    process.env.ADMIN_TOTP_REQUIRED = 'false';
+    const noMfa = await createApp();
+    try {
+      const login = () => request(noMfa.getHttpServer()).post('/api/v1/admin/auth/login');
+      const res = await login().send({ email: admin.email, password: PASSWORD }).expect(200);
+      expect(res.body).toMatchObject({ totpRequired: false, enrollmentRequired: false });
+      expect(res.body.challengeToken).toBeUndefined();
+      expect(res.body.session.admin.email).toBe(admin.email);
+      expect(refreshCookie(res)).toContain('HttpOnly');
+      await request(noMfa.getHttpServer()).get('/api/v1/admin/reports')
+        .set('Authorization', `Bearer ${res.body.session.accessToken}`).expect(200);
+      // The password still has to be right.
+      await login().send({ email: admin.email, password: 'not-the-password' }).expect(401);
+      // An admin who never set up an authenticator still does, once (the database insists).
+      const first = await login().send({ email: newcomer.email, password: PASSWORD }).expect(200);
+      expect(first.body).toMatchObject({ enrollmentRequired: true });
+      expect(first.body.session).toBeUndefined();
+    } finally {
+      process.env.ADMIN_TOTP_REQUIRED = 'true';
+      await noMfa.close();
+    }
+  });
 });

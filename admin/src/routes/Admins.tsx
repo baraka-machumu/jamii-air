@@ -13,6 +13,7 @@ import {
 } from '@/api/admins';
 import { errorMessage } from '@/api/errors';
 import { CopyButton } from '@/components/CopyButton';
+import { Avatar } from '@/components/Avatar';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PageHeader } from '@/components/PageHeader';
 import { Field } from '@/components/Field';
@@ -86,9 +87,12 @@ export default function Admins() {
             const isMe = admin.adminId === me.id;
             return (
               <tr key={admin.adminId}>
-                <Td className="font-medium">
-                  {admin.displayName}
-                  {isMe && <span className="ml-2 text-muted-foreground">(you)</span>}
+                <Td>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={admin.displayName} />
+                    <span className="font-display font-bold">{admin.displayName}</span>
+                    {isMe && <span className="text-muted-foreground">(you)</span>}
+                  </div>
                 </Td>
                 <Td className="text-muted-foreground">{admin.email}</Td>
                 <Td>

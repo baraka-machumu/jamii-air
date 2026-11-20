@@ -5,27 +5,30 @@
 // decisions) settled that Jamii terracotta, danger and warning are too close together to tell
 // apart as a categorical set. The tint only groups rows at a glance.
 
-/** Nothing to do, something to do, or something done. */
-export type Tone = 'neutral' | 'attention' | 'done';
+/**
+ * Nothing to do, something to do, someone is on it, something stopped, or something done. The
+ * report pills follow Design Brief 13: Open amber, Reviewing blue, Resolved green, Dismissed grey.
+ */
+export type Tone = 'neutral' | 'attention' | 'progress' | 'stopped' | 'done';
 
 const STATUSES: Record<string, { label: string; tone: Tone }> = {
   // Reports (App Flow §15.4)
   OPEN: { label: 'Open', tone: 'attention' },
-  REVIEWING: { label: 'Reviewing', tone: 'attention' },
+  REVIEWING: { label: 'Reviewing', tone: 'progress' },
   RESOLVED: { label: 'Resolved', tone: 'done' },
   DISMISSED: { label: 'Dismissed', tone: 'neutral' },
   // Users (App Flow §15.5)
   ACTIVE: { label: 'Active', tone: 'done' },
-  SUSPENDED: { label: 'Suspended', tone: 'attention' },
+  SUSPENDED: { label: 'Suspended', tone: 'stopped' },
   PENDING_DELETION: { label: 'Deletion requested', tone: 'attention' },
   // Posts and comments
   PUBLISHED: { label: 'Published', tone: 'done' },
-  PROCESSING: { label: 'Processing', tone: 'neutral' },
-  FAILED: { label: 'Failed', tone: 'attention' },
-  HIDDEN: { label: 'Hidden', tone: 'attention' },
+  PROCESSING: { label: 'Processing', tone: 'progress' },
+  FAILED: { label: 'Failed', tone: 'stopped' },
+  HIDDEN: { label: 'Hidden', tone: 'stopped' },
   DELETED: { label: 'Deleted', tone: 'neutral' },
   // Udaku rooms (App Flow §16.11)
-  CLOSED: { label: 'Closed', tone: 'attention' },
+  CLOSED: { label: 'Closed', tone: 'stopped' },
   // Seller applications (App Flow §16.11)
   PENDING: { label: 'Pending', tone: 'attention' },
   APPROVED: { label: 'Approved', tone: 'done' },

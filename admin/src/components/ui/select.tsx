@@ -8,7 +8,8 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
   return (
     <select
       className={cn(
-        'h-9 rounded-md border bg-background px-2 shadow-xs transition-colors',
+        'h-10 rounded-lg border border-input bg-card px-2.5 shadow-xs transition-colors',
+        'hover:border-primary/40 focus-visible:border-primary',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

@@ -16,12 +16,17 @@ export default function Login() {
   const notice = useSession((s) => s.notice);
   const [step, setStep] = useState<LoginStep | null>(null);
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 p-6">
+    // Cream ground and a white card under a purple band, as the app greets people (Design Brief 15.2).
+    <main className="relative flex min-h-screen items-center justify-center bg-canvas p-4">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-72 bg-linear-to-br from-sidebar to-sidebar-deep" />
+      <div className="relative flex w-full max-w-sm flex-col gap-6 rounded-xl border bg-card p-6 shadow-raised sm:p-8">
       <div className="flex items-center gap-3">
-        <KidiliMark className="size-10 shrink-0" />
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft">
+          <KidiliMark className="size-9" />
+        </span>
         <div>
-          <h1 className="text-xl font-semibold text-brand-deep dark:text-foreground">Kidili Admin</h1>
-          <p className="text-muted-foreground">Moderation portal</p>
+          <h1 aria-label="Kidili Admin" className="text-2xl font-black tracking-wide text-brand dark:text-primary">KIDILI</h1>
+          <p className="text-muted-foreground">Admin portal</p>
         </div>
       </div>
 
@@ -33,6 +38,7 @@ export default function Login() {
       )}
 
       {step ? <AuthenticatorStep step={step} onRestart={() => setStep(null)} /> : <PasswordStep onNext={setStep} />}
+      </div>
     </main>
   );
 }

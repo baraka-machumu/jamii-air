@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { DEFAULT_AUDIT_FILTERS, type AuditFilters, targetPath, useAudit } from '@/api/audit';
 import { useAdmins } from '@/api/admins';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { FilterBar } from '@/components/FilterBar';
 import { PageHeader } from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { Button } from '@/components/ui/button';
@@ -38,13 +39,12 @@ export default function AuditLog() {
         description="Every moderation and admin action, newest first. Nothing here can be changed."
       />
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
+      <FilterBar>
         {isSuperAdmin && (
           <div>
-            <label htmlFor="audit-admin" className="block text-muted-foreground">Admin</label>
+            <label htmlFor="audit-admin" className="block pb-1 text-xs font-semibold text-muted-foreground">Admin</label>
             <Select
               id="audit-admin"
-              className="mt-1"
               value={filters.adminId}
               onChange={(event) => set({ adminId: event.target.value })}
             >
@@ -57,10 +57,9 @@ export default function AuditLog() {
         )}
 
         <div>
-          <label htmlFor="audit-action" className="block text-muted-foreground">Action</label>
+          <label htmlFor="audit-action" className="block pb-1 text-xs font-semibold text-muted-foreground">Action</label>
           <Select
             id="audit-action"
-            className="mt-1"
             value={filters.action}
             onChange={(event) => set({ action: event.target.value })}
           >
@@ -79,10 +78,10 @@ export default function AuditLog() {
         </div>
 
         <div>
-          <label htmlFor="audit-target" className="block text-muted-foreground">Target id</label>
+          <label htmlFor="audit-target" className="block pb-1 text-xs font-semibold text-muted-foreground">Target id</label>
           <Input
             id="audit-target"
-            className="mt-1 w-72"
+            className="w-72"
             value={filters.targetId}
             placeholder="A user, post, report or admin id"
             onChange={(event) => set({ targetId: event.target.value.trim() })}
@@ -90,10 +89,10 @@ export default function AuditLog() {
         </div>
 
         <div>
-          <label htmlFor="audit-from" className="block text-muted-foreground">From</label>
+          <label htmlFor="audit-from" className="block pb-1 text-xs font-semibold text-muted-foreground">From</label>
           <Input
             id="audit-from"
-            className="mt-1"
+            
             type="date"
             value={filters.from}
             onChange={(event) => set({ from: event.target.value })}
@@ -101,10 +100,10 @@ export default function AuditLog() {
         </div>
 
         <div>
-          <label htmlFor="audit-to" className="block text-muted-foreground">To</label>
+          <label htmlFor="audit-to" className="block pb-1 text-xs font-semibold text-muted-foreground">To</label>
           <Input
             id="audit-to"
-            className="mt-1"
+            
             type="date"
             value={filters.to}
             onChange={(event) => set({ to: event.target.value })}
@@ -114,7 +113,7 @@ export default function AuditLog() {
         {filtered && (
           <Button variant="ghost" onClick={() => setFilters(DEFAULT_AUDIT_FILTERS)}>Clear filters</Button>
         )}
-      </div>
+      </FilterBar>
 
       {entries.isError && <ErrorBanner error={entries.error} onRetry={() => void entries.refetch()} />}
 
@@ -144,7 +143,7 @@ export default function AuditLog() {
             return (
               <tr key={entry.entryId}>
                 <Td className="whitespace-nowrap text-muted-foreground">{when(entry.createdAt)}</Td>
-                <Td className="whitespace-nowrap">{entry.adminName ?? 'An admin'}</Td>
+                <Td className="whitespace-nowrap font-semibold">{entry.adminName ?? 'An admin'}</Td>
                 <Td>{actionLabel(entry.action)}</Td>
                 <Td className="whitespace-nowrap">
                   {path ? (

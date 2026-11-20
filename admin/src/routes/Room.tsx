@@ -9,6 +9,7 @@ import { type ModerationActionName, useModerationAction } from '@/api/moderation
 import { reasonLabel, targetLabel } from '@/api/reports';
 import { roomState, topicLabel, useRoom, type RoomPost } from '@/api/rooms';
 import { BlurredMedia } from '@/components/BlurredMedia';
+import { Avatar } from '@/components/Avatar';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModerationList } from '@/components/ModerationList';
 import { NoteDialog } from '@/components/NoteDialog';
@@ -51,9 +52,7 @@ export default function Room() {
     <section>
       <BackLink to="/rooms">Back to rooms</BackLink>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        {data.avatarUrl
-          ? <img src={data.avatarUrl} alt="" className="size-12 rounded-lg object-cover" />
-          : <span className="size-12 rounded-lg bg-secondary" aria-hidden="true" />}
+        <Avatar src={data.avatarUrl} name={data.name} size="lg" />
         <div>
           <h1 className="text-xl font-semibold">{data.name}{data.isVerified && <>{' '}<span className="ml-1 inline-flex items-center gap-1 align-middle text-sm font-medium text-success"><BadgeCheck aria-hidden className="size-4" />verified</span></>}</h1>
           <p className="text-muted-foreground">

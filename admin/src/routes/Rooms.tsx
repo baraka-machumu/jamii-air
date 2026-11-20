@@ -5,18 +5,21 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { DEFAULT_ROOM_FILTERS, ROOM_STATES, type RoomFilters, roomState, topicLabel, useRooms } from '@/api/rooms';
 import { useDebounced } from '@/api/users';
+import { BadgeCheck } from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { FilterBar, FilterField } from '@/components/FilterBar';
 import { PageHeader } from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Table, Td, Th } from '@/components/ui/table';
+import { LinkRow, Table, Td, Th } from '@/components/ui/table';
 import { ageSince, count } from '@/lib/format';
 import { statusLabel } from '@/lib/status';
 
-const COLUMNS = 6;
+const COLUMNS = 7;
 
 export default function Rooms() {
   const [typed, setTyped] = useState(DEFAULT_ROOM_FILTERS.q);
@@ -32,26 +35,24 @@ export default function Rooms() {
         description="Broadcast rooms: one host posts, members react. Close a room or hide a post that breaks the rules; the host is shown your note as the reason."
       />
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="min-w-64 flex-1">
-          <label htmlFor="room-search" className="block text-muted-foreground">Search</label>
-          <Input id="room-search" className="mt-1" type="search" value={typed} placeholder="Room name or host username"
+      <FilterBar>
+        <FilterField id="room-search" label="Search" grow>
+          <Input id="room-search" type="search" value={typed} placeholder="Room name or host username"
             onChange={(event) => setTyped(event.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="room-state" className="block text-muted-foreground">State</label>
-          <Select id="room-state" className="mt-1" value={state} onChange={(event) => setState(event.target.value as RoomFilters['state'])}>
+        </FilterField>
+        <FilterField id="room-state" label="State">
+          <Select id="room-state" value={state} onChange={(event) => setState(event.target.value as RoomFilters['state'])}>
             <option value="ANY">Any</option>
             {ROOM_STATES.map((option) => <option key={option} value={option}>{statusLabel(option)}</option>)}
           </Select>
-        </div>
-      </div>
+        </FilterField>
+      </FilterBar>
 
       {rooms.isError && <ErrorBanner error={rooms.error} onRetry={() => void rooms.refetch()} />}
 
       <Table className="mt-4">
         <thead>
-          <tr><Th>Room</Th><Th>Host</Th><Th>Members</Th><Th>Posts</Th><Th>Open reports</Th><Th>Started</Th></tr>
+          <tr><Th>Room</Th><Th>Host</Th><Th>State</Th><Th>Members</Th><Th>Posts</Th><Th>Open reports</Th><Th>Started</Th></tr>
         </thead>
         <tbody>
           {rooms.isPending && <SkeletonRows columns={COLUMNS} />}
@@ -63,31 +64,37 @@ export default function Rooms() {
           {rows.map((room) => {
             const current = roomState(room);
             return (
-              <tr key={room.roomId} className="focus-within:bg-secondary/60 hover:bg-secondary/40">
+              <LinkRow key={room.roomId} to={`/rooms/${room.roomId}`}>
                 <Td>
-                  <Link to={`/rooms/${room.roomId}`} className="flex items-center gap-2 text-primary underline-offset-4 hover:underline">
-                    {room.avatarUrl
-                      ? <img src={room.avatarUrl} alt="" className="size-7 rounded-md object-cover" />
-                      : <span className="size-7 rounded-md bg-secondary" aria-hidden="true" />}
-                    <span className="font-medium">{room.name}</span>
-                  </Link>
-                  <p className="ml-9 text-muted-foreground">
-                    {topicLabel(room.topic)}
-                    {!room.isListed && ' · unlisted'}
-                    {room.isVerified && ' · verified'}
-                    {current !== 'OPEN' && <StatusBadge className="ml-2" status={current} />}
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar src={room.avatarUrl} name={room.name} />
+                    <div className="min-w-0">
+                      <Link to={`/rooms/${room.roomId}`} className="font-display font-bold text-foreground underline-offset-4 hover:text-primary hover:underline">
+                        {room.name}
+                      </Link>
+                      <p className="text-muted-foreground">
+                        {topicLabel(room.topic)}
+                        {!room.isListed && ' · unlisted'}
+                        {room.isVerified && (
+                          <span className="ml-1 inline-flex items-center gap-0.5 align-middle font-semibold text-success">
+                            <BadgeCheck aria-hidden className="size-3.5" />verified
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
                 </Td>
                 <Td>
-                  <Link to={`/users/${room.hostId}`} className="text-primary underline-offset-4 hover:underline">@{room.hostUsername}</Link>
+                  <Link to={`/users/${room.hostId}`} className="underline-offset-4 hover:text-primary hover:underline">@{room.hostUsername}</Link>
                 </Td>
+                <Td><StatusBadge status={current} /></Td>
                 <Numeric>{count(room.memberCount)}</Numeric>
                 <Numeric>{count(room.postCount)}</Numeric>
                 <Numeric>
-                  {room.openReports > 0 ? <span className="font-medium">{count(room.openReports)}</span> : <span className="text-muted-foreground">—</span>}
+                  {room.openReports > 0 ? <span className="font-bold text-destructive">{count(room.openReports)}</span> : <span className="text-muted-foreground">—</span>}
                 </Numeric>
                 <Td className="whitespace-nowrap text-muted-foreground">{ageSince(room.createdAt)} ago</Td>
-              </tr>
+              </LinkRow>
             );
           })}
         </tbody>

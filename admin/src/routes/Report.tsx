@@ -18,6 +18,7 @@ import {
 } from '@/api/reports';
 import type { components } from '@/api/schema';
 import { BlurredMedia } from '@/components/BlurredMedia';
+import { Avatar } from '@/components/Avatar';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModerationList } from '@/components/ModerationList';
 import { NoteDialog } from '@/components/NoteDialog';
@@ -618,11 +619,7 @@ function ReportedAccount({ report }: { report: ReportDetail }) {
     <Card className="p-4">
       <h2 className="font-semibold">Reported account</h2>
       <div className="mt-3 flex items-center gap-3">
-        {report.reportedAvatarUrl ? (
-          <img src={report.reportedAvatarUrl} alt="" className="size-10 rounded-full object-cover" />
-        ) : (
-          <span className="size-10 rounded-full bg-secondary" aria-hidden="true" />
-        )}
+        <Avatar src={report.reportedAvatarUrl} name={report.reportedDisplayName ?? report.reportedUsername} size="md" />
         <div className="min-w-0">
           <p className="truncate font-medium">{report.reportedDisplayName ?? report.reportedUsername}</p>
           <p className="truncate text-muted-foreground">@{report.reportedUsername}</p>

@@ -177,7 +177,7 @@ function Header({ range, onRange }: { range: Range; onRange: (range: Range) => v
       title="Dashboard"
       description="How the pilot is going, and what is waiting for a moderator."
       actions={
-        <div role="group" aria-label="Date range" className="flex gap-0.5 rounded-lg border bg-card p-0.5 shadow-card">
+        <div role="group" aria-label="Date range" className="flex gap-0.5 rounded-full border bg-card p-1 shadow-card">
           {RANGES.map((option) => (
             <Button
               key={option}

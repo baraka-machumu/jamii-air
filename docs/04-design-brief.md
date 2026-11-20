@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.7 (2026-11-18: §16.4 every dock tab shows its name under its icon; I.6) · 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.8 (2026-11-20: §13.1 the portal in the Kidili look — purple sidebar, cream frame, Nunito, avatars, lists that show their data; I.8) · 3.7 (2026-11-18: §16.4 every dock tab shows its name under its icon; I.6) · 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -213,6 +213,41 @@ The admin portal is a separate desktop web app used by 1–3 team members (App F
 **Screens:** Login · 2FA setup · 2FA code · Dashboard · Reports queue · Report detail · Users list · User detail · Post/comment view · Invite codes · Audit log · Admins (super-admin) · Session-expired / no-access states.
 
 **Design effort:** low-to-medium fidelity wireframes are sufficient; engineers build from shadcn/ui.
+
+### 13.1 The portal in the Kidili look (I.8, 2026-11-20)
+
+The owner found the portal hard to use and asked for the Kidili colours and for list pages that
+show their data. Built in `admin/src/index.css` and the shared components; still a tool, not a
+brand showcase.
+
+- **Frame:** the sidebar is Kidili purple (`#3B1D8F` to `#2B1470`), white mark tile and the
+  KIDILI wordmark; the open page is a white pill with purple text; waiting counts (Seller
+  applications) are light-terracotta pills with ink text (7 : 1). The page ground is the app's
+  cream `#FAF7F2`, cards white with the `#ECE6DC` hairline, inputs a step stronger (`#DDD3C4`).
+  Dark mode uses the app's dark palette (§15.3) and a near-black purple sidebar.
+- **Type:** Nunito (self-hosted, `@fontsource/nunito` 700/800/900, no outside requests) for page
+  titles, card titles, names in lists, numbers on tiles and buttons; the system font for cells,
+  notes and descriptions (§16.3 "Nunito speaks, the system font reads").
+- **Shape:** buttons and segmented switches are pills; cards 20 px radius; avatars and icon
+  tiles squircles. A person, room or product with no picture shows its initials on one of the
+  app's four `avatarTones`, chosen from the name, never a blank grey circle.
+- **Status pills:** words with a dot: Open / Pending amber, Reviewing / Processing blue,
+  Suspended / Hidden / Closed / Failed red, Active / Resolved / Approved green, the rest grey.
+  Success green is `#166534` so its text reads 6 : 1 on its own tint.
+- **Lists:** every list scrolls with the page; the header row sticks under the top bar on wide
+  screens; on narrow ones the table scrolls sideways in its card. (Before, each table sat in a
+  box 70 % of the window high that scrolled on its own, which cut rows off and hid the first
+  one under the header.) A click anywhere on a row opens it; the row's own link stays for the
+  keyboard, a screen reader and a new tab. Search and filters sit in one white strip under the
+  page title on every list.
+- **What the lists show:** Reports — what was reported (its text, a blurred thumbnail and an
+  icon for the kind), the reason with the reporter's own words, the account with its avatar, the
+  reporter, how long it has waited, the status and other open reports on the same target.
+  Users — avatar, @username and name, **email**, status, posts, followers, open reports,
+  **joined**, last active. Udaku rooms — a State column. Seller applications — **Approved** /
+  **Rejected** date on the decided tabs. Products — the cover as a squircle thumbnail.
+- **Contrast** (checked for this change, WCAG AA): muted text on the table header 5.2 : 1,
+  amber on its tint 5.3, sidebar text 8.1, every status pill ≥ 5.4.
 
 ## 14. Success criteria for the design
 

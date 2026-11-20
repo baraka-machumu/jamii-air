@@ -57,3 +57,10 @@ export function duration(durationMs: number | null | undefined): string {
   const total = Math.max(0, Math.round((durationMs ?? 0) / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+/** A calendar day for a list column ("11 Oct 2026"); the exact time is on the detail page. */
+export function shortDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}

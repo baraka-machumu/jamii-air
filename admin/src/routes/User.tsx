@@ -11,6 +11,7 @@ import { type ModerationActionName, useModerationAction } from '@/api/moderation
 import { reasonLabel } from '@/api/reports';
 import { useUser } from '@/api/users';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { Avatar } from '@/components/Avatar';
 import { ModerationList } from '@/components/ModerationList';
 import { NoteDialog } from '@/components/NoteDialog';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -50,11 +51,7 @@ export default function User() {
       <BackLink to="/users">Back to users</BackLink>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        {data.avatarUrl ? (
-          <img src={data.avatarUrl} alt="" className="size-12 rounded-full object-cover" />
-        ) : (
-          <span className="size-12 rounded-full bg-secondary" aria-hidden="true" />
-        )}
+        <Avatar src={data.avatarUrl} name={data.displayName ?? data.username} size="lg" />
         <div>
           <h1 className="text-xl font-semibold">
             {data.displayName ?? data.username}

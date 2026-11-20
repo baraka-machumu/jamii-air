@@ -6,14 +6,16 @@ import { Link } from 'react-router';
 import { DEFAULT_PRODUCT_FILTERS, filterLabel, PRODUCT_FILTERS, type ProductCover, type ProductFilters, productState, tzs, useProducts } from '@/api/products';
 import { categoryLabel } from '@/api/sellers';
 import { useDebounced } from '@/api/users';
+import { Avatar } from '@/components/Avatar';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { FilterBar, FilterField } from '@/components/FilterBar';
 import { PageHeader } from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Table, Td, Th } from '@/components/ui/table';
+import { LinkRow, Table, Td, Th } from '@/components/ui/table';
 import { ageSince, count } from '@/lib/format';
 
 const COLUMNS = 6;
@@ -32,21 +34,19 @@ export default function Products() {
         description="What approved sellers list in Shops. Hide a product that breaks the rules; the seller sees your note as the reason. Suspending the seller hides all of their products."
       />
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="min-w-64 flex-1">
-          <label htmlFor="product-search" className="block text-muted-foreground">Search</label>
-          <Input id="product-search" className="mt-1" type="search" value={typed} placeholder="Product, shop or seller username"
+      <FilterBar>
+        <FilterField id="product-search" label="Search" grow>
+          <Input id="product-search" type="search" value={typed} placeholder="Product, shop or seller username"
             onChange={(event) => setTyped(event.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="product-filter" className="block text-muted-foreground">Show</label>
-          <Select id="product-filter" className="mt-1" value={filter}
+        </FilterField>
+        <FilterField id="product-filter" label="Show">
+          <Select id="product-filter" value={filter}
             onChange={(event) => setFilter(event.target.value as ProductFilters['filter'])}>
             <option value="ANY">Everything not deleted</option>
             {PRODUCT_FILTERS.map((option) => <option key={option} value={option}>{filterLabel(option)}</option>)}
           </Select>
-        </div>
-      </div>
+        </FilterField>
+      </FilterBar>
 
       {products.isError && <ErrorBanner error={products.error} onRetry={() => void products.refetch()} />}
 
@@ -64,31 +64,33 @@ export default function Products() {
           {rows.map((p) => {
             const cover = p.cover as ProductCover | null;
             return (
-              <tr key={p.productId} className="focus-within:bg-secondary/60 hover:bg-secondary/40">
+              <LinkRow key={p.productId} to={`/products/${p.productId}`}>
                 <Td>
-                  <Link to={`/products/${p.productId}`} className="flex items-center gap-2 text-primary underline-offset-4 hover:underline">
+                  <div className="flex items-center gap-3">
                     {/* A thumbnail is small enough to show without the blur; the page blurs the full photos. */}
-                    {cover?.thumbUrl
-                      ? <img src={cover.thumbUrl} alt="" className="size-8 rounded-md object-cover" />
-                      : <span className="size-8 rounded-md bg-secondary" aria-hidden="true" />}
-                    <span className="font-medium">{p.name}</span>
-                  </Link>
-                  <p className="ml-10 text-muted-foreground">{categoryLabel(p.category)}</p>
+                    <Avatar src={cover?.thumbUrl} name={p.name} size="md" />
+                    <div className="min-w-0">
+                      <Link to={`/products/${p.productId}`} className="font-display font-bold text-foreground underline-offset-4 hover:text-primary hover:underline">
+                        {p.name}
+                      </Link>
+                      <p className="text-muted-foreground">{categoryLabel(p.category)}</p>
+                    </div>
+                  </div>
                 </Td>
                 <Td>
-                  <span>{p.shopName}</span>
+                  <span className="font-semibold">{p.shopName}</span>
                   <p className="text-muted-foreground">
-                    <Link to={`/users/${p.sellerId}`} className="text-primary underline-offset-4 hover:underline">@{p.sellerUsername}</Link>
+                    <Link to={`/users/${p.sellerId}`} className="underline-offset-4 hover:text-primary hover:underline">@{p.sellerUsername}</Link>
                     {p.sellerSuspended && <StatusBadge className="ml-2" status="SUSPENDED" />}
                   </p>
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">{tzs(p.priceTzs)}</Td>
+                <Td className="whitespace-nowrap font-semibold tabular-nums">{tzs(p.priceTzs)}</Td>
                 <Td><StatusBadge status={productState(p)} /></Td>
                 <Td className="tabular-nums">
-                  {p.openReports > 0 ? <span className="font-medium">{count(p.openReports)}</span> : <span className="text-muted-foreground">—</span>}
+                  {p.openReports > 0 ? <span className="font-bold text-destructive">{count(p.openReports)}</span> : <span className="text-muted-foreground">—</span>}
                 </Td>
                 <Td className="whitespace-nowrap text-muted-foreground">{ageSince(p.createdAt)} ago</Td>
-              </tr>
+              </LinkRow>
             );
           })}
         </tbody>

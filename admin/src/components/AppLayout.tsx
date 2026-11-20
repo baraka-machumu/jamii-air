@@ -11,6 +11,10 @@
 //
 // Seller applications carries the number waiting (App Flow §16.11), so a pending one is seen from
 // any page.
+//
+// The sidebar is Kidili purple, the frame cream and the cards white (Design Brief 15.3): the portal
+// reads as the same family as the app without becoming a brand showcase. The open page is a white
+// pill on the purple, the way the app marks its open tab.
 import { useState } from 'react';
 import {
   ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, Package, ScrollText,
@@ -25,6 +29,7 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Avatar } from '@/components/Avatar';
 import { KidiliMark } from '@/components/KidiliMark';
 import { usePendingApplications } from '@/api/sellers';
 import { cn } from '@/lib/utils';
@@ -114,25 +119,28 @@ export function AppLayout() {
         <nav
           aria-label="Sections"
           className={cn(
-            'fixed inset-y-0 left-0 z-40 flex flex-col border-r bg-sidebar transition-[width,transform] duration-200',
-            'lg:static lg:translate-x-0',
+            'fixed inset-y-0 left-0 z-40 flex flex-col bg-linear-to-b from-sidebar to-sidebar-deep text-sidebar-foreground',
+            'transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
             collapsed ? 'w-16' : 'w-60',
             drawer ? 'translate-x-0 shadow-raised' : '-translate-x-full',
           )}
         >
-          <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b', collapsed ? 'justify-center px-2' : 'px-4')}>
-            <Link to="/" className="flex min-w-0 items-center gap-2" aria-label="Kidili Admin, go to dashboard">
-              <KidiliMark className="size-7 shrink-0" />
+          <div className={cn('flex h-16 shrink-0 items-center gap-2', collapsed ? 'justify-center px-2' : 'px-4')}>
+            <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label="Kidili Admin, go to dashboard">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white shadow-sm">
+                <KidiliMark className="size-7" />
+              </span>
               {!collapsed && (
-                <span className="truncate font-black tracking-wide text-brand dark:text-primary">
-                  KIDILI <span className="font-normal tracking-normal text-muted-foreground">Admin</span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate font-display text-lg font-black tracking-wider">KIDILI</span>
+                  <span className="truncate text-xs text-sidebar-muted">Admin portal</span>
                 </span>
               )}
             </Link>
             <Button
               variant="ghost"
               size="icon"
-              className="ml-auto size-8 lg:hidden"
+              className="ml-auto size-8 hover:bg-white/10 lg:hidden"
               aria-label="Close menu"
               onClick={() => setDrawer(false)}
             >
@@ -148,7 +156,7 @@ export function AppLayout() {
                 <div key={group.heading} className="mb-4">
                   {/* Collapsed, the headings would be noise; the groups still read as groups by the gap. */}
                   {!collapsed && (
-                    <h2 className="px-2 pb-1 text-[0.6875rem] font-medium tracking-wider text-muted-foreground uppercase">
+                    <h2 className="px-3 pb-1.5 font-sans text-[0.6875rem] font-semibold tracking-widest text-sidebar-muted/80 uppercase">
                       {group.heading}
                     </h2>
                   )}
@@ -170,13 +178,13 @@ export function AppLayout() {
             })}
           </div>
 
-          <div className="shrink-0 border-t p-2">
+          <div className="shrink-0 border-t border-white/10 p-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={toggleCollapsed}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className={cn('hidden w-full lg:flex', collapsed ? 'justify-center px-0' : 'justify-start')}
+              className={cn('hidden w-full text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground lg:flex', collapsed ? 'justify-center px-0' : 'justify-start')}
             >
               <ChevronLeft aria-hidden className={cn('size-4 transition-transform', collapsed && 'rotate-180')} />
               {!collapsed && <span>Collapse</span>}
@@ -185,22 +193,20 @@ export function AppLayout() {
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-sm sm:px-6">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-canvas/90 px-4 backdrop-blur-md sm:px-6">
             <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}>
               <Menu aria-hidden className="size-4" />
             </Button>
             {/* Where you are. The screen below still owns its own <h1>. */}
-            <span className="truncate font-medium">{sectionName(pathname)}</span>
+            <span className="truncate font-display font-extrabold">{sectionName(pathname)}</span>
 
             <div className="ml-auto flex items-center gap-2">
               <ThemeMenu />
               {admin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="gap-2 px-2" aria-label={`Account: ${admin.displayName}`}>
-                      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-secondary text-xs font-semibold">
-                        {admin.displayName.slice(0, 1).toUpperCase()}
-                      </span>
+                    <Button variant="ghost" size="sm" className="h-auto gap-2 rounded-xl px-2 py-1" aria-label={`Account: ${admin.displayName}`}>
+                      <Avatar name={admin.displayName} />
                       <span className="hidden min-w-0 flex-col items-start leading-tight sm:flex">
                         <span className="truncate font-medium">{admin.displayName}</span>
                         <span className="truncate text-xs text-muted-foreground">
@@ -252,18 +258,18 @@ function SidebarLink({ item, collapsed, active, count, onNavigate }: {
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? `${item.label}${count ? `, ${count} waiting` : ''}` : undefined}
       className={({ isActive }) => cn(
-        'flex items-center gap-2.5 rounded-md px-2 py-2 transition-colors',
+        'relative flex items-center gap-3 rounded-xl px-3 py-2.5 font-display font-bold transition-colors',
         collapsed && 'justify-center px-0',
         isActive
-          ? 'bg-primary/10 font-semibold text-brand-deep dark:text-primary'
-          : 'text-foreground/80 hover:bg-secondary hover:text-foreground',
+          ? 'bg-sidebar-active text-sidebar-active-foreground shadow-sm'
+          : 'text-sidebar-muted hover:bg-white/10 hover:text-sidebar-foreground',
       )}
     >
-      <item.icon aria-hidden className="size-4 shrink-0" />
+      <item.icon aria-hidden className="size-4.5 shrink-0" />
       {!collapsed && <span className="truncate">{item.label}</span>}
       {count && (collapsed
-        ? <span aria-hidden className="absolute ml-5 -mt-4 size-2 rounded-full bg-primary" />
-        : <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-xs font-semibold tabular-nums text-brand-deep dark:text-primary">
+        ? <span aria-hidden className="absolute top-1.5 right-2.5 size-2 rounded-full bg-sidebar-count ring-2 ring-sidebar" />
+        : <span className="ml-auto rounded-full bg-sidebar-count px-2 py-px font-sans text-xs font-bold tabular-nums text-sidebar-count-foreground">
           {count}<span className="sr-only"> waiting</span>
         </span>)}
     </NavLink>
@@ -290,7 +296,7 @@ function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Theme: ${current.label}`}>
+        <Button variant="ghost" size="icon" className="rounded-xl" aria-label={`Theme: ${current.label}`}>
           <current.icon aria-hidden className="size-4" />
         </Button>
       </DropdownMenuTrigger>

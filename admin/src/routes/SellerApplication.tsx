@@ -13,6 +13,7 @@ import {
   categoryLabel, type EarlierApplication, isNewAccount, networkLabel, useSellerApplication, useShowIdPhoto,
 } from '@/api/sellers';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { Avatar } from '@/components/Avatar';
 import { NoteDialog } from '@/components/NoteDialog';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -126,9 +127,7 @@ export default function SellerApplication() {
           <Card className="p-4">
             <h2 className="font-semibold">Applicant</h2>
             <div className="mt-2 flex items-center gap-2">
-              {data.avatarUrl
-                ? <img src={data.avatarUrl} alt="" className="size-9 rounded-full object-cover" />
-                : <span className="size-9 rounded-full bg-secondary" aria-hidden="true" />}
+              <Avatar src={data.avatarUrl} name={data.displayName || data.username} size="md" />
               <div>
                 <Link className="text-primary underline-offset-4 hover:underline" to={`/users/${data.userId}`}>@{data.username}</Link>
                 {data.displayName && <p className="text-muted-foreground">{data.displayName}</p>}

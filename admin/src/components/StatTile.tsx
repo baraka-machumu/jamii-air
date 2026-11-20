@@ -20,6 +20,13 @@ const EDGE: Record<StatTone, string> = {
   critical: 'before:bg-destructive',
 };
 
+/** The icon sits on a tinted squircle, as the app's icon tiles do (Baraza). */
+const ICON: Record<StatTone, string> = {
+  default: 'bg-brand-soft text-brand dark:text-primary',
+  warning: 'bg-amber-soft text-warning',
+  critical: 'bg-destructive/10 text-destructive',
+};
+
 const VALUE: Record<StatTone, string> = {
   default: '',
   warning: 'text-warning',
@@ -48,17 +55,17 @@ export function StatTile({ label, value, change, changeNote, trend, format, note
       role="group"
       aria-label={label}
       className={cn(
-        'relative overflow-hidden p-4 transition-shadow hover:shadow-raised',
-        'before:absolute before:inset-y-0 before:left-0 before:w-[3px]',
+        'relative overflow-hidden p-5 transition-shadow hover:shadow-raised',
+        'before:absolute before:inset-y-0 before:left-0 before:w-1',
         EDGE[tone],
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-muted-foreground">{label}</p>
-        {icon && <span aria-hidden className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
+        <p className="font-medium text-muted-foreground">{label}</p>
+        {icon && <span aria-hidden className={cn('grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-4.5', ICON[tone])}>{icon}</span>}
       </div>
-      <p className={cn('mt-1 text-2xl font-semibold tracking-tight tabular-nums', VALUE[tone])}>{value}</p>
+      <p className={cn('mt-1 font-display text-3xl font-black tracking-tight tabular-nums', VALUE[tone])}>{value}</p>
       {change && (
         <p className="mt-0.5 text-xs text-muted-foreground">
           {change}

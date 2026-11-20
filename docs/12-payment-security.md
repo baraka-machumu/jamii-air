@@ -72,7 +72,7 @@ production. The source address is the socket address, or `X-Forwarded-For` only 
 proxy (SE-11). The callback route has its own limit (60 per minute per address) and is excluded
 from the per-user limit (TRD §19.4).
 
-**SP-04 — A callback applies once.** `payment_callbacks.callback_reference` is unique; the insert
+**SP-04 — A callback applies once.** `payment_results.callback_reference` is unique; the insert
 comes first inside the transaction, so two copies racing end with one applied and one `duplicate`.
 A G5 *paid* answer uses the gateway's `PaymentRefNo` as its reference, so a callback for the same
 payment that arrives later is a duplicate too.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 03 — App Flow |
-| **Version** | 1.27 (2026-11-20: §15.2 while 2FA is switched off on UAT, an enrolled admin signs in with the password alone; I.9) · 1.26 (2026-11-20: §15.4 and §15.5 what the report queue and the users list show in each row; I.8) · 1.25 (2026-11-18: §16.7 a photo waits above the message box for a caption and is sent with Send; it never fills the chat; I.7) · 1.24 (2026-11-18: §16.9 and §16.11 Apply to sell starts by signing in to the applicant's Lipa merchant account, and the portal shows it; K6a.2) · 1.23 (2026-11-18: §16.1 every tab in the bottom bar shows its name; I.6) · 1.22 (2026-11-18: K6b catalogue as built: the portal's Products in §16.11; Home · Shops, the product page, New and Edit product, My shop → Products, a seller's shop from their profile; §16.8–§16.10) · 1.21 (2026-11-09: I.2 icons, never emoji: Your rooms previews, the empty report queue) · 1.20 (2026-11-04: §16.11 the portal's Seller applications as built in K6a) · 1.19 (2026-11-04: §16.9 Apply to sell and My shop as built in K6a; Sell a product live in the Create menu; Start selling / My shop in the profile menu; seller decisions in Activity) · 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
+| **Version** | 1.28 (2026-11-20: §16.8, §16.9, §16.11, §16.12 rewritten for paying straight to the seller through the Jamii gateway — push, card, QR — per-shop checkout, delivery agents, the handover code and live delivery tracking; D-23, D-24) · 1.27 (2026-11-20: §15.2 while 2FA is switched off on UAT, an enrolled admin signs in with the password alone; I.9) · 1.26 (2026-11-20: §15.4 and §15.5 what the report queue and the users list show in each row; I.8) · 1.25 (2026-11-18: §16.7 a photo waits above the message box for a caption and is sent with Send; it never fills the chat; I.7) · 1.24 (2026-11-18: §16.9 and §16.11 Apply to sell starts by signing in to the applicant's Lipa merchant account, and the portal shows it; K6a.2) · 1.23 (2026-11-18: §16.1 every tab in the bottom bar shows its name; I.6) · 1.22 (2026-11-18: K6b catalogue as built: the portal's Products in §16.11; Home · Shops, the product page, New and Edit product, My shop → Products, a seller's shop from their profile; §16.8–§16.10) · 1.21 (2026-11-09: I.2 icons, never emoji: Your rooms previews, the empty report queue) · 1.20 (2026-11-04: §16.11 the portal's Seller applications as built in K6a) · 1.19 (2026-11-04: §16.9 Apply to sell and My shop as built in K6a; Sell a product live in the Create menu; Start selling / My shop in the profile menu; seller decisions in Activity) · 1.18 (2026-11-04: §16.11 the portal's Udaku rooms as built in K4.5) · 1.17 (2026-11-04: §16.6 Udaku rooms as built in K4.4; Udaku update live in the Create menu; the Udaku tab and its dot) · 1.16 (2026-11-04: §16.1 and §16.5 brought up to date — Stories, Chat and Story in the Create menu are live) · 1.15 (2026-11-04: §16.7 Chat as built in K5.4; §16.3 step 4 story replies) · 1.14 (2026-11-03: §16.3 Stories as built in K3.4; §15.4 step 3a′ Remove story; §16.4 the comment input stays above the keyboard) · 1.13 (2026-11-04: §16.2 a photo on the post opens full screen and zooms) · 1.12 (2026-11-03: §16.4 leaving The Ocean, §16.5 Ocean video live — fixes from the first UAT run) · 1.11 (2026-11-03: §16.4 comments as a sheet over the video, as built in K2.3b) · 1.10 (2026-11-01: §16.4 The Ocean, as built in K2.3) · 1.9 (2026-11-01: §16.2 and §16.10 Save and Saved, as built in K1.5) · 1.8 (2026-11-01: §16.2 New post on one screen, as built in K1.4b) · 1.7 (2026-11-01: §16.1 as built in K1.3 — sections not built yet say "Coming soon") · 1.6 (2026-11-01: the answers to Q-K1…Q-K8 in §16 — reactions, verified mark, 3-day payout hold, delivery fee per shop order, no commission) · 1.5 (2026-10-31, BRS §6.3: the app becomes **Kidili** — new navigation, Stories, The Ocean, Udaku rooms, Chat, Shops and the matching admin pages, all in §16) · 1.4 (2026-10-27, BRS §6.2: Sign in with Google §4.6, private accounts §8.2a, follow requests §8.5, Activity §9, Settings §11, delete account for a Google-only account §10.4) · 1.3 (R1 scope change 2026-10-16, BRS §6.1: carousels and video in §5–§6, replies §7.2, hashtags §7.5, a post on screen the moment it is shared §5) · 1.2 (Phase 2 API review: change password, removed-post badge, admin onboarding by temporary password) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | Release 1 mobile app (Android & iOS) and admin portal (web, §15). R2 Reels flow sketched in §14. |
@@ -763,30 +763,47 @@ Nothing in the menu says "Coming soon" any more.
 - **Story reply (§16.3 step 4):** someone else's story has a *Reply to …* field beside the heart;
   typing pauses the story; Send delivers it as a chat message with the story ("Reply sent").
 
-### 16.8 Shops — buying (BR-SH-01, 05, 07–13) — *Home · Shops*, *Product*, *Cart*, *Checkout*, *Mobile money*
+### 16.8 Shops — buying (BR-SH-01, 05, 07–13, 18, 19) — *Home · Shops*, *Product*, *Cart*, *Checkout*, *Pay*, *Order*
+
+Rewritten 2026-11-20 for payments straight to the seller through the Jamii billing gateway (D-23,
+D-24) and delivery tracking; the detail is in [11 Cart, payment and delivery design](11-payment-design.md) §13.
 
 1. **Shops tab:** search products and shops; category chips; a two-column grid of products (photo,
    tag, name, price, shop, **+** to add to cart). The header shows the cart with its count.
 2. **Product:** photo carousel; name, price, unit; the shop with **Message**; options (e.g. colour
-   swatches) and quantity; description; delivery fee or pick-up; **Add to cart** and **Buy now**.
-   Out of stock → the buttons are replaced by "Out of stock".
-3. **Cart:** grouped by shop, "your cart becomes one order per shop"; quantity steppers (at 1 the
-   minus becomes a bin); delivery per shop; items, delivery and total; **Checkout**. Prices and
-   stock are re-checked on opening; a change is flagged on the line.
-4. **Checkout:** *Deliver to* (saved address, Change); *How you get it*: delivery (fee) or pick-up
-   (free); *Pay with* M-Pesa · Mixx by Yas · Airtel Money and the number; total; **Pay TSh …**.
-5. **Mobile money prompt:** "Check your phone" with the number, the amount and a countdown;
-   *Send again*; *Use another number or network*. The app waits for the payment result from the
-   server (TRD §19.4), which arrives live or on refresh.
-   - **Paid** → "Order placed": one row per shop order (#, items, total, *Paid*); **See my
-     orders**, **Keep shopping**. Those items leave the cart.
-   - **Failed / timed out** → "Payment didn't go through. No money was taken and your cart is
-     saved." **Try again** / **Change payment method**.
-6. **My orders** (Profile → Orders): each order with its state (BR-SH-10). Opening one shows the
-   items, the shop (**Message**), the timeline, and the buyer's actions: **I received it** (once
-   sent or ready) and **Report a problem** (until completed).
-7. **While D-21 is pending**, Checkout ends at "Payments are coming soon" and no order is created;
-   everything before it works.
+   swatches) and quantity; description; delivery fee or pick-up; **Add to cart** and **Buy now**
+   (adds it and opens that shop's checkout). Out of stock → the buttons are replaced by "Out of
+   stock". Your own product has no cart buttons.
+3. **Cart:** grouped by shop; quantity steppers (at 1 the minus becomes a bin); delivery per shop;
+   items, delivery and total; a **Checkout** button **per shop** (P-1: one shop, one order, one
+   payment). Prices and stock are re-checked on opening; a line says *Price changed*, *Only 2 left*,
+   *Out of stock* or *No longer on sale*, and that shop's Checkout waits until the buyer has seen it.
+4. **Checkout (one shop):** *How you get it*: delivery (fee) or pick-up (free, when the shop and
+   every product allow it); *Deliver to* (address, region, a landmark, an optional pin); the phone
+   the agent calls; a note; *Pay with* — the mobile-money networks and wallets the API lists
+   (M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, Azam Pesa, T-Pesa, Jamii Wallet), **Card (Visa /
+   Mastercard)**, and *Scan to pay (QR)*; total; **Pay TSh …**. Placing the order holds the stock
+   for 30 minutes (P-6); *Getting your payment ready…* shows until the bill is issued.
+5. **Pay:** the screen follows the payment live over the real-time connection, and checks every
+   5 seconds as well (TRD §19.4).
+   - **Push:** "Check your phone" with the number, the amount and a 3-minute countdown; *Send
+     again*; *Use another number or network*.
+   - **Card:** *Opening the card page…* — the phone's browser opens the gateway's card page; back in
+     Kidili, *Confirming your payment*.
+   - **QR:** the code and *Waiting for your payment*.
+   - **Paid** → "Order placed" (#, items, total, *Paid*); **See my order**, **Keep shopping**. Those
+     items leave the cart.
+   - **Didn't go through / timed out** → "Your payment didn't go through. No money was taken and
+     your cart is saved." **Try again** / **Change payment method**. The order stays open until its
+     30 minutes are up, then is cancelled and the stock released.
+6. **My orders** (Profile → Orders) and **Order:** the state (BR-SH-10) and a timeline — *Paid →
+   Agent assigned → Collected → On the way → Delivered*; the items; the shop (**Message**); the
+   agent (name, photo, **Call**, **Message**); while on the way *Seen 20 s ago, about 1.2 km away*
+   and **Open in maps** (BR-SH-19; *Location not updated since 14:32* after 5 minutes without one);
+   the **handover code** in large digits with *Give this code to the agent when you get your order*
+   (BR-SH-18); **I received it** (once delivered), **Report a problem** (until completed), **Cancel**
+   (while unpaid). A seller-cancelled order says *The seller cancelled this order. They owe you a
+   refund of TSh …*.
 
 **As built (K6b, 2026-11-18):** **Home · Shops** (`ShopsTab`): *Search products and shops*, the
 category pills (All, then each category), and the products on sale two to a row — photo, name,
@@ -802,7 +819,7 @@ is coming soon. ⋯ → **Report product** (BR-SH-15). The seller's own product 
 when it was hidden, *Paused*, a suspended shop, photos still being prepared or failed, and Edit,
 Pause / Put back on sale and Delete (⋯).
 
-### 16.9 Shops — selling (BR-SH-02–04, 11–12) — *Apply to sell*, admin *Seller applications*
+### 16.9 Shops — selling (BR-SH-02–04, 11–12, 17, 18) — *Apply to sell*, admin *Seller applications*
 
 1. **Apply to sell** (+ → Sell a product, or Profile → Start selling): steps *Apply → Kidili
    reviews → Start selling*. First **Your Lipa account**: the Lipa code and password (since
@@ -814,12 +831,24 @@ Pause / Put back on sale and Delete (⋯).
    stock per option, description, pick-up allowed or not → **List product** (the delivery fee is set once for the shop, per order, in My shop; Q-K5). It appears in
    Shops at once; an admin can hide it (BR-SH-15).
 3. **My shop** (Profile → the shop card): Products (edit, pause, delete) and **Orders** by state.
-   For a paid order the seller taps **Mark as sent** or **Ready for pick-up**; the buyer is told.
-4. **Getting paid (D-20):** when the buyer taps *I received it*, or **3 days** after *Mark as sent*
-   with no problem raised (Q-K3), the order is **Completed** and the payout — the items plus the
-   delivery fee, with no commission (D-22) — goes to the seller's number; the seller sees
-   *Paid out TSh …* on the order.
-5. **Profile:** a seller's profile shows the shop card and a **Shop** tab next to Posts and Ocean.
+   A paid pick-up order: **Ready for pick-up**, then **Enter the buyer's code** when they come. A
+   paid delivery order: **Assign delivery** (one of the shop's agents, or *I'll deliver it myself*),
+   or **Mark as sent** when delivering without the app. **Cancel order** with a reason, which says
+   the shop owes the buyer a refund. Orders with *Refund owed* carry a notice until Kidili records
+   the refund. The buyer is told at each step.
+4. **Getting paid (D-23):** the buyer's payment goes **straight into the shop's Lipa account** the
+   moment they pay; there is no payout and no commission (D-22). The order completes when the buyer
+   taps *I received it* or **3 days** after delivery (P-7). Refunds are the seller's to make
+   through Lipa.
+5. **Delivery agents** (My shop → Delivery agents; BR-SH-17): add a Kidili account by username (up
+   to 20), who gets an invitation to accept or decline; the list with each agent's state; **Remove**
+   (their open deliveries come back to the shop).
+6. **Deliveries** (Profile menu, for anyone who is an agent): invitations to accept; the deliveries
+   assigned to them. A delivery: the address, landmark and **Open in maps**, the buyer's phone
+   (**Call**), the items; **I've collected it** → **Start trip** (asks for location while the app
+   is open; a *Sharing your location* banner with **Stop**) → **Enter the buyer's code**; or
+   **Couldn't deliver** with a reason. Five wrong codes lock it until the seller unlocks it.
+7. **Profile:** a seller's profile shows the shop card and a **Shop** tab next to Posts and Ocean.
 
 **As built (K6a, 2026-11-04):** *Apply to sell* (`/sell`) shows the three steps on top and is one of
 four things by where you stand (`GET /me/seller`): **the form** — Your shop (shop name, *What you
@@ -887,7 +916,7 @@ saved yet — Tap the bookmark on a post to keep it here. Only you can see what 
 
 ### 16.11 Admin portal additions (§15)
 
-The sidebar gains **Seller applications** (pending count), **Products**, **Orders & payouts** and
+The sidebar gains **Seller applications** (pending count), **Products**, **Orders**, **Payments** and
 **Udaku rooms**; Reports also carry stories, rooms, room posts, products and messages.
 
 | Page | What an admin does |
@@ -897,7 +926,8 @@ The sidebar gains **Seller applications** (pending count), **Products**, **Order
 | **Seller applications — as built (K6a, 2026-11-04)** | Sidebar group *Shops*, *Seller applications* with the number pending ("50+" past fifty, refreshed every minute). The list: Pending (oldest first) · Approved · Rejected; columns applicant (a non-active account badged), shop (*Suspended* when it is), category, region, account age (amber under 30 days), reports against (red above one), applied. An application's page: Shop (category, region, what they sell, payout network and number, the reason the applicant was told, a suspension and its reason), Identity (the name on the ID, the NIDA number as `•••• … 0123` or *Deleted*, **Show ID photo** — a fresh 5-minute link each click, and a `SELLER_ID_VIEWED` row in the audit log every time; *No ID photo* once rejected), the applicant (age, posts, followers, reports), earlier applications with their state and reason. Actions with a reason each: **Approve seller** / **Reject** (pending; the rejection's note is what the applicant reads), **Suspend from selling** / **Let them sell again** (approved; the seller sees the note in My shop). The audit log has words for the four decisions and the ID look. |
 | **Products** | Search and filter; open a product; **Hide** / **Restore** with a reason. |
 | **Products — as built (K6b, 2026-11-18)** | Sidebar group *Shops* → *Products*. The list: search by product, shop or seller username; *Show* everything not deleted, hidden by an admin, with open reports, or deleted by the seller; columns product (thumbnail, category), shop and @seller (a *Suspended* badge when the shop is), price, state (On sale, Paused by the seller, Hidden, Deleted), open reports, listed. A product's page: the suspended-shop notice, its open reports (each opens the report), every photo behind the blur, description, stock per option, delivery and pick-up, *The seller is told: …* once hidden, the moderation history; **Hide from Shops** / **Put back on sale** with a reason the seller reads in My shop. A reported product on the report page shows its photos behind the blur, price, shop and description, **Open the product**, and **Hide product**, which closes the report. Audit-log words: *Hid a product*, *Put a product back on sale*. |
-| **Orders & payouts** | Orders with payment and payout state; filters *Problem raised*, *Payout failed*. Order detail: timeline, payment reference, the buyer's problem. **Release payout** or **Refund buyer** for a disputed order; **Retry payout**. All with a reason, all audit-logged. |
+| **Orders** (since D-23, 2026-11-20) | Orders by state and flag (*Problem raised*, *Refund owed*, *Double paid*, *Handover locked*). An order's page: items, buyer, seller, timeline, the bill, each payment attempt with the masked gateway request and answer, the callbacks, the delivery and its agent, the problem. **Decide the problem** (completed, or refunded once the seller has refunded), **Record the refund**, **Unlock the handover**. All with a reason, all audit-logged. No payouts: the money went to the seller's Lipa account. |
+| **Payments** | Attempts with their channel and state; queues *Held* (wrong amount or merchant), *Double paid*, *Refund owed*, *Unmatched callbacks*. **Resolve** a held payment as succeeded or failed after comparing with the gateway's record, with a reason. A dashboard tile counts payments waiting for review. |
 | **Udaku rooms** | Rooms with members and reports; open a room's posts; **Hide post**, **Close room** (the host is told why); **Verify** / **Unverify** a room (BR-UD-11; the same switch is on User detail for accounts). |
 | **Udaku rooms — as built (K4.5, 2026-11-04)** | Sidebar *Udaku rooms* (Moderation). The list: search by room name or host username, filter Open · Closed · Deleted; columns room (topic, unlisted, verified, a Closed / Deleted badge), host, members, posts, open reports (on the room or its posts), started. A room's page: about, counts, the reason its host is shown when closed; open reports linking to each report; the latest 50 posts in any state, photos and videos behind *Click to show*, a poll's votes per option, *Reported* on a reported post, and **Hide post** / **Restore post** (the host sees the note); the moderation history. Actions: **Close the room** / **Reopen the room**, **Verify the room** / **Remove the verified mark** (a reason each, audit-logged). A deleted room has no actions. The report page shows a reported room (name, about, members, *Open the room*, **Close room**) or room post (its media behind the blur, its text, its room, **Hide room post**, which also resolves the report). User detail gains **Verify the account** / **Remove the verified mark** and shows the mark by the name. |
 | **Reported messages** (inside a report) | Only the reported message and the 10 before it; nothing else of the conversation. |
@@ -905,8 +935,9 @@ The sidebar gains **Seller applications** (pending count), **Products**, **Order
 ### 16.12 Notifications added (BR-NT-01)
 
 New Activity rows and pushes: someone replied to your story · your seller application was approved
-or rejected · new order (seller) · order sent / ready / completed (buyer) · payout sent (seller) ·
-problem raised on an order (seller) · a new post in a room you joined (subject to §16.6.7) · a new
+or rejected · new order, paid (seller) · payment received (buyer) · order ready / on the way /
+delivered / completed / cancelled (buyer) · problem raised or refund owed on an order (seller) ·
+added as a delivery agent, delivery assigned (agent) · a new post in a room you joined (subject to §16.6.7) · a new
 message or message request (push only; Chat has its own list).
 
 **As built (K6a):** the seller decisions read *Your seller application was approved. You can start

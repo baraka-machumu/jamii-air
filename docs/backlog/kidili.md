@@ -24,7 +24,7 @@ database → backend → mobile → admin → UAT and device checks — and is s
 | **P3** | K3 | Stories | BR-ST-01…08 | **In progress** — K3.2–K3.5 built through every layer (Review), 2026-11-03; the reply to a story came with K5.4. On UAT and the phone since 2026-11-04; device checks K3.a–e next |
 | **P4** | K4 | Udaku rooms | BR-UD-01…11 | To do |
 | **P5** | K5 | Chat | BR-CH-01…10 | **In progress** — K5.1–K5.5 built through every layer (Review), 2026-11-04, before K4 at the owner's request. On UAT and the phone since 2026-11-04; device checks K5.a–f next |
-| **P6** | K6 | Shops | BR-SH-01…16 | In progress — K6a, K6a.2, K6b on UAT; K6c–K6f documented 2026-11-20 ([K6 payments and delivery](k6-payments-delivery.md)), K6d no longer blocked (D-24) |
+| **P6** | K6 | Shops | BR-SH-01…16 | In progress — K6a, K6a.2, K6b on UAT; K6c–K6f documented 2026-11-20 ([K6 payments and delivery](k6-payments-delivery.md)), K6d no longer blocked (D-24); their database built 2026-11-20 (P1, Schema §30), API next |
 
 ## Status
 

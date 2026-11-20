@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 05 — Backend Schema |
-| **Version** | 1.16 (2026-11-18: Kidili K6a.2 — the Lipa merchant account on `seller_applications` and `sellers`, `fn_check_seller_merchant`, one Lipa account per shop; §29) · 1.15 (2026-11-18: Kidili K6b catalogue in the database — `products`, `product_media`, `product_options`, seventeen procedures, product reports and the portal's hide; see §28) · 1.14 (2026-11-04: Kidili K6a sellers in the database — `seller_applications`, `sellers`, eight procedures, the sealed NIDA number and the private ID photo; see §27) · 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
+| **Version** | 1.17 (2026-11-20: Kidili K6c–K6f in the database — cart, orders, bills, payment attempts and results, delivery agents, deliveries and their locations; 60 procedures with their helpers; §30) · 1.16 (2026-11-18: Kidili K6a.2 — the Lipa merchant account on `seller_applications` and `sellers`, `fn_check_seller_merchant`, one Lipa account per shop; §29) · 1.15 (2026-11-18: Kidili K6b catalogue in the database — `products`, `product_media`, `product_options`, seventeen procedures, product reports and the portal's hide; see §28) · 1.14 (2026-11-04: Kidili K6a sellers in the database — `seller_applications`, `sellers`, eight procedures, the sealed NIDA number and the private ID photo; see §27) · 1.13 (2026-11-04: Kidili K4.2 Udaku rooms in the database — `rooms`, members, posts with media and polls, reactions, the room procedures and six admin ones, room reports, the verified mark; see §26) · 1.12 (2026-11-04: Kidili K5.2 Chat in the database — `conversations`, `conversation_members`, `messages`, twelve procedures, message reports; see §25) · 1.11 (2026-11-03: Kidili K3.2 Stories in the database — `stories`, `story_views`, nine procedures, the expiry job, story reports; see §24) · 1.10 (2026-11-03: Kidili K2.5 — `fn_admin_get_post` returns `view_count`; see §23) · 1.9 (2026-11-01: Kidili K2.1 The Ocean in the database — `post_views`, `posts.view_count`, `fn_get_ocean_feed`, `fn_record_post_view`; see §22) · 1.8 (2026-11-01: Kidili K1.5 saved posts built — `saved_posts`, three new procedures, `saved_by_me` on the feed and post detail; see §21) · 1.7 (2026-11-01: §20 draft follows the answers to Q-K1…Q-K8 — reactions enum, verified flags, delivery fee per shop, no commission) · 1.6 (2026-10-31, BRS §6.3 Kidili: **planned** tables for the Ocean, Stories, Udaku rooms, Chat and Shops in §20, not built yet) · 1.5 (increment A 2026-10-27, BRS §6.2: private accounts — `users.is_private`, `follow_requests`, the visibility rule; see §19) · 1.4 (R1 scope change 2026-10-16: video, carousels, replies, hashtags, own processing posts in the feed; see §18) · 1.3 (Phase 2 API review: `fn_change_password` and five changed procedures; see §17) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **Scope** | PostgreSQL schema (Prisma), stored procedures, grants, object storage layout, Redis, retention |
@@ -1234,11 +1234,7 @@ per pair. Going public accepts every pending request in one statement, without n
 so a URL someone already has keeps working after the account goes private. A request cancelled
 and made again notifies again; the follow route's rate limit (200 a day) bounds it.
 
-## 20. Planned for Kidili (BRS §6.3, 2026-10-31) — not built yet
-
-> **2026-11-20:** the K6 Shops rows below (cart to ledger) are replaced by
-> [11 Cart, payment and delivery design](11-payment-design.md) §11 — no `payouts` or
-> `ledger_entries` (D-23), new payment, callback, delivery and agent tables.
+## 20. Planned for Kidili (BRS §6.3, 2026-10-31) — all built
 
 A **draft** of the tables Kidili needs, so each stage of Plan §4 "Increment K" starts from an
 agreed shape. Each stage writes the real migration, procedures and tests, then replaces its rows
@@ -1246,16 +1242,11 @@ below with a "Changes in version 1.x" section like §17–§19. Conventions stay
 keys, `timestamptz`, `citext` where case-insensitive, writes only through `fn_*` procedures,
 `jamii_app` granted procedures only. The direction behind it is TRD §19.
 
-| Stage | Table | Key columns (draft) | Notes |
-|---|---|---|---|
-| K6 Shops | `cart_items` | `user_id`, `product_option_id`, `quantity`, `added_at` | PK (user, option) |
-| | `orders` | `id`, `number` (human, e.g. 2051), `buyer_id`, `seller_id`, `status` (TRD §19.4), `items_tzs`, `delivery_tzs`, `total_tzs`, `fulfilment` (DELIVERY, PICKUP), `address` (jsonb), `checkout_id`, timestamps per step | One per shop per checkout |
-| | `order_items` | `order_id`, `product_option_id`, `name_snapshot`, `price_tzs`, `quantity` | Prices frozen at checkout |
-| | `order_events` | `order_id`, `status`, `actor` (buyer, seller, admin, system), `note`, `at` | Every move; the timeline |
-| | `payments` | `id`, `checkout_id`, `buyer_id`, `amount_tzs`, `network`, `msisdn`, `status`, `provider_ref`, `idempotency_key`, timestamps | Written before the provider is called |
-| | `payouts` | `id`, `order_id`, `seller_id`, `amount_tzs`, `msisdn`, `status`, `provider_ref`, `attempts`, timestamps | One per completed order |
-| | `ledger_entries` | `id`, `account` (BUYER_PAYMENT, HOLDING, SELLER_PAYABLE, PAYOUT, REFUND), `amount_tzs`, `payment_id` / `payout_id` / `order_id`, `at` | Double entry; sums to zero per transaction. No commission account for now (D-22); adding one later is a new enum value |
-| All | `notification_type` | new values per stage (SELLER_APPROVED, SELLER_REJECTED, ORDER_PAID, ORDER_SENT, ORDER_COMPLETED, PAYOUT_SENT, ORDER_PROBLEM) | Added in their own migration, as §18 did |
+**K6 Shops — cart, orders, payments and delivery (2026-11-20).** The draft rows that stood here
+(cart to ledger) are gone: the agreed shape is [11 Cart, payment and delivery design](11-payment-design.md)
+§11 — no `payouts` or `ledger_entries` (D-23), and new bill, attempt, callback, agent and
+delivery tables — and what was built is §30. Every Kidili table of §20 is now built and has its
+"Changes in version" section (§21–§30).
 
 **Visibility.** Stories reuse `fn__can_see_content`; room posts are public to anyone who can see
 the room; messages are visible only to the conversation's two members; a seller's products are
@@ -1539,3 +1530,64 @@ account belongs to one shop. One migration; the procedure tests are in `test/db/
 | `fn_submit_seller_application` | Gains `p_lipa_code` (required), `p_lipa_name`, `p_lipa_tin`; stores them with `lipa_verified_at = now()`. Locks the user row, then checks as above; a race on the pending-Lipa index becomes JA409 `MERCHANT_IN_USE`. The name and NIDA number it gets are the Lipa account's when Lipa had them (the API decides). |
 | `fn_admin_decide_seller_application` | Approve copies `lipa_code` to `sellers`; reject also clears `lipa_tin`. |
 | `fn_admin_get_seller_application` | Returns `lipa_code`, `lipa_name`, `lipa_tin`, `lipa_verified_at`. |
+
+## 30. Changes in version 1.17 (Kidili K6c–K6f of 2026-11-20)
+
+The cart, orders, payments straight to the seller's Lipa account through the Jamii billing gateway
+(D-23, D-24) and delivery tracking, built from [11 Cart, payment and delivery design](11-payment-design.md)
+§11 (BR-SH-07…19; tracker [P1](backlog/k6-payments-delivery.md)). No payouts or ledger. Three
+migrations; the procedure tests are in `test/db/orders.db-spec.ts` (21).
+
+| Migration | What it does |
+|---|---|
+| `k_orders_enums` | `notification_type` + ORDER_PAID, PAYMENT_RECEIVED, ORDER_READY, ORDER_SENT, ORDER_DELIVERED, ORDER_COMPLETED, ORDER_CANCELLED, ORDER_PROBLEM, REFUND_OWED, AGENT_INVITED, DELIVERY_ASSIGNED, DELIVERY_FAILED, HANDOVER_LOCKED. `moderation_action_type` + RESOLVE_PAYMENT, DECIDE_ORDER_PROBLEM, RECORD_REFUND, UNLOCK_HANDOVER. |
+| `k_orders` | New enums `order_status`, `fulfilment`, `order_actor`, `order_flag` (REFUND_OWED, DOUBLE_PAID, HANDOVER_LOCKED), `order_event_kind`, `bill_status`, `payment_channel`, `payment_attempt_status`, `payment_result_source` (CALLBACK, STATUS_QUERY), `payment_outcome`, `payment_result_processing` (APPLIED, NO_CHANGE, HELD, UNMATCHED), `delivery_status`, `agent_status`. Tables below. `notifications.order_id` and `moderation_actions.target_order_id`. No grants on the new tables. 60 procedures, 8 of them helpers. |
+| `k_orders_fixes` | `notifications_target` takes the order types (they carry `order_id` and nothing else; AGENT_INVITED carries nothing). `fn_add_delivery_locations` and `fn_delivery_failed` check the viewer before their input, as every viewer procedure does. |
+
+| Table | Columns and rules |
+|---|---|
+| `cart_items` | PK (`user_id`, `product_option_id`); `quantity` 1–99; `added_price_tzs` (the price the buyer last saw). |
+| `orders` | `id`; `number` bigserial from 1001 (#1001); `buyer_id`, `seller_id` (SET NULL when an account is erased: the record stays); `status`; `fulfilment`; `items_tzs` > 0, `delivery_tzs` ≥ 0, `total_tzs` = their sum; `address` jsonb (required for DELIVERY); `phone` (+255 and 9 digits); `note` ≤ 300; `flags` order_flag[]; `payment_due_at`; a time per step; `cancelled_by` with `cancelled_at`; `cancel_reason`; `problem_at` with `problem_details`; `refunded_at`; `handover_hash`, `handover_sealed`, `handover_tries`. Paid states need `paid_at`. Indexes: buyer, seller and all by newest; awaiting payment by deadline; delivered by time; flags (GIN). |
+| `order_items` | Frozen at checkout: `name`, `option_label`, `cover` (jsonb), `price_tzs`, `quantity` 1–99, `position`; `product_id` / `product_option_id` SET NULL. |
+| `order_events` | `id` bigserial — the `seq` of the real-time events and the catch-up cursor; `kind`, `status` (the state moved to or what happened: BILL_ISSUED, PAID_LATE, DOUBLE_PAID, HELD, WRONG_CODE, HANDOVER_LOCKED, REFUND_RECORDED…), `actor`, `actor_id`, `note`, `data`. Append-only. |
+| `payment_bills` | One per order; `reference` unique (`KDL-<number>`); `gateway_ref` unique (the gateway's own); `qr_payload`; `amount_tzs`; `merchant_code` (the seller's Lipa code at checkout); `status`; `tries`, `last_error`; `expires_at` (deadline + 10 min); `request_log` (masked). |
+| `payment_attempts` | `bill_id`, `order_id`, `buyer_id`; `channel`; `msisdn` (255 and 9 digits for a push, none for CARD and QR); `status`; `provider_ref`; `callback_reference` unique; `amount_tzs` as reported; `gateway_message`; `held_reason` (required when HELD); `request_log`; `sent_at`, `expires_at`, `settled_at`. **`payment_attempts_one_live`**: at most one CREATED / SENT / PENDING_CONFIRMATION push or card attempt per order. |
+| `payment_results` | Every callback (G6) and status answer (G5) applied or refused: `source`, `callback_reference` unique, `bill_reference`, `bill_id`, `attempt_id`, `outcome`, `amount_tzs`, `merchant_code`, `transaction_ref`, `result_code`, `result_message`, `processing`, `reason` (NO_BILL, AMOUNT_MISMATCH, MERCHANT_MISSING…), `source_ip`, `payload` (masked). The design called it `payment_callbacks`. |
+| `shop_agents` | PK (`seller_id`, `user_id`); `status` INVITED, ACTIVE, DECLINED, REMOVED; `invited_at`, `answered_at`. |
+| `deliveries` | PK `order_id` (one per delivery order, made when it is paid); `agent_id` (an agent or the seller; SET NULL); `status`; a time per step; `fail_reason`. |
+| `delivery_locations` | `id`; `order_id` → `deliveries`; `at`, `lat`, `lng` (in range), `accuracy_m` 0–10,000. |
+
+**Locks (SP-06).** Every procedure that changes an order locks the bill, then the order
+(`fn__lock_order`), then attempts, then product options by id. Two callbacks for the same bill on two
+connections apply one after the other: the second finds the order paid and records DOUBLE_PAID
+(tested).
+
+**Stock.** `fn_place_order` adds the quantities to `product_options.reserved`; paying takes them
+from `stock` and `reserved`; cancelling an unpaid order gives `reserved` back. A late payment for a
+cancelled order takes `stock` again only if every line is still free. The cart counts the buyer's
+own unpaid order as theirs, so it never flags their own hold.
+
+**Settings are parameters.** The 30-minute payment window, push and card expiry, 60-second wait
+between attempts, 5 pushes per order, 50 cart lines, 20 agents, 5 handover tries, 3 days to
+complete and 7 days of locations are procedure parameters with those defaults; the API passes its
+configured values.
+
+**Handover code.** The API makes the 4 digits, passes their HMAC and a sealed copy when it applies a
+payment; the database only compares HMACs and never sees the digits. A wrong code is an answer
+(`WRONG_CODE`, `tries_left`), not an error, so the count survives.
+
+| Procedure | Does |
+|---|---|
+| `fn__order_event`, `fn__notify_order`, `fn__lock_order`, `fn__person_json`, `fn__cart_lines`, `fn__cancel_unpaid`, `fn__settle_success`, `fn__assert_delivery_agent` | Helpers: the timeline, an order's Activity row, the lock order, a person as an order shows them, cart lines with flags, cancelling unpaid, settling a success (paid, paid late, refund owed, double paid), the assigned agent check |
+| `fn_get_cart`, `fn_set_cart_item`, `fn_clear_cart_shop` | The cart (design §4) |
+| `fn_place_order`, `fn_cancel_unpaid_order`, `fn_get_orders`, `fn_get_order`, `fn_get_order_events`, `fn_get_handover_code` | Checkout and the buyer's and seller's orders (design §5.2, §7.3, §13) |
+| `fn_get_bill_to_issue`, `fn_record_bill_issued`, `fn_record_bill_failed`, `fn_retry_bill` | The bill and G1 (design §5.2) |
+| `fn_start_payment_attempt`, `fn_record_attempt_sent`, `fn_record_attempt_failed`, `fn_expire_payment_attempt`, `fn_expire_unpaid_order`, `fn_apply_payment_result`, `fn_get_payment_attempt`, `fn_get_attempt_context`, `fn_list_payment_work` | Paying, the callback and G5 answers, timeouts, the jobs' sweep (design §5.3–§6.4, §7.4) |
+| `fn_seller_mark_ready`, `fn_seller_mark_sent`, `fn_seller_cancel_paid_order`, `fn_confirm_received`, `fn_raise_order_problem`, `fn_maint_auto_complete_orders` | The order after payment (design §6.1, §10) |
+| `fn_invite_shop_agent`, `fn_answer_agent_invite`, `fn_remove_shop_agent`, `fn_get_shop_agents`, `fn_get_my_agent_shops`, `fn_assign_delivery`, `fn_delivery_collected`, `fn_delivery_start`, `fn_add_delivery_locations`, `fn_get_delivery_location`, `fn_delivery_handover`, `fn_delivery_failed`, `fn_seller_unlock_handover`, `fn_get_my_deliveries`, `fn_maint_purge_delivery_locations` | Agents and delivery (design §9) |
+| `fn_admin_list_orders`, `fn_admin_get_order`, `fn_admin_get_order_locations` (audited, only after a problem), `fn_admin_list_payments`, `fn_admin_list_payment_results`, `fn_admin_resolve_payment`, `fn_admin_decide_order_problem`, `fn_admin_record_refund`, `fn_admin_unlock_handover` | The portal (design §14; SP-19: a note each, `moderation_actions`, the timeline) |
+
+**Not yet.** `fn_get_notifications` and `fn_get_push_payload` do not read `order_id` yet: the API's
+order pushes and Activity rows come with the routes (tracker P2.11), and the portal dashboard tile
+with P4.3. An account erased while it has open orders keeps the orders, with the person shown as
+gone.

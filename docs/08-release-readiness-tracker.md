@@ -93,6 +93,7 @@ Everything here was deferred by decision D-12 and is now the gate for most of Ph
 | D4 | **Google Play Console** account | Play internal testing, store listing | ☐ |
 | D5 | Office **IP addresses** for the admin allowlist | 4.7 proper, 5.1 | ☐ |
 | D6 | **Kidili's own gateway credentials and keys** (since D-24, 2026-11-20): bill client id, secret and key id; callback client id, secret and key id, with our callback public key given to them; Kidili's card merchant code and API key; the callback URL reachable from the gateway; chrony on the hosts; HTTPS on the gateway before production. No holding of buyers' money any more (D-23), so the legal advice on it is no longer needed | [K6 payments and delivery](backlog/k6-payments-delivery.md) P0.2–P0.4, P6.2; [12](12-payment-security.md) §6 | ⏸ to request |
+| D7 | **Card payments** (D-24): Kidili's own card merchant account on KIMTANDAO selfcare (merchant code and API key), and the fees per payment for card and push (Q-G9) | Card checkout on UAT and production ([10](10-payment-integration.md) §2, §10) | ⏸ to request |
 
 ---
 
@@ -110,6 +111,9 @@ Everything here was deferred by decision D-12 and is now the gate for most of Ph
 | E8 | Swahili copy review | 5.6 | ☐ (can start now) |
 | E10 | **Chat behind nginx:** production's `/api/` location must pass `Upgrade` / `Connection` for the Socket.IO gateway (`/api/v1/socket`); on UAT the app reaches :4011 directly | TRD §19.2 | 🔒 D1 |
 | E11 | **Privacy Policy** says chats are kept on Kidili's servers, encrypted in transit (needs TLS, D2), not end-to-end encrypted, and seen by staff only when reported (BR-CH-09) | 5.7 | ☐ |
+| E12 | **Privacy Policy for Shops**: the delivery address and phone shared with the shop and its agent; the agent's location shown to that buyer and shop while on the way and deleted 7 days later; payment data kept (no PIN, no card number). Wording in [11](11-payment-design.md) §17 | 5.7 | ☐ |
+| E13 | **Gateway reaches Kidili**: the callback URL (`/api/v1/payments/callback`) reachable from the Jamii gateway on UAT and production, over HTTPS in production; the gateway's source IPs for the allowlist (Q-G1, Q-G5) | [12](12-payment-security.md) SP-04, §6 | ☐ |
+| E14 | **Clocks and transport for payments**: chrony on the UAT and production hosts (a stale timestamp is refused, SP-13); the gateway and the Lipa login over HTTPS before production (AR-1, OR-11) | [12](12-payment-security.md) SP-12, SP-13 | ☐ |
 | E9 | Store assets, **18+ age rating**, privacy labels / Data Safety, TestFlight and Play internal testing | 5.7 | 🔒 D3, D4 |
 
 ---

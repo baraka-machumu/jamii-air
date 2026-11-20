@@ -9,7 +9,8 @@ account: D-23, D-24). It breaks Increment K's **K6c**, **K6d** and **K6e** into 
 - **Design (cart, states, events, delivery):** [11 Payment, cart and delivery design](../11-payment-design.md)
 - **Security (threats, controls SP-01…20):** [12 Payment security](../12-payment-security.md)
 
-**Nothing is built yet.** The owner asked for the documents and this list first.
+**Built so far:** P0 documents (2026-11-20) and P1, the database (2026-11-20, Schema §30). The
+owner confirmed D-23 and P-1…P-7 on 2026-11-20 and asked for the documents and P1 next.
 
 Columns as in [kidili.md](kidili.md#status): **To do → In progress → Review → Done**, plus
 **Blocked**. Phases go through the layers in order (docs → database → backend → mobile → admin →
@@ -24,9 +25,9 @@ phases P1–P4 do not wait for the gateway's credentials; only P6.2 does.
 | P0.2 | Ask the gateway team for **Kidili's own** credentials: client id, secret, key id, channel id, ext system code, requested-by code, the gateway's public key; callback client id, secret, key id; card merchant code and API key | S | owner · ops | To do | P0.1 | Integration §6. Never the ordering platform's |
 | P0.3 | Make Kidili's **callback key pair** (RSA 3072) on the UAT host; give the gateway team the public key and its key id | S | ops | To do | P0.2 | SP-09, SP-10. Private key 0400, never in git |
 | P0.4 | Gateway team answers **Q-G1…Q-G11**; record the answers in integration §10 | S | owner · ops | To do | P0.2 | Q-G1 (callback reachability) and Q-G2 (checksum) matter most |
-| P0.5 | Rewrite BRS §8.14 (BR-SH-08, 12, 13, 14; new BR-SH-17 agents, 18 handover code, 19 live delivery tracking), TRD §19.4 and §19.2, Schema §20, App Flow §16.8, §16.9, §16.11 from the design | M | docs | To do | P0.1 | Design §16; in the same commit as the first P1 task |
-| P0.6 | Privacy notice: phone and address shared with the delivery agent, agent location shared with the buyer and kept 7 days. Seller rules: refunds are the seller's to make | S | docs · owner | To do | P0.1 | SP-15 |
-| P0.7 | Release tracker: C5 and D6 answered by D-24; new rows for the credentials, callback reachability, NTP on the hosts, HTTPS on the gateway (AR-1), card merchant account | S | docs | To do | P0.1 | [08](../08-release-readiness-tracker.md) |
+| P0.5 | Rewrite BRS §8.14 (BR-SH-08, 12, 13, 14; new BR-SH-17 agents, 18 handover code, 19 live delivery tracking), TRD §19.4 and §19.2, Schema §20, App Flow §16.8, §16.9, §16.11 from the design | M | docs | Done | P0.1 | BRS 1.7, TRD 1.24, App Flow 1.28 (also §16.12), Schema §20; with P1 |
+| P0.6 | Privacy notice: phone and address shared with the delivery agent, agent location shared with the buyer and kept 7 days. Seller rules: refunds are the seller's to make | S | docs · owner | Review | P0.1 | SP-15. Wording in design §17 for the owner; Privacy Policy row E12; the app's strings are P3.8 |
+| P0.7 | Release tracker: C5 and D6 answered by D-24; new rows for the credentials, callback reachability, NTP on the hosts, HTTPS on the gateway (AR-1), card merchant account | S | docs | Done | P0.1 | D6, D7 (card merchant, fees), E12 (privacy), E13 (callback reachability), E14 (NTP, HTTPS); C5 was already answered; [08](../08-release-readiness-tracker.md) |
 
 **Exit P0:** the owner has confirmed (or changed) D-23 and P-1…P-7; the documents say what will be
 built; the credentials and answers are asked for.
@@ -35,12 +36,12 @@ built; the credentials and answers are asked for.
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P1.1 | Migration `k_orders_enums`: `order_status`, `fulfilment`, `order_actor`, `order_flag`, `bill_status`, `payment_channel`, `payment_attempt_status`, `callback_processing`, `delivery_status`, `agent_status`; new `notification_type` and `moderation_action_type` values | S | db | To do | P0.5 | Design §11 |
-| P1.2 | Migration `k_cart_orders`: `cart_items`, `orders` (number sequence), `order_items`, `order_events`. Procedures: `fn_get_cart`, `fn_set_cart_item`, `fn_clear_cart_shop`, `fn_place_order` (stock reserved), `fn_cancel_unpaid_order` (stock released), `fn_get_order`, `fn_get_orders`, `fn_get_order_events` | M | db | To do | P1.1 | SP-06, SP-08; flags for changed lines (design §4.1) |
-| P1.3 | Migration `k_payments`: `payment_bills`, `payment_attempts`, `payment_callbacks`. Procedures: `fn_record_bill_issued`, `fn_record_bill_failed`, `fn_start_payment_attempt` (one live attempt, refusals), `fn_record_attempt_sent` / `_failed` / `_expired`, `fn_apply_payment_callback`, `fn_apply_payment_result` (late, double, HELD) | L | db | To do | P1.2 | Design §6.2–§6.4; SP-04, SP-05 |
-| P1.4 | Migration `k_deliveries`: `shop_agents`, `deliveries`, `delivery_locations`. Procedures: agents invite / answer / remove, `fn_assign_delivery`, `fn_delivery_collected`, `fn_delivery_start`, `fn_add_delivery_locations`, `fn_delivery_handover` (tries, lock), `fn_delivery_failed`, `fn_purge_delivery_locations` | M | db | To do | P1.2 | Design §9; SP-15, SP-16 |
-| P1.5 | Order life after payment: `fn_seller_mark_ready`, `fn_seller_cancel_paid_order` (REFUND_OWED), `fn_confirm_received`, `fn_raise_order_problem`, `fn_auto_complete_orders`; admin `fn_admin_list_orders`, `fn_admin_get_order`, `fn_admin_list_payments`, `fn_admin_resolve_payment`, `fn_admin_decide_order_problem`, `fn_admin_record_refund`, `fn_admin_unlock_handover` | M | db | To do | P1.3, P1.4 | SP-19 |
-| P1.6 | Database tests (`orders`, `payments`, `deliveries` db-specs): every move and refusal; stock; duplicate and racing callbacks (two connections); late success with and without stock; double payment; HELD on amount and merchant; handover lock; another user's order not found; drift check | M | db | To do | P1.2–P1.5 | Design §15 |
+| P1.1 | Migration `k_orders_enums`: the new `notification_type` and `moderation_action_type` values (new enums went into `k_orders` with their tables) | S | db | Done | P0.5 | Schema §30 |
+| P1.2 | `k_orders`: `cart_items`, `orders` (number from 1001), `order_items`, `order_events`. Procedures: `fn_get_cart`, `fn_set_cart_item`, `fn_clear_cart_shop`, `fn_place_order` (stock reserved; an earlier unpaid order of the shop replaced), `fn_cancel_unpaid_order`, `fn_get_order`, `fn_get_orders`, `fn_get_order_events` | M | db | Done | P1.1 | SP-06, SP-08; flags per line (design §4.1) |
+| P1.3 | `k_orders`: `payment_bills`, `payment_attempts`, `payment_results` (designed as `payment_callbacks`; holds G5 answers too). Procedures: `fn_get_bill_to_issue`, `fn_record_bill_issued`, `fn_record_bill_failed`, `fn_retry_bill`, `fn_start_payment_attempt` (one live attempt, 5 pushes, refusals), `fn_record_attempt_sent` / `_failed`, `fn_expire_payment_attempt`, `fn_expire_unpaid_order`, `fn_apply_payment_result` (callback and G5 in one; late, double, HELD), `fn_get_payment_attempt`, `fn_get_attempt_context`, `fn_list_payment_work` | L | db | Done | P1.2 | Design §6.2–§6.4; SP-04, SP-05 |
+| P1.4 | `k_orders`: `shop_agents`, `deliveries`, `delivery_locations`. Procedures: `fn_invite_shop_agent`, `fn_answer_agent_invite`, `fn_remove_shop_agent`, `fn_get_shop_agents`, `fn_get_my_agent_shops`, `fn_assign_delivery`, `fn_delivery_collected`, `fn_seller_mark_sent`, `fn_delivery_start`, `fn_add_delivery_locations`, `fn_get_delivery_location`, `fn_delivery_handover` (tries, lock), `fn_seller_unlock_handover`, `fn_delivery_failed`, `fn_get_my_deliveries`, `fn_maint_purge_delivery_locations` | M | db | Done | P1.2 | Design §9; SP-15, SP-16 |
+| P1.5 | Order life after payment: `fn_seller_mark_ready`, `fn_seller_cancel_paid_order` (REFUND_OWED), `fn_confirm_received`, `fn_raise_order_problem`, `fn_maint_auto_complete_orders`, `fn_get_handover_code`; admin `fn_admin_list_orders`, `fn_admin_get_order`, `fn_admin_get_order_locations` (audited), `fn_admin_list_payments`, `fn_admin_list_payment_results`, `fn_admin_resolve_payment`, `fn_admin_decide_order_problem`, `fn_admin_record_refund`, `fn_admin_unlock_handover` | M | db | Done | P1.3, P1.4 | SP-19 |
+| P1.6 | Database tests `orders.db-spec.ts` (21): cart flags, checkout and its refusals, stock held / taken / released, callbacks once, held on amount and merchant (and missing ones), late success with and without stock, double payment, two racing callbacks on two connections, QR, card via G5, timeouts, agents, the whole delivery with location filtering, handover lock and pick-up, refunds, problems, auto-complete, purge, who sees what. `k_orders_fixes` from what they found. All 255 db tests, 84 unit, 124 e2e and the drift check (249 functions) green | M | db | Done | P1.2–P1.5 | Design §15 |
 
 **Exit P1:** db tests and the drift check green; Schema has a "Changes in version" section for each
 migration; §20's draft rows for cart to ledger are gone.
@@ -59,7 +60,7 @@ migration; §20's draft rows for cart to ledger are gone.
 | P2.8 | Real-time: `order.updated`, `payment.updated`, `delivery.updated`, `delivery.location`, `agent.invite` to `user:<id>` after commit; `@socket.io/redis-emitter` in the worker | M | api | To do | P2.6 | Design §7; SP-14. New dependency (MIT, free) |
 | P2.9 | Worker jobs: `bill.issue`, `payment.timeout`, `payment.card-poll`, `order.payment-deadline`, `payments.reconcile`, `orders.auto-complete`, `delivery.locations-purge` | M | api | To do | P2.7, P2.8 | Design §7.4 |
 | P2.10 | Deliveries and agents: shop agents routes, assign, collected, start, locations (batch, filters, Redis last point, throttled publish), handover, failed; handover code read for the buyer | M | api | To do | P1.4, P2.8 | Design §9; SP-15, SP-16 |
-| P2.11 | Order life routes: ready, mark sent, seller cancel, received, problem; pushes and Activity for every new notification type in English and Swahili | M | api | To do | P1.5 | Design §12 |
+| P2.11 | Order life routes: ready, mark sent, seller cancel, received, problem; pushes and Activity for every new notification type in English and Swahili — `fn_get_notifications` and `fn_get_push_payload` learn `notifications.order_id` | M | api | To do | P1.5 | Design §12; Schema §30 *Not yet* |
 | P2.12 | Admin routes: orders, payments queues (held, double, refund owed, unmatched callbacks), resolve, decide problem, record refund, unlock handover; audit rows | M | api | To do | P1.5 | SP-19 |
 | P2.13 | Gateway stand-in for e2e (decrypts our requests, checks signature and checksum, answers like the gateway, calls back signed) and the suites: push success / failure / timeout, duplicate, forged, replayed, wrong amount, wrong merchant, unknown bill, card via G5, events received; the authz sweep and conformance rows for every new route; OpenAPI and `api:sync` | L | api | To do | P2.5–P2.12 | Design §15 |
 
@@ -77,6 +78,7 @@ read of the API log after the e2e run shows nothing SP-11 forbids.
 | P3.5 | My shop → Orders (ready, assign delivery or deliver myself, mark sent, cancel, buyer's code at pick-up, refund owed) and → Delivery agents | M | mobile | To do | P2.10, P2.11 | |
 | P3.6 | Deliveries for agents: invites, list, a delivery (address, call, open in maps, collected, start trip, code, couldn't deliver) — without location sharing until P5 | M | mobile | To do | P2.10 | |
 | P3.7 | Strings in English and Swahili; the new error codes; tests with a fake socket (paid, failed, timed out, reconnect) | S | mobile | To do | P3.1–P3.6 | |
+| P3.8 | Apply to sell and My shop since D-23: seller rule *paid* reworded and a new rule *refund* (design §17); *Getting paid* no longer promises payouts to the mobile-money number (the money goes to the Lipa account) | S | mobile | To do | P0.6 | The strings shown today still describe D-20 |
 
 **Exit P3:** mobile tests, lint and types green; every new screen in both languages.
 

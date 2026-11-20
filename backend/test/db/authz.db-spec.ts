@@ -47,7 +47,7 @@ describe('user procedures reject viewers who may not act', () => {
       await expectJa(app.query(call(fn), [suspended.id]), 'JA403', 'ACCOUNT_SUSPENDED').catch(rethrowWith(fn));
       await expectJa(app.query(call(fn), [leaving.id]), 'JA401', 'ACCOUNT_NOT_ACTIVE').catch(rethrowWith(fn));
     }
-  });
+  }, 120_000); // three calls per procedure, and the catalogue keeps growing (K6c–K6f added ~45)
 });
 
 describe('admin procedures reject admins who may not act', () => {

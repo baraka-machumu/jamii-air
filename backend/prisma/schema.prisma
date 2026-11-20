@@ -93,6 +93,19 @@ enum NotificationType {
   FOLLOW_ACCEPTED // a private account accepted your request (BR-PR-07)
   SELLER_APPROVED // your seller application was approved (BR-SH-03, Kidili K6a); the actor is you
   SELLER_REJECTED // your seller application was rejected, with a reason
+  ORDER_PAID // seller: a new order, paid (BR-SH-10, Kidili K6c); the actor is the buyer
+  PAYMENT_RECEIVED // buyer: your payment arrived; the actor is the seller
+  ORDER_READY // buyer: ready for pick-up
+  ORDER_SENT // buyer: collected by the agent, on its way
+  ORDER_DELIVERED // buyer and seller: handed over with the buyer's code
+  ORDER_COMPLETED // seller: the buyer confirmed, or 3 days passed (P-7)
+  ORDER_CANCELLED // buyer: the seller cancelled a paid order; a refund is owed
+  ORDER_PROBLEM // seller: the buyer raised a problem
+  REFUND_OWED // seller (and buyer): a late or second payment must be refunded (D-23)
+  AGENT_INVITED // a shop added you as a delivery agent (BR-SH-17); the actor is the seller
+  DELIVERY_ASSIGNED // agent: deliver this order
+  DELIVERY_FAILED // seller: the agent couldn't deliver
+  HANDOVER_LOCKED // seller: five wrong handover codes (BR-SH-18)
 
   @@map("notification_type")
 }
@@ -157,6 +170,10 @@ enum ModerationActionType {
   REINSTATE_SELLER
   HIDE_PRODUCT // BR-SH-15 (Kidili K6b)
   UNHIDE_PRODUCT
+  RESOLVE_PAYMENT // BR-SH-14 (Kidili K6d): a held payment decided
+  DECIDE_ORDER_PROBLEM // BR-SH-13
+  RECORD_REFUND // D-23: the seller refunded the buyer
+  UNLOCK_HANDOVER // BR-SH-18
 
   @@map("moderation_action_type")
 }
@@ -245,6 +262,11 @@ model User {
   reportsFiled       Report[]             @relation("Reporter")
   reportsAgainst     Report[]             @relation("ReportedUser")
   modTargeted        ModerationAction[]
+  cartItems          CartItem[]
+  ordersBought       Order[]              @relation("OrderBuyer")
+  paymentAttempts    PaymentAttempt[]
+  agentFor           ShopAgent[]
+  deliveries         Delivery[]
 
   @@index([status])
   @@index([createdAt(sort: Desc), id(sort: Desc)])
@@ -1009,6 +1031,8 @@ model Seller {
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   application SellerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
   products    Product[]
+  orders      Order[]
+  agents      ShopAgent[]
 
   @@map("sellers")
 }
@@ -1043,6 +1067,7 @@ model Product {
   options    ProductOption[]
   reports    Report[]
   modActions ModerationAction[]
+  orderItems OrderItem[]
 
   @@index([sellerId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("products")
@@ -1070,10 +1095,376 @@ model ProductOption {
   position  Int       @default(0) @db.SmallInt
   removedAt DateTime? @map("removed_at") @db.Timestamptz // kept for orders that name it (K6c)
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
 
   @@index([productId, position])
   @@map("product_options")
+}
+
+// ───────────── Kidili K6c–K6f: cart, orders, payments, delivery (BR-SH-07…19; Schema §30) ─────────────
+// The design is docs/11-payment-design.md. Buyers pay straight into the seller's Lipa account through
+// the Jamii billing gateway (D-23, D-24): no payouts, no ledger. Every move is a procedure (ADR-003).
+
+enum OrderStatus {
+  AWAITING_PAYMENT // placed; stock held until payment_due_at (P-6)
+  PAID
+  READY_FOR_PICKUP
+  SENT // the agent collected it (or the seller marked it sent)
+  DELIVERED // handed over with the buyer's code (BR-SH-18)
+  COMPLETED // the buyer confirmed, or 3 days after delivery (P-7)
+  CANCELLED
+  PROBLEM_RAISED
+  REFUNDED // the seller refunded the buyer and an admin recorded it
+
+  @@map("order_status")
+}
+
+enum Fulfilment {
+  DELIVERY
+  PICKUP
+
+  @@map("fulfilment")
+}
+
+enum OrderActor {
+  BUYER
+  SELLER
+  AGENT
+  ADMIN
+  SYSTEM
+
+  @@map("order_actor")
+}
+
+enum OrderFlag {
+  REFUND_OWED // a paid order the seller cancelled, a late payment with no stock, a second payment
+  DOUBLE_PAID // a second success for the same bill
+  HANDOVER_LOCKED // five wrong handover codes
+
+  @@map("order_flag")
+}
+
+enum OrderEventKind {
+  ORDER
+  PAYMENT
+  DELIVERY
+
+  @@map("order_event_kind")
+}
+
+enum BillStatus {
+  PENDING // written with the order; the gateway has not answered yet
+  ISSUED // the gateway gave its reference and QR
+  PAID
+  FAILED // the retries ran out; the buyer can ask again
+  CANCELLED // the order was cancelled unpaid
+
+  @@map("bill_status")
+}
+
+enum PaymentChannel {
+  MPESA
+  MIXX
+  AIRTEL
+  HALOPESA
+  AZAMPESA
+  TPESA
+  JAMII_WALLET
+  CARD
+  QR
+
+  @@map("payment_channel")
+}
+
+enum PaymentAttemptStatus {
+  CREATED // written before the gateway is called
+  SENT // the gateway accepted the push or opened the card page
+  PENDING_CONFIRMATION // a callback said it is not final yet
+  SUCCEEDED
+  FAILED
+  EXPIRED // no answer in time; a late success still settles it
+  SUPERSEDED // a newer attempt started; a late success still settles it
+  HELD // success, but the amount or merchant was not the bill's (SP-05)
+
+  @@map("payment_attempt_status")
+}
+
+enum PaymentResultSource {
+  CALLBACK // G6, after the signature checked out
+  STATUS_QUERY // G5, asked by Kidili
+
+  @@map("payment_result_source")
+}
+
+enum PaymentOutcome {
+  SUCCESS
+  FAILED
+  PENDING // not final
+
+  @@map("payment_outcome")
+}
+
+enum PaymentResultProcessing {
+  APPLIED
+  NO_CHANGE // nothing left to change (e.g. a failure for an attempt already settled)
+  HELD
+  UNMATCHED // no bill has that reference
+
+  @@map("payment_result_processing")
+}
+
+enum DeliveryStatus {
+  UNASSIGNED
+  ASSIGNED
+  COLLECTED
+  ON_THE_WAY
+  DELIVERED
+  FAILED
+
+  @@map("delivery_status")
+}
+
+enum AgentStatus {
+  INVITED
+  ACTIVE
+  DECLINED
+  REMOVED
+
+  @@map("agent_status")
+}
+
+model CartItem {
+  userId          String   @map("user_id") @db.Uuid
+  productOptionId String   @map("product_option_id") @db.Uuid
+  quantity        Int      @db.SmallInt
+  addedPriceTzs   BigInt   @map("added_price_tzs") // the price the buyer last saw
+  addedAt         DateTime @default(now()) @map("added_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  option ProductOption @relation(fields: [productOptionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productOptionId])
+  @@map("cart_items")
+}
+
+model Order {
+  id             String      @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  number         BigInt      @unique @default(autoincrement()) // shown as #1001
+  buyerId        String?     @map("buyer_id") @db.Uuid // null once the account is erased; the record stays
+  sellerId       String?     @map("seller_id") @db.Uuid
+  status         OrderStatus @default(AWAITING_PAYMENT)
+  fulfilment     Fulfilment
+  itemsTzs       BigInt      @map("items_tzs")
+  deliveryTzs    BigInt      @map("delivery_tzs")
+  totalTzs       BigInt      @map("total_tzs")
+  address        Json? // { text, region, landmark, lat, lng } for DELIVERY
+  phone          String      @db.VarChar(13) // +255…, for the agent to call
+  note           String?     @db.VarChar(300)
+  flags          OrderFlag[] @default([])
+  paymentDueAt   DateTime    @map("payment_due_at") @db.Timestamptz
+  paidAt         DateTime?   @map("paid_at") @db.Timestamptz
+  readyAt        DateTime?   @map("ready_at") @db.Timestamptz
+  sentAt         DateTime?   @map("sent_at") @db.Timestamptz
+  deliveredAt    DateTime?   @map("delivered_at") @db.Timestamptz
+  completedAt    DateTime?   @map("completed_at") @db.Timestamptz
+  cancelledAt    DateTime?   @map("cancelled_at") @db.Timestamptz
+  cancelledBy    OrderActor? @map("cancelled_by")
+  cancelReason   String?     @map("cancel_reason") @db.VarChar(500)
+  problemAt      DateTime?   @map("problem_at") @db.Timestamptz
+  problemDetails String?     @map("problem_details") @db.VarChar(1000)
+  refundedAt     DateTime?   @map("refunded_at") @db.Timestamptz
+  handoverHash   Bytes?      @map("handover_hash") // HMAC of the code, keyed by the API (BR-SH-18)
+  handoverSealed Bytes?      @map("handover_sealed") // the code sealed by the API; erased at delivery
+  handoverTries  Int         @default(0) @map("handover_tries") @db.SmallInt
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @default(now()) @map("updated_at") @db.Timestamptz
+
+  buyer         User?              @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  seller        Seller?            @relation(fields: [sellerId], references: [userId], onDelete: SetNull)
+  items         OrderItem[]
+  events        OrderEvent[]
+  bill          PaymentBill?
+  attempts      PaymentAttempt[]
+  delivery      Delivery?
+  notifications Notification[]
+  modActions    ModerationAction[]
+
+  @@index([buyerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([sellerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  orderId         String  @map("order_id") @db.Uuid
+  productId       String? @map("product_id") @db.Uuid
+  productOptionId String? @map("product_option_id") @db.Uuid
+  name            String  @db.VarChar(80) // frozen at checkout
+  optionLabel     String? @map("option_label") @db.VarChar(40)
+  cover           Json? // fn__product_cover at checkout
+  priceTzs        BigInt  @map("price_tzs")
+  quantity        Int     @db.SmallInt
+  position        Int     @default(0) @db.SmallInt
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  option  ProductOption? @relation(fields: [productOptionId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, position])
+  @@map("order_items")
+}
+
+model OrderEvent {
+  id      BigInt         @id @default(autoincrement()) // the seq the app catches up from
+  orderId String         @map("order_id") @db.Uuid
+  kind    OrderEventKind
+  status  String         @db.VarChar(30) // the state moved to, or what happened (PAID_LATE, WRONG_CODE…)
+  actor   OrderActor
+  actorId String?        @map("actor_id") @db.Uuid // a user or an admin_users id
+  note    String?        @db.VarChar(1000)
+  data    Json?
+  at      DateTime       @default(now()) @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, id])
+  @@map("order_events")
+}
+
+model PaymentBill {
+  id           String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  orderId      String     @unique @map("order_id") @db.Uuid
+  reference    String     @unique @db.VarChar(30) // KDL-<number>, sent as jamiiSrvBillRef and requestRefNo
+  gatewayRef   String?    @unique @map("gateway_ref") @db.VarChar(64) // the gateway's own jamiiSrvBillRef
+  qrPayload    String?    @map("qr_payload")
+  amountTzs    BigInt     @map("amount_tzs")
+  merchantCode String     @map("merchant_code") @db.VarChar(20) // the seller's Lipa code at checkout
+  status       BillStatus @default(PENDING)
+  tries        Int        @default(0)
+  lastError    String?    @map("last_error") @db.VarChar(500)
+  expiresAt    DateTime   @map("expires_at") @db.Timestamptz
+  issuedAt     DateTime?  @map("issued_at") @db.Timestamptz
+  paidAt       DateTime?  @map("paid_at") @db.Timestamptz
+  requestLog   Json?      @map("request_log") // masked (SP-11)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime   @default(now()) @map("updated_at") @db.Timestamptz
+
+  order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempts PaymentAttempt[]
+  results  PaymentResult[]
+
+  @@map("payment_bills")
+}
+
+model PaymentAttempt {
+  id                String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  billId            String               @map("bill_id") @db.Uuid
+  orderId           String               @map("order_id") @db.Uuid
+  buyerId           String?              @map("buyer_id") @db.Uuid
+  channel           PaymentChannel
+  msisdn            String?              @db.VarChar(12) // 255XXXXXXXXX, push only
+  status            PaymentAttemptStatus @default(CREATED)
+  providerRef       String?              @map("provider_ref") @db.VarChar(100)
+  callbackReference String?              @unique @map("callback_reference") @db.VarChar(100) // what settled it
+  amountTzs         BigInt?              @map("amount_tzs") // as the gateway reported it
+  gatewayMessage    String?              @map("gateway_message") @db.VarChar(500)
+  heldReason        String?              @map("held_reason") @db.VarChar(200)
+  requestLog        Json?                @map("request_log") // masked (SP-11)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  sentAt            DateTime?            @map("sent_at") @db.Timestamptz
+  expiresAt         DateTime?            @map("expires_at") @db.Timestamptz
+  settledAt         DateTime?            @map("settled_at") @db.Timestamptz
+
+  bill    PaymentBill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyer   User?           @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  results PaymentResult[]
+
+  @@index([orderId, createdAt(sort: Desc)])
+  @@index([msisdn, createdAt(sort: Desc)])
+  @@map("payment_attempts")
+}
+
+// Every callback (G6) and every status answer (G5) Kidili applied or refused, by its reference.
+model PaymentResult {
+  id                String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  source            PaymentResultSource
+  callbackReference String                  @unique @map("callback_reference") @db.VarChar(100)
+  billReference     String?                 @map("bill_reference") @db.VarChar(64) // what it named
+  billId            String?                 @map("bill_id") @db.Uuid
+  attemptId         String?                 @map("attempt_id") @db.Uuid
+  outcome           PaymentOutcome
+  amountTzs         BigInt?                 @map("amount_tzs")
+  merchantCode      String?                 @map("merchant_code") @db.VarChar(20)
+  transactionRef    String?                 @map("transaction_ref") @db.VarChar(100)
+  resultCode        String?                 @map("result_code") @db.VarChar(20)
+  resultMessage     String?                 @map("result_message") @db.VarChar(500)
+  processing        PaymentResultProcessing
+  reason            String?                 @db.VarChar(200)
+  sourceIp          String?                 @map("source_ip") @db.VarChar(45)
+  payload           Json? // masked: no phone numbers or names (SP-11)
+  receivedAt        DateTime                @default(now()) @map("received_at") @db.Timestamptz
+
+  bill    PaymentBill?    @relation(fields: [billId], references: [id], onDelete: SetNull)
+  attempt PaymentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
+  @@index([billId])
+  @@map("payment_results")
+}
+
+model ShopAgent {
+  sellerId   String      @map("seller_id") @db.Uuid
+  userId     String      @map("user_id") @db.Uuid
+  status     AgentStatus @default(INVITED)
+  invitedAt  DateTime    @default(now()) @map("invited_at") @db.Timestamptz
+  answeredAt DateTime?   @map("answered_at") @db.Timestamptz
+
+  seller Seller @relation(fields: [sellerId], references: [userId], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sellerId, userId])
+  @@index([userId, status])
+  @@map("shop_agents")
+}
+
+model Delivery {
+  orderId     String         @id @map("order_id") @db.Uuid
+  agentId     String?        @map("agent_id") @db.Uuid // a shop agent, or the seller themselves
+  status      DeliveryStatus @default(UNASSIGNED)
+  assignedAt  DateTime?      @map("assigned_at") @db.Timestamptz
+  collectedAt DateTime?      @map("collected_at") @db.Timestamptz
+  startedAt   DateTime?      @map("started_at") @db.Timestamptz
+  deliveredAt DateTime?      @map("delivered_at") @db.Timestamptz
+  failedAt    DateTime?      @map("failed_at") @db.Timestamptz
+  failReason  String?        @map("fail_reason") @db.VarChar(300)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz
+
+  order     Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  agent     User?              @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  locations DeliveryLocation[]
+
+  @@index([agentId, status])
+  @@map("deliveries")
+}
+
+model DeliveryLocation {
+  id         BigInt   @id @default(autoincrement())
+  orderId    String   @map("order_id") @db.Uuid
+  at         DateTime @db.Timestamptz // when the phone took it
+  lat        Float
+  lng        Float
+  accuracyM  Int      @map("accuracy_m") @db.SmallInt
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz
+
+  delivery Delivery @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+
+  @@index([orderId, at(sort: Desc)])
+  @@map("delivery_locations")
 }
 
 // ───────────── Notifications (notifications, Plan 1.9) ─────────────
@@ -1085,6 +1476,7 @@ model Notification {
   type        NotificationType
   postId      String?          @map("post_id") @db.Uuid
   commentId   String?          @map("comment_id") @db.Uuid
+  orderId     String?          @map("order_id") @db.Uuid // K6c: an order's notifications
   readAt      DateTime?        @map("read_at") @db.Timestamptz
   pushedAt    DateTime?        @map("pushed_at") @db.Timestamptz
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
@@ -1093,6 +1485,7 @@ model Notification {
   actor     User     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
   comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([createdAt])
@@ -1158,6 +1551,7 @@ model ModerationAction {
   targetRoomId     String?              @map("target_room_id") @db.Uuid
   targetRoomPostId String?              @map("target_room_post_id") @db.Uuid
   targetProductId  String?              @map("target_product_id") @db.Uuid
+  targetOrderId    String?              @map("target_order_id") @db.Uuid // K6d: money actions
   note             String               @db.VarChar(500)
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
 
@@ -1171,6 +1565,7 @@ model ModerationAction {
   targetRoom     Room?     @relation(fields: [targetRoomId], references: [id], onDelete: SetNull)
   targetRoomPost RoomPost? @relation(fields: [targetRoomPostId], references: [id], onDelete: SetNull)
   targetProduct  Product?  @relation(fields: [targetProductId], references: [id], onDelete: SetNull)
+  targetOrder    Order?    @relation(fields: [targetOrderId], references: [id], onDelete: SetNull)
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([targetUserId])

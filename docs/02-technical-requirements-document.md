@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 02 — Technical Requirements Document |
-| **Version** | 1.23 (2026-11-20: AP-04 and §8.2 `ADMIN_TOTP_REQUIRED` switches the admin code off on local and UAT, never in production; I.9) · 1.22 (2026-11-18: I.7 a chat photo keeps `body` as its caption on `POST /chats/messages` in §5.1) · 1.21 (2026-11-18: Kidili K6a.2 — `POST /sellers/merchant-check` and the merchant token on `/sellers/applications` in §5.1, the Lipa account on the portal's application, the Lipa merchant login in §19.5) · 1.20 (2026-11-18: Kidili K6b catalogue — `/products`, `/me/products`, `/shops` in §5.1, the portal's products in §5.2, product reports; upload purpose `PRODUCT`) · 1.19 (2026-11-04: Kidili K6a sellers — `/sellers/applications`, `/me/seller` in §5.1, the portal's seller applications in §5.2, how the NIDA number is sealed in §19.5) · 1.18 (2026-11-04: Kidili K4.3 Udaku rooms — `/rooms` and `/room-posts` in §5.1, the portal's rooms in §5.2, room pushes, the `/r/:id` link, the verified mark on profiles) · 1.17 (2026-11-04: Kidili K5.1 + K5.3 Chat — `/chats` routes in §5.1, the live gateway as built in §19.2, chat pushes, private chat photos; ADR-014 accepted) · 1.16 (2026-11-03: Kidili K3.3 Stories in §5.1 — `/stories`, `/users/:id/stories`, views, likes, viewers, delete; upload purpose `STORY`; `POST /admin/stories/:id/remove`; story reports) · 1.15 (2026-11-03: Kidili K2.5 — `viewCount` on `GET /admin/posts/:id`) · 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
+| **Version** | 1.24 (2026-11-20: §19.4 rewritten for payments straight to the seller's Lipa account through the Jamii billing gateway and delivery tracking, D-23, D-24; §19.2 the order, payment and delivery events; §19.1 Shops row) · 1.23 (2026-11-20: AP-04 and §8.2 `ADMIN_TOTP_REQUIRED` switches the admin code off on local and UAT, never in production; I.9) · 1.22 (2026-11-18: I.7 a chat photo keeps `body` as its caption on `POST /chats/messages` in §5.1) · 1.21 (2026-11-18: Kidili K6a.2 — `POST /sellers/merchant-check` and the merchant token on `/sellers/applications` in §5.1, the Lipa account on the portal's application, the Lipa merchant login in §19.5) · 1.20 (2026-11-18: Kidili K6b catalogue — `/products`, `/me/products`, `/shops` in §5.1, the portal's products in §5.2, product reports; upload purpose `PRODUCT`) · 1.19 (2026-11-04: Kidili K6a sellers — `/sellers/applications`, `/me/seller` in §5.1, the portal's seller applications in §5.2, how the NIDA number is sealed in §19.5) · 1.18 (2026-11-04: Kidili K4.3 Udaku rooms — `/rooms` and `/room-posts` in §5.1, the portal's rooms in §5.2, room pushes, the `/r/:id` link, the verified mark on profiles) · 1.17 (2026-11-04: Kidili K5.1 + K5.3 Chat — `/chats` routes in §5.1, the live gateway as built in §19.2, chat pushes, private chat photos; ADR-014 accepted) · 1.16 (2026-11-03: Kidili K3.3 Stories in §5.1 — `/stories`, `/users/:id/stories`, views, likes, viewers, delete; upload purpose `STORY`; `POST /admin/stories/:id/remove`; story reports) · 1.15 (2026-11-03: Kidili K2.5 — `viewCount` on `GET /admin/posts/:id`) · 1.14 (2026-11-01: Kidili K2.2 The Ocean in §5.1 — `GET /ocean`, `POST /posts/:id/view`; ADR-016 accepted) · 1.13 (2026-11-01: Kidili K1.5 saved posts in §5.1 — `/posts/:id/save`, `/me/saved`, `savedByMe`) · 1.12 (2026-11-01: §19.4 payout hold 3 days, no commission for now — D-22) · 1.11 (2026-10-31, BRS §6.3 Kidili: technical direction in §19 — real-time chat, stories expiry, the Ocean feed, payments and payouts, seller identity data, ADR-013…016) · 1.10 (increment A 2026-10-27, BRS §6.2: private accounts in §5.1 — follow requests, remove follower, `isPrivate`) · 1.9 (Plan 5.4 security review, [09](09-security-review.md): SE-07 at any depth and inside strings, SE-09 enforced in CI, new SE-11 trusted proxy) · 1.8 (R1 scope change 2026-10-16, BRS §6.1: video posts §9.1, carousels, replies and hashtags in §5.1, MD-01 per kind, FD-05 now server-side) · 1.7 (Phase 3: mobile stack as built, §3: Expo Router, on-device storage, native photo upload, animations with React Native `Animated`, clipboard, push registration; Phase 2: admin sign-in §8.2 and API review endpoints, see [07](07-api-review.md)) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-10 |
 | **Scope** | Release 1 (MVP) in detail; R1.1–R4 as forward-compatibility requirements |
@@ -655,9 +655,9 @@ NestJS API, one worker, PostgreSQL with stored procedures, Redis, MinIO and ngin
 | Stories (K3) | `stories`, `story_views`, `story_likes`; `fn_create_story`, `fn_get_story_tray`, `fn_get_user_stories`, `fn_view_story`, `fn_maint_expire_stories` | `/stories` endpoints; upload intent `kind: STORY`; expiry job in the worker deletes media from MinIO | Stories tab, viewer, camera/text tool, story rings | Reported stories, Remove |
 | Udaku rooms (K4) | `rooms`, `room_members`, `room_posts` (+ media, polls), `room_reactions`, `room_poll_votes`; procedures per action | `/rooms` endpoints; push fan-out per room through BullMQ with the 10-minute coalescing rule | Udaku tab, room, composer, Start a room | Rooms page, Hide post, Close room |
 | Chat (K5) | `conversations`, `conversation_members` (last read, muted, request state), `messages` (client id, kind, reply-to-story / product / post); procedures for send, list, read, request accept/decline, delete | **Real-time gateway** (§19.2), REST for history and sending as a fallback, chat pushes | Chats list, conversation, attachments, sending queue | Reported message view |
-| Shops (K6) | `seller_applications`, `sellers`, `products` (+ media, options, stock), `carts`, `orders`, `order_items`, `order_events`, `payments`, `payouts`, `ledger_entries` (§19.4) | `/shops`, `/cart`, `/orders`, `/seller/*`; **payments module** with a provider adapter and a callback endpoint; payout job; private bucket for ID photos (§19.5) | Shops tab, product, cart, checkout, payment states, my orders, apply, my shop | Seller applications, Products, Orders & payouts |
+| Shops (K6) | `seller_applications`, `sellers`, `products` (+ media, options, stock), `cart_items`, `orders`, `order_items`, `order_events`, `payment_bills`, `payment_attempts`, `payment_callbacks`, `shop_agents`, `deliveries`, `delivery_locations` (§19.4; no payouts or ledger, D-23) | `/shops`, `/cart`, `/checkout`, `/orders`, `/payments`, `/deliveries`; **payments module** with the Jamii gateway adapter, a fake provider and a callback endpoint; payment and delivery jobs; private bucket for ID photos (§19.5) | Shops tab, product, cart, checkout, pay, my orders, apply, my shop, delivery agents, deliveries | Seller applications, Products, Orders, Payments |
 
-### 19.2 Real-time connection (Chat; later rooms and payment results)
+### 19.2 Real-time connection (Chat; payment and delivery tracking)
 
 - **WebSocket** through NestJS's gateway with **Socket.IO** (`@nestjs/websockets`,
   `@nestjs/platform-socket.io`) and its **Redis adapter**, so a second API instance (§17 stage 3)
@@ -669,7 +669,10 @@ NestJS API, one worker, PostgreSQL with stored procedures, Redis, MinIO and ngin
   to the recipient's room `user:<id>`. A message carries a **client id**; sending it twice returns
   the first one (BR-CH-10).
 - Events: `message.new`, `message.read`, `message.deleted`, `typing`, `presence`; later
-  `payment.updated` (§19.4) and `room.post`.
+  `room.post`. Shops (K6c–K6f, §19.4) adds `order.updated`, `payment.updated`, `delivery.updated`,
+  `delivery.location` and `agent.invite` on the same connection and `user:<id>` rooms: payloads carry
+  ids, states and a `seq`, never addresses, phones or items, and the app catches up through
+  `GET /orders/:id/events?after=<seq>` after a reconnect.
 - Rate limits per user on sends and typing events; message length cap; photos through the normal
   upload intent (`kind: MESSAGE`), private to the two people (presigned GET only for members).
 
@@ -701,38 +704,55 @@ on :4011, so no proxy change is needed; behind nginx in production the `/api/` l
 - Views (Ocean, stories, room posts) are written once per viewer with `ON CONFLICT DO NOTHING`, and
   counters updated in the same procedure, as likes are today (Schema §8.3).
 
-### 19.4 Payments and payouts (D-16, D-20, D-21)
+### 19.4 Payments and delivery (D-23, D-24)
 
-> **Superseded in part, 2026-11-20 (D-23, D-24).** Buyers now pay straight into the seller's Lipa
-> account through the Jamii billing gateway (push and card), so the payout, holding account and
-> ledger below no longer apply. The design to build from is
-> [11 Cart, payment and delivery design](11-payment-design.md), with
-> [10 Payment gateway integration](10-payment-integration.md) and
-> [12 Payment security](12-payment-security.md). This section is rewritten from them in tracker task
-> [P0.5](backlog/k6-payments-delivery.md).
+Rewritten 2026-11-20 from [11 Cart, payment and delivery design](11-payment-design.md), with
+[10 Payment gateway integration](10-payment-integration.md) for the wire format and
+[12 Payment security](12-payment-security.md) for the controls (SP-01…SP-20). Those three hold the
+detail; this section is the direction. It replaces the payout, holding-account and ledger design of
+D-20, D-21.
 
-- **Provider adapter.** A `PaymentProvider` interface in the backend: `requestCollection` (push a
-  PIN prompt to a phone for an amount), `verifyCallback`, `getStatus`, `requestPayout`. One adapter
-  per provider; the provider is **pending (D-21)**, so K6 builds and tests everything against a
-  **fake provider** (also used on UAT) and the real adapter is added when the owner chooses.
-- **States in the database** (ADR-003): orders move only through procedures —
-  `AWAITING_PAYMENT → PAID → SENT | READY_FOR_PICKUP → DELIVERED → COMPLETED`, with
-  `CANCELLED`, `PROBLEM_RAISED`, `REFUNDED`; every move appends an `order_events` row. Payments
-  `PENDING → SUCCEEDED | FAILED | EXPIRED`; payouts `SCHEDULED → SENT → CONFIRMED | FAILED`.
-- **Money rules (NFR-09):** amounts are `bigint` shillings; a payment or payout row is written
-  **before** the provider is called, with an idempotency key the provider sees; callbacks are
-  verified (signature or a status re-query), matched by reference, and safe to receive twice;
-  a **ledger** (`ledger_entries`, double entry: buyer → Kidili holding → seller; **no commission
-  for now**, D-22 — a commission would be one more account, not a redesign) lets the books be
-  reconciled with the provider's statement. Stock is reserved when the payment starts and released
-  if it fails or expires.
-- **Payout after delivery (D-20):** a worker job completes orders that are DELIVERED, or SENT for
-  longer than the hold time with no problem raised (**3 days**, a setting; Q-K3), and requests
-  the payout. Failures retry with backoff and show in the portal.
-- **Result to the app:** the checkout screen polls `GET /payments/:id` every few seconds and also
-  listens for `payment.updated` on the real-time connection when it exists.
-- The callback endpoint is public but accepts only the provider's verified calls, and is excluded
-  from the user rate limit.
+- **Where the money goes (D-23).** The buyer pays **straight into the seller's Lipa merchant
+  account**: each order's bill names the seller's `lipa_code` as the merchant. Kidili holds no money,
+  makes no payouts and keeps no ledger. Refunds are the seller's to make; Kidili records them.
+- **Provider (D-24).** The **Jamii billing gateway** the ordering platform uses: a bill per order
+  (G1), a push prompt to the phone (G2 Jamii Wallet / T-Pesa, G3 M-Pesa, Mixx, Airtel, HaloPesa,
+  Azam Pesa), Visa / Mastercard on a hosted card page (G4), a status query (G5) and a signed,
+  encrypted callback (G6). Requests are AES-256-CBC + RSA-OAEP envelopes signed with HMAC-SHA256
+  (integration §3). A `PaymentProvider` interface has a `FakePaymentProvider` (local, tests, UAT
+  until the credentials come) and a `JamiiGatewayProvider`; `PAYMENTS_PROVIDER` picks one.
+- **One shop, one order, one bill (P-1).** Checkout is per shop because a bill pays one merchant.
+  `fn_place_order` reserves stock (`product_options.reserved`) and writes the order and its bill
+  in one transaction; the API then asks the gateway for the bill. Unpaid orders are cancelled after
+  **30 minutes** (P-6, a setting) and the stock released.
+- **States in the database** (ADR-003): every move is a procedure that locks the rows and appends an
+  `order_events` row. Order `AWAITING_PAYMENT → PAID → SENT | READY_FOR_PICKUP → DELIVERED →
+  COMPLETED`, with `CANCELLED`, `PROBLEM_RAISED`, `REFUNDED`. Bill `PENDING → ISSUED → PAID`
+  (`FAILED`, `CANCELLED`). Attempt `CREATED → SENT → SUCCEEDED | FAILED | EXPIRED | SUPERSEDED`,
+  with `PENDING_CONFIRMATION` and `HELD`. Delivery `UNASSIGNED → ASSIGNED → COLLECTED → ON_THE_WAY →
+  DELIVERED | FAILED`.
+- **Money rules (NFR-09).** Amounts are `bigint` shillings. An attempt row (with its idempotency
+  key) is written **before** the gateway is called. A callback is applied only after its HMAC
+  signature, timestamp and checksum check out (decrypting it proves nothing: SP-01…SP-03), once per
+  callback reference, and only when its amount and merchant match the bill — otherwise the payment
+  is **HELD** for an admin (SP-05). A success that arrives after a timeout or a second success is
+  never lost: the order is paid late, or flagged *refund owed* / *double paid*. Reconciliation is
+  attempts and callbacks against the gateway's statement by bill reference.
+- **Live tracking.** The procedures write first; the API (or the worker, through
+  `@socket.io/redis-emitter`) publishes `order.updated`, `payment.updated`, `delivery.updated`,
+  `delivery.location` and `agent.invite` on the chat connection (§19.2) after commit. Each event
+  carries `seq` (the `order_events` id); the app catches up with `GET /orders/:id/events?after=` on
+  reconnect, and the pay screen also polls `GET /payments/:id` every 5 s.
+- **Delivery (P-3…P-5).** Delivery agents are Kidili accounts a seller adds to their shop. The agent
+  marks the parcel collected and starts the trip; while on the way the app sends foreground location
+  every 15 s / 50 m in batches, and the buyer sees when and about how far away it was last seen.
+  The buyer's **4-digit handover code** (stored as an HMAC, five tries) marks it delivered. Live
+  location needs `expo-location`, so a new native build.
+- **Completion (P-7).** A worker job completes orders DELIVERED for **3 days** with no problem
+  raised; the buyer can confirm sooner. Nothing is paid out at completion.
+- **The callback endpoint** `POST /api/v1/payments/callback` is public, outside the user rate limit
+  (it has its own), and answers in the gateway's format (integration §4.6). The card page returns to
+  `GET /pay/return`, which proves nothing: the API asks G5 (SP-17).
 
 ### 19.5 Seller identity data (NFR-11)
 

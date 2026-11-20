@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 (2026-11-20: first version; nothing built yet) |
-| **Status** | Draft for the owner and engineering. Decisions marked *proposed* wait for the owner. |
+| **Version** | 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
 
@@ -114,7 +114,7 @@ Pay with M-Pesa 0754… ──POST /orders/:id/payments──▶ fn_start_paymen
 "Check your phone" (listens on the socket, polls every 5 s)
                                                                        buyer enters PIN
                                       ◀─── G6 callback (encrypted, signed)
-                                      fn_apply_payment_callback
+                                      fn_apply_payment_result
                                       attempt SUCCEEDED, bill PAID,
                                       order PAID, stock taken, cart group emptied
 ◀── socket: payment.updated / order.updated
@@ -272,12 +272,12 @@ seller's Lipa code, is HELD: the order is not marked paid, the portal shows it, 
 the gateway's record and decides. The ordering platform credits its own amount and only logs the
 difference; Kidili does not (security doc SP-05).
 
-### 6.4 Callback processing — `fn_apply_payment_callback`
+### 6.4 Callback processing — `fn_apply_payment_result`
 
 The API opens and checks the envelope (integration §3.2) and passes the parsed fields to one
 procedure, which does in one transaction:
 
-1. Insert into `payment_callbacks` (unique `callback_reference`). A conflict → return `duplicate`.
+1. Insert into `payment_results` (unique `callback_reference`). A conflict → return `duplicate`.
 2. Find the bill by reference (`KDL-…`) or gateway reference; none → row REJECTED, return
    `payment_not_found` (the portal lists these).
 3. Lock the bill, its order and the open attempts.
@@ -288,9 +288,10 @@ procedure, which does in one transaction:
    options; generate the handover code (§9.4); add `order_events`; queue the notifications.
 7. Return what happened, for the HTTP answer and the real-time events.
 
-`fn_apply_payment_result` is the same from step 3 on, for a G5 *paid* answer (card, re-query),
-with the gateway's `PaymentRefNo` as the callback reference so a callback that arrives later for the
-same payment is a duplicate.
+A G5 *paid* answer (card, re-query) goes through the same procedure with source `STATUS_QUERY`
+and the attempt it was asked for, with the gateway's `PaymentRefNo` as the reference so a callback
+that arrives later for the same payment is a duplicate. (As built, Schema §30: one procedure for
+both, `fn_apply_payment_result`; the table is `payment_results`.)
 
 ## 7. Real-time tracking
 
@@ -494,13 +495,13 @@ New enums: `order_status`, `fulfilment`, `bill_status`, `payment_channel`, `paym
 | `order_events` | `id` bigserial (the `seq`), `order_id`, `kind` (ORDER, PAYMENT, DELIVERY), `status`, `actor` order_actor, `actor_id`, `note`, `data` jsonb, `at` | Append-only; the timeline and the replay cursor |
 | `payment_bills` | `id`, `order_id` unique, `reference` unique (`KDL-2051`), `gateway_ref` unique, `qr_payload`, `amount_tzs`, `merchant_code`, `status`, `tries`, `last_error`, `expires_at`, `issued_at`, `paid_at`, `request_log` jsonb (masked) | One per order |
 | `payment_attempts` | `id` uuid v7, `bill_id`, `order_id`, `buyer_id`, `channel`, `msisdn` (push only), `status`, `idempotency_key` unique, `provider_ref`, `callback_reference`, `gateway_message`, `request_log` jsonb (masked), `created_at`, `sent_at`, `expires_at`, `settled_at`, `held_reason` | Written before the gateway is called |
-| `payment_callbacks` | `id`, `callback_reference` unique, `bill_id`, `attempt_id`, `outcome`, `amount_tzs`, `merchant_code`, `transaction_ref`, `result_code`, `result_message`, `processing`, `reason`, `source_ip`, `payload` jsonb (masked: no phone numbers or names), `received_at` | Every callback, applied or not |
+| `payment_results` (built name; designed as `payment_callbacks`) | `id`, `source` (CALLBACK, STATUS_QUERY), `callback_reference` unique, `bill_id`, `attempt_id`, `outcome`, `amount_tzs`, `merchant_code`, `transaction_ref`, `result_code`, `result_message`, `processing`, `reason`, `source_ip`, `payload` jsonb (masked: no phone numbers or names), `received_at` | Every callback, applied or not |
 | `shop_agents` | `seller_id`, `user_id`, `status` (INVITED, ACTIVE, DECLINED, REMOVED), `invited_at`, `answered_at` | PK (seller, user) |
 | `deliveries` | `order_id` PK, `agent_id`, `status`, `assigned_at`, `collected_at`, `started_at`, `delivered_at`, `failed_at`, `fail_reason` | One per delivery order |
 | `delivery_locations` | `id` bigserial, `order_id`, `at`, `lat`, `lng`, `accuracy_m` | Deleted 7 days after the delivery ends |
 
 `payouts` and `ledger_entries` from the §20 draft are **dropped** (D-23). Reconciliation is
-`payment_attempts` + `payment_callbacks` against the gateway's statement, by bill reference.
+`payment_attempts` + `payment_results` against the gateway's statement, by bill reference.
 
 Money is `bigint` whole shillings everywhere (NFR-09). `jamii_app` gets only the procedures, as
 for every table since R1 (Schema §6).
@@ -572,3 +573,35 @@ them:
 - **App Flow §16.8, §16.9, §16.11:** from §13–§14 here.
 - **Release tracker:** C5 and D6 answered by D-24; new rows for the gateway credentials and keys,
   callback reachability, NTP on the hosts, and the card merchant account.
+
+Done 2026-11-20 (tracker P0.5–P0.7): BRS 1.7, TRD 1.24, App Flow 1.28, Schema §20, Release
+tracker D6, D7, E12–E14. The database is built (tracker P1): Schema §30.
+
+## 17. Privacy notice and seller rules (wording, tracker P0.6)
+
+**Privacy notice — what the Privacy Policy adds for Shops** (Release tracker E12; Swahili alongside
+when the policy is written):
+
+> **When you buy.** Your delivery address, the phone number you give at checkout and your name are
+> shared with the shop and with the delivery agent the shop chooses, only for that order. Your
+> payment goes through the Jamii billing gateway to the shop's Lipa merchant account; Kidili keeps
+> the payment's reference, amount, state and network, never your PIN or card number (the card is
+> typed on the gateway's own page).
+>
+> **When you deliver for a shop.** While a delivery is on the way and the delivery screen is open,
+> your phone's location is sent to Kidili and shown to that order's buyer and shop: when you were
+> last seen and about how far away. It is not collected at any other time, never shown to anyone
+> else, and deleted 7 days after the delivery ends. Kidili staff see it only when a problem is
+> raised on that order.
+>
+> **Your handover code** is shown only to you, and is erased once the order is delivered.
+
+**Seller rules** (Apply to sell; replace rule *paid* and add rule *refund* in the app, tracker P3.8):
+
+| Key | English | Swahili |
+|---|---|---|
+| `paid` | Buyers pay straight into your Lipa account. Kidili never holds your money and takes no commission for now. | Wanunuzi wanalipa moja kwa moja kwenye akaunti yako ya Lipa. Kidili haishiki pesa zako na haichukui kamisheni kwa sasa. |
+| `refund` | If you cancel a paid order, or a buyer paid twice, refund them through Lipa straight away. Kidili records it and can suspend a shop that does not. | Ukisitisha oda iliyolipwa, au mnunuzi amelipa mara mbili, mrudishie pesa kupitia Lipa mara moja. Kidili inarekodi na inaweza kusimamisha duka lisilofanya hivyo. |
+| `send` (unchanged meaning) | Send a paid order, or have it ready for pick-up, without delay. | Tuma oda iliyolipwa, au iandae ichukuliwe, bila kuchelewa. |
+
+The Swahili wording is a draft for the owner's Swahili review (Release tracker E8).

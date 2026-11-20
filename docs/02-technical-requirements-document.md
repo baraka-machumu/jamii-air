@@ -703,6 +703,14 @@ on :4011, so no proxy change is needed; behind nginx in production the `/api/` l
 
 ### 19.4 Payments and payouts (D-16, D-20, D-21)
 
+> **Superseded in part, 2026-11-20 (D-23, D-24).** Buyers now pay straight into the seller's Lipa
+> account through the Jamii billing gateway (push and card), so the payout, holding account and
+> ledger below no longer apply. The design to build from is
+> [11 Cart, payment and delivery design](11-payment-design.md), with
+> [10 Payment gateway integration](10-payment-integration.md) and
+> [12 Payment security](12-payment-security.md). This section is rewritten from them in tracker task
+> [P0.5](backlog/k6-payments-delivery.md).
+
 - **Provider adapter.** A `PaymentProvider` interface in the backend: `requestCollection` (push a
   PIN prompt to a phone for an amount), `verifyCallback`, `getStatus`, `requestPayout`. One adapter
   per provider; the provider is **pending (D-21)**, so K6 builds and tests everything against a

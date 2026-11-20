@@ -1236,6 +1236,10 @@ and made again notifies again; the follow route's rate limit (200 a day) bounds 
 
 ## 20. Planned for Kidili (BRS §6.3, 2026-10-31) — not built yet
 
+> **2026-11-20:** the K6 Shops rows below (cart to ledger) are replaced by
+> [11 Cart, payment and delivery design](11-payment-design.md) §11 — no `payouts` or
+> `ledger_entries` (D-23), new payment, callback, delivery and agent tables.
+
 A **draft** of the tables Kidili needs, so each stage of Plan §4 "Increment K" starts from an
 agreed shape. Each stage writes the real migration, procedures and tests, then replaces its rows
 below with a "Changes in version 1.x" section like §17–§19. Conventions stay as §1 and §6: UUIDv7

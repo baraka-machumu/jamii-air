@@ -25,6 +25,9 @@ Read in this order. Every later document builds on the decisions in the earlier 
 | 07 | [API Review](07-api-review.md) | Does every screen have the endpoints it needs? (Plan task 2.14 record) | Engineering |
 | 08 | [Release Readiness Tracker](08-release-readiness-tracker.md) | What is left that is **not** writing code: accounts, costs, manual checks, decisions, ops | Owner |
 | 09 | [Security Review](09-security-review.md) | What was checked for security, what it found, what was fixed and what is accepted (Plan task 5.4 record) | Engineering, owner |
+| 10 | [Payment gateway integration](10-payment-integration.md) | What does the Jamii billing gateway expect on the wire (bills, push, card, callback), as the ordering platform uses it, and how does Kidili call it? | Engineering, the gateway team |
+| 11 | [Cart, payment and delivery design](11-payment-design.md) | How do the cart, checkout, payment states, live payment tracking and delivery agents work? (D-23, D-24) | Engineering, owner |
+| 12 | [Payment security](12-payment-security.md) | What must the payment, callback and delivery-tracking code protect, against what, and how? | Engineering, owner |
 | — | [Backlog trackers](backlog/) — the to-do lists, one per phase or increment; **current: [Increment K — Kidili](backlog/kidili.md)** | What is being built now, in what priority, and what state each task is in | Whole team |
 | — | [User design](user_design/) and the [Kidili design canvas](https://claude.ai/artifact/9X3qXrP46Z5piDjwbFzr9p) | What the owner's designer submitted, and the screens drawn from it (Design Brief §15) | Product, engineering |
 
@@ -74,6 +77,13 @@ Read in this order. Every later document builds on the decisions in the earlier 
 | D-20 | **Sellers are paid after delivery.** | BR-SH-12; TRD §19.4. |
 | D-21 | **Payment provider: pending** (it costs money). Shops are built up to "awaiting payment" without it. | Plan K6d blocked; [08](08-release-readiness-tracker.md) C5, D6. |
 | D-22 | **No commission on sales for now** (2026-11-01); decided later. The same day the owner accepted the proposed answers to the other open questions Q-K1…Q-K8 ([tracker](backlog/kidili.md#open-questions-for-the-owner-k0b)). | BRS §6.3 and §8.10–§8.14; TRD §19.4; Schema §20; [08](08-release-readiness-tracker.md) C7. |
+
+## 3c. Stakeholder decisions (2026-11-20) — paying in Shops
+
+| # | Decision | Effect on the documents |
+|---|---|---|
+| D-23 | **Buyers pay straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20. | [11](11-payment-design.md) §2, §10; payouts and the ledger dropped from Schema §20's draft; the buyer-protection trade to be confirmed by the owner ([tracker](backlog/k6-payments-delivery.md) P0.1); BRS BR-SH-12/13/14 rewritten in P0.5. |
+| D-24 | **Payments through the Jamii billing gateway** (the one the ordering platform uses): **push payment** and **Visa / Mastercard** for now. Answers D-21; widens D-16 beyond the three mobile-money networks. | [10](10-payment-integration.md); K6d no longer blocked; [08](08-release-readiness-tracker.md) C5 and D6 answered. |
 
 ## 4. Review of the source guidelines
 

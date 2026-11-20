@@ -12,7 +12,7 @@
 // Seller applications carries the number waiting (App Flow §16.11), so a pending one is seen from
 // any page.
 //
-// The sidebar is Kidili purple, the frame cream and the cards white (Design Brief 15.3): the portal
+// The sidebar is Kidili purple, the page and the cards white (Design Brief 13.1): the portal
 // reads as the same family as the app without becoming a brand showcase. The open page is a white
 // pill on the purple, the way the app marks its open tab.
 import { useState } from 'react';
@@ -193,7 +193,7 @@ export function AppLayout() {
         </nav>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-canvas/90 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-canvas/85 px-4 backdrop-blur-md sm:px-6">
             <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu" onClick={() => setDrawer(true)}>
               <Menu aria-hidden className="size-4" />
             </Button>

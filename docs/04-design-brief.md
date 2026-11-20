@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | 04 — Design Brief |
-| **Version** | 3.8 (2026-11-20: §13.1 the portal in the Kidili look — purple sidebar, cream frame, Nunito, avatars, lists that show their data; I.8) · 3.7 (2026-11-18: §16.4 every dock tab shows its name under its icon; I.6) · 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
+| **Version** | 3.9 (2026-11-20: §13.1 the portal's page is white, not cream, and the sign-in page has a picture on the left with the form on the right; I.10) · 3.8 (2026-11-20: §13.1 the portal in the Kidili look — purple sidebar, cream frame, Nunito, avatars, lists that show their data; I.8) · 3.7 (2026-11-18: §16.4 every dock tab shows its name under its icon; I.6) · 3.6 (2026-11-18: §16.15 Shops — product cards, the product page, New product; K6b) · 3.5 (2026-11-12: §16.8 the profile has no cover, the kanga band goes with it; I.4) · 3.4 (2026-11-09: §4.4 icons, never emoji or typed symbols, emoji only where users react or write; §16.12 ticks as icons; I.2) · 3.3 (2026-11-05: §16.14 a human touch — doodles, one empty state, copy in a person's voice, two-line greeting; stage H) · 3.2 (2026-11-04: §16.13 Udaku rooms in Baraza, as built in K4.4) · 3.1 (2026-11-04: §16.11 Stories and §16.12 Chat in Baraza, as built in K3.4 and K5.4) · 3.0 (2026-11-03: §16 Baraza, the Kidili design language, approved by the owner and built) · 2.5 (2026-11-01: K2.3 — §15.4 the Ocean player as built, `overlay.ocean` and `overlay.onOceanMuted`) · 2.4 (2026-11-01: K1.6 — §15.2 the portal, share page and messages as built) · 2.3 (2026-11-01: K1.4a — §15.4 button kinds as built) · 2.2 (2026-11-01: K1.2 built — §15.2 icons, splash and line as built) · 2.1 (2026-11-01: K1.1 built — §15.3 gains the dark palette as built and a darker `like` for the cream) · 2.0 (2026-10-31: **Kidili** — new brand, colours, navigation and screens, §15; screens approved by the owner 2026-10-31) · 1.3 (designs delivered and approved on a Claude design canvas, §12; §5 motion as built) |
 | **Status** | **Approved** — 2026-10-11 |
 | **Date** | 2026-10-09 |
 | **For** | Whoever produces the designs (the engineer with Claude Code until a designer joins — D-11), mobile and web engineers |
@@ -222,8 +222,11 @@ brand showcase.
 
 - **Frame:** the sidebar is Kidili purple (`#3B1D8F` to `#2B1470`), white mark tile and the
   KIDILI wordmark; the open page is a white pill with purple text; waiting counts (Seller
-  applications) are light-terracotta pills with ink text (7 : 1). The page ground is the app's
-  cream `#FAF7F2`, cards white with the `#ECE6DC` hairline, inputs a step stronger (`#DDD3C4`).
+  applications) are light-terracotta pills with ink text (7 : 1). The page is **white** (I.10;
+  it was the app's cream `#FAF7F2` until the owner asked for white), cards white with a faintly
+  purple `#EBE7F1` hairline and a purple-tinted shadow, inputs a step stronger (`#D8D2E2`), the
+  table header and quiet fills `#F5F3F9`, muted text `#625B70`. The neutrals lean purple, not
+  cream, so the white page reads clean rather than beige.
   Dark mode uses the app's dark palette (§15.3) and a near-black purple sidebar.
 - **Type:** Nunito (self-hosted, `@fontsource/nunito` 700/800/900, no outside requests) for page
   titles, card titles, names in lists, numbers on tiles and buttons; the system font for cells,
@@ -246,7 +249,15 @@ brand showcase.
   Users — avatar, @username and name, **email**, status, posts, followers, open reports,
   **joined**, last active. Udaku rooms — a State column. Seller applications — **Approved** /
   **Rejected** date on the decided tabs. Products — the cover as a squircle thumbnail.
-- **Contrast** (checked for this change, WCAG AA): muted text on the table header 5.2 : 1,
+- **Sign in (I.10):** two halves on a wide screen. Left, on a purple gradient: the KIDILI mark,
+  a vector picture of a phone showing a Kidili feed with what the portal looks after floating
+  round it (a chat, likes, someone typing, a photo, a shop, people), the line *Keep the
+  conversation kind.* and pills for Reports, Udaku rooms, Shops and Audit log. Right, on white:
+  the mark, *Welcome back*, the form and a staff-only note. Below `lg` only the form shows. The
+  picture is inline SVG in `LoginIllustration.tsx` (no request, no stock art) and hidden from
+  screen readers; the words beside it carry the meaning.
+- **Contrast** (checked for this change, WCAG AA; I.10 values): muted text on white 6.5 : 1 and
+  on the table header 5.9, sidebar-muted text on the sign-in gradient 5.5,
   amber on its tint 5.3, sidebar text 8.1, every status pill ≥ 5.4.
 
 ## 14. Success criteria for the design

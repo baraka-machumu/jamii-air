@@ -4,10 +4,12 @@
 // One page with three steps rather than three routes: the challenge token lives for five minutes
 // and only in memory, so a step that could be reloaded or linked to would simply be dead.
 import { useState } from 'react';
+import { FileWarning, Megaphone, ScrollText, ShieldCheck, Store } from 'lucide-react';
 import { errorMessage } from '@/api/errors';
 import { enrollCode, type LoginStep, login, verifyCode } from '@/auth/session';
 import { Field } from '@/components/Field';
 import { KidiliMark } from '@/components/KidiliMark';
+import { LoginIllustration } from '@/components/LoginIllustration';
 import { QrCode } from '@/components/QrCode';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/stores/session';
@@ -16,32 +18,85 @@ export default function Login() {
   const notice = useSession((s) => s.notice);
   const [step, setStep] = useState<LoginStep | null>(null);
   return (
-    // Cream ground and a white card under a purple band, as the app greets people (Design Brief 15.2).
-    <main className="relative flex min-h-screen items-center justify-center bg-canvas p-4">
-      <div aria-hidden className="absolute inset-x-0 top-0 h-72 bg-linear-to-br from-sidebar to-sidebar-deep" />
-      <div className="relative flex w-full max-w-sm flex-col gap-6 rounded-xl border bg-card p-6 shadow-raised sm:p-8">
-      <div className="flex items-center gap-3">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft">
-          <KidiliMark className="size-9" />
-        </span>
-        <div>
-          <h1 aria-label="Kidili Admin" className="text-2xl font-black tracking-wide text-brand dark:text-primary">KIDILI</h1>
-          <p className="text-muted-foreground">Admin portal</p>
+    // Two halves (Design Brief 13.1): the picture of what the portal looks after on the left, the
+    // form on the right on white. Below lg there is room for the form only.
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section
+        aria-label="About Kidili Admin"
+        className="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-brand via-sidebar to-sidebar-deep p-10 text-sidebar-foreground lg:flex xl:p-14"
+      >
+        <div aria-hidden className="absolute -top-24 -right-24 size-80 rounded-full bg-white/5" />
+        <div aria-hidden className="absolute -bottom-32 -left-20 size-96 rounded-full bg-sidebar-count/10" />
+
+        <div className="relative flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-white shadow-sm">
+            <KidiliMark className="size-8" />
+          </span>
+          <span className="font-display text-xl font-black tracking-wider">KIDILI</span>
         </div>
-      </div>
 
-      {/* The notice survives into the second step, but it is about the session that ended. */}
-      {notice === 'expired' && !step && (
-        <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3">
-          Your session expired. Please sign in again.
-        </p>
-      )}
+        <LoginIllustration className="relative mx-auto my-8 w-full max-w-[34rem]" />
 
-      {step ? <AuthenticatorStep step={step} onRestart={() => setStep(null)} /> : <PasswordStep onNext={setStep} />}
+        <div className="relative max-w-md">
+          <h2 className="text-3xl leading-tight font-black tracking-tight">Keep the conversation kind.</h2>
+          <p className="mt-2 text-sidebar-muted">
+            Reports, Udaku rooms, sellers and products for the whole Kidili community, in one place.
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {FEATURES.map(({ label, icon: Icon }) => (
+              <li key={label} className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/15">
+                <Icon aria-hidden className="size-3.5" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <div className="flex w-full max-w-sm flex-col gap-7">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft">
+              <KidiliMark className="size-9" />
+            </span>
+            <div>
+              <h1 aria-label="Kidili Admin" className="text-2xl font-black tracking-wide text-brand dark:text-primary">KIDILI</h1>
+              <p className="text-muted-foreground">Admin portal</p>
+            </div>
+          </div>
+
+          {!step && (
+            <div>
+              <p className="font-display text-xl font-extrabold">Welcome back</p>
+              <p className="text-muted-foreground">Sign in with your admin email and password.</p>
+            </div>
+          )}
+
+          {/* The notice survives into the second step, but it is about the session that ended. */}
+          {notice === 'expired' && !step && (
+            <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3">
+              Your session expired. Please sign in again.
+            </p>
+          )}
+
+          {step ? <AuthenticatorStep step={step} onRestart={() => setStep(null)} /> : <PasswordStep onNext={setStep} />}
+
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck aria-hidden className="size-3.5" />
+            For Kidili staff only. Moderation actions are kept in the audit log.
+          </p>
+        </div>
       </div>
     </main>
   );
 }
+
+const FEATURES = [
+  { label: 'Reports', icon: FileWarning },
+  { label: 'Udaku rooms', icon: Megaphone },
+  { label: 'Shops', icon: Store },
+  { label: 'Audit log', icon: ScrollText },
+];
 
 function PasswordStep({ onNext }: { onNext: (step: LoginStep) => void }) {
   const [email, setEmail] = useState('');

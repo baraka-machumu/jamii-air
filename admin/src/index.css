@@ -32,7 +32,8 @@
   --color-accent-soft: #dcefec;
   --color-amber-soft: #fbf0dc;
 
-  /* shadcn/ui names over the Kidili cream palette. */
+  /* shadcn/ui names over the Kidili palette. The neutrals lean faintly purple rather than cream,
+     so on the white page they read as clean, not beige (I.10). */
   --color-background: #ffffff;
   --color-foreground: #1e1a16;
   --color-card: #ffffff;
@@ -41,22 +42,24 @@
   --color-popover-foreground: #1e1a16;
   --color-primary: #5b2ebf;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f3eee6;
+  --color-secondary: #f5f3f9;
   --color-secondary-foreground: #1e1a16;
-  --color-muted: #f3eee6;
-  --color-muted-foreground: #6b6259;
+  --color-muted: #f5f3f9;
+  /* 6.5 : 1 on white, 5.9 : 1 on the table header tint. */
+  --color-muted-foreground: #625b70;
   --color-destructive: #b91c1c;
   --color-destructive-foreground: #ffffff;
   --color-success: #166534;
   --color-warning: #a14a06;
   --color-info: #1d4ed8;
-  --color-border: #ece6dc;
+  --color-border: #ebe7f1;
   /* Inputs a step stronger than card edges, so an empty field still reads as a field. */
-  --color-input: #ddd3c4;
+  --color-input: #d8d2e2;
   --color-ring: #5b2ebf;
 
-  /* The app frame: cream ground, white cards, and a Kidili purple sidebar. */
-  --color-canvas: #faf7f2;
+  /* The app frame: a white page, white cards edged with a hairline, and a Kidili purple sidebar.
+     The page was the app's cream until the owner asked for white (I.10). */
+  --color-canvas: #ffffff;
   --color-sidebar: #3b1d8f;
   --color-sidebar-deep: #2b1470;
   --color-sidebar-foreground: #ffffff;
@@ -72,7 +75,7 @@
   --color-chart-2: #2a78d6;
   --color-chart-3: #1baf7a;
   --color-chart-4: #eda100;
-  --color-chart-grid: #ece6dc;
+  --color-chart-grid: #ebe7f1;
 
   /* Baraza is soft: tiles 16, cards 20, pills full. */
   --radius-sm: 0.375rem;
@@ -80,8 +83,9 @@
   --radius-lg: 0.875rem;
   --radius-xl: 1.25rem;
 
-  --shadow-card: 0 1px 2px 0 rgb(30 26 22 / 0.04), 0 2px 6px 0 rgb(30 26 22 / 0.05);
-  --shadow-raised: 0 8px 20px -6px rgb(30 26 22 / 0.14), 0 2px 6px -2px rgb(30 26 22 / 0.08);
+  /* Tinted with the sidebar purple, so a card lifts off white without a grey smudge. */
+  --shadow-card: 0 1px 2px 0 rgb(43 20 112 / 0.04), 0 4px 14px -4px rgb(43 20 112 / 0.08);
+  --shadow-raised: 0 12px 28px -8px rgb(43 20 112 / 0.18), 0 2px 6px -2px rgb(43 20 112 / 0.08);
 }
 
 /* Dark mode: the app's dark palette (Design Brief 15.3, dark), each value its own step. */

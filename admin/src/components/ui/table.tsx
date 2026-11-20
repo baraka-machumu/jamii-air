@@ -33,7 +33,7 @@ export function Th({ className, ...props }: ComponentProps<'th'>) {
       scope="col"
       className={cn(
         // Sticks below the 3.5 rem top bar; only takes effect where the card does not scroll sideways (xl).
-        'top-14 z-10 border-b bg-secondary px-3 py-2.5 text-[0.6875rem] font-semibold tracking-wider xl:sticky',
+        'top-14 z-10 border-b bg-secondary px-4 py-3 text-[0.6875rem] font-semibold tracking-wider xl:sticky',
         'text-muted-foreground uppercase whitespace-nowrap',
         'first:rounded-tl-xl last:rounded-tr-xl',
         className,
@@ -72,5 +72,5 @@ export function LinkRow({ to, className, ...props }: ComponentProps<'tr'> & { to
 }
 
 export function Td({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('border-b px-3 py-3 align-middle', className)} {...props} />;
+  return <td className={cn('border-b px-4 py-3.5 align-middle', className)} {...props} />;
 }

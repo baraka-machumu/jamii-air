@@ -4,6 +4,8 @@
 // SR-02: the API and worker connect with DATABASE_URL as the runtime role (jamii_app). The owner
 // role (MIGRATION_DATABASE_URL) is for `prisma migrate deploy` only and is never read here; a
 // DATABASE_URL that logs in as the owner or a superuser is rejected.
+import { createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 
 export const NODE_ENVS = ['development', 'test', 'uat', 'production'] as const;
@@ -45,6 +47,8 @@ export class AppConfig {
   readonly admin: AdminConfig;
   /** The Lipa merchant system Apply to sell signs in to (Kidili K6a.2). */
   readonly lipa: LipaConfig;
+  /** Shops payments through the Jamii billing gateway (Kidili K6, integration §6). */
+  readonly payments: PaymentsConfig;
   /** Oldest mobile app version the API serves (API-07); null = no gate. */
   readonly minAppVersion: string | null;
   /**
@@ -71,6 +75,7 @@ export class AppConfig {
     this.push = values.push;
     this.admin = values.admin;
     this.lipa = values.lipa;
+    this.payments = values.payments;
     this.minAppVersion = values.minAppVersion;
     this.trustProxy = values.trustProxy;
   }
@@ -137,6 +142,59 @@ export interface LipaConfig {
    * Null: Apply to sell answers 503 MERCHANT_UNAVAILABLE at its first step.
    */
   merchantAuthUrl: string | null;
+}
+
+export const PAYMENT_CHANNELS = ['MPESA', 'MIXX', 'AIRTEL', 'HALOPESA', 'AZAMPESA', 'TPESA', 'JAMII_WALLET', 'CARD', 'QR'] as const;
+export type PaymentChannelCode = (typeof PAYMENT_CHANNELS)[number];
+
+export interface PaymentsConfig {
+  /**
+   * PAYMENTS_PROVIDER: `fake` (local, tests, and UAT until Kidili's own gateway credentials arrive),
+   * `jamii`, or `off` (no payments: checkout answers 503; the default in production until the gateway
+   * is set up there). The fake is refused in production (security doc SP-01).
+   */
+  provider: 'fake' | 'jamii' | 'off';
+  /** PAYMENT_CHANNELS: what GET /payments/channels offers (integration §5); CARD only with the card settings. */
+  channels: PaymentChannelCode[];
+  /** PAYMENT_RETURN_BASE_URL: the page the card network sends the buyer back to (design §5.3). */
+  returnBaseUrl: string;
+  /**
+   * JAMII_STATUS_QUERY_ALL_CHANNELS (Q-G4): ask G5 about push and QR payments too, not only card.
+   * False until the gateway team confirms G5 answers for a bill paid any way.
+   */
+  statusQueryAllChannels: boolean;
+  /** FAKE_PAYMENT_DELAY_MS: how long the fake waits before it "calls back" (default 3000). */
+  fakeDelayMs: number;
+  /** Set when the provider is `jamii`. */
+  jamii: JamiiConfig | null;
+}
+
+export interface JamiiConfig {
+  /** G1, G3. */
+  baseUrl: string;
+  /** G2 (the same host today, configured apart as the ordering platform does). */
+  pushBaseUrl: string;
+  /** Kidili's own outbound credentials (never the ordering platform's). */
+  clientId: string;
+  clientSecret: string;
+  kid: string;
+  /** The gateway's public key: wraps the AES key of what we send. */
+  gatewayPublicKey: KeyObject;
+  channelId: string;
+  extSystemCode: string;
+  requestedByCode: string;
+  fspCode: string;
+  /** G6: where the gateway calls back. */
+  callbackUrl: string;
+  callbackClientId: string;
+  callbackClientSecret: string;
+  /** kid → our callback private key; two during a rotation (SP-10). */
+  callbackKeys: Map<string, KeyObject>;
+  /** Source addresses allowed to call back (SP-03); required. */
+  callbackAllowedIps: string[];
+  replayWindowS: number;
+  /** G4, G5 (KIMTANDAO selfcare). Null: no card payments (Q-G6). */
+  card: { baseUrl: string; merchantCode: string; apiKey: string } | null;
 }
 
 export class ConfigError extends Error {
@@ -241,6 +299,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const lipa: LipaConfig = { merchantAuthUrl: env.LIPA_MERCHANT_SHOP_AUTH?.trim() || null };
   if (lipa.merchantAuthUrl && !/^https?:\/\/.+/.test(lipa.merchantAuthUrl)) problems.push('LIPA_MERCHANT_SHOP_AUTH must be an http(s) URL');
 
+  const payments = loadPayments(env, nodeEnv, links.webBaseUrl, problems);
+
   const minAppVersion = env.MIN_APP_VERSION?.trim() || null;
   if (minAppVersion && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(minAppVersion)) problems.push('MIN_APP_VERSION must look like 1.2.0');
 
@@ -248,9 +308,123 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (problems.length > 0) throw new ConfigError(problems);
   return new AppConfig({
-    nodeEnv, port, databaseUrl, logLevel, requireInvite: requireInvite!, jwtAccessSecret, authCodeSecret, smtp, mediaBaseUrl, redisUrl, s3, links, push, admin, lipa, minAppVersion,
-    trustProxy,
+    nodeEnv, port, databaseUrl, logLevel, requireInvite: requireInvite!, jwtAccessSecret, authCodeSecret, smtp, mediaBaseUrl, redisUrl, s3, links, push, admin, lipa, payments,
+    minAppVersion, trustProxy,
   });
+}
+
+/** PAYMENTS_PROVIDER and the gateway settings (integration §6; security doc SP-01, SP-03, SP-09). */
+function loadPayments(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, webBaseUrl: string, problems: string[]): PaymentsConfig {
+  const provider = (env.PAYMENTS_PROVIDER?.trim() || (nodeEnv === 'production' ? 'off' : 'fake')) as PaymentsConfig['provider'];
+  if (!['fake', 'jamii', 'off'].includes(provider)) problems.push('PAYMENTS_PROVIDER must be fake, jamii or off');
+  if (provider === 'fake' && nodeEnv === 'production') problems.push('PAYMENTS_PROVIDER cannot be fake in production');
+
+  const statusQueryAllChannels = parseBoolean(env.JAMII_STATUS_QUERY_ALL_CHANNELS ?? 'false');
+  if (statusQueryAllChannels === undefined) problems.push('JAMII_STATUS_QUERY_ALL_CHANNELS must be true or false');
+  const fakeDelayMs = Number(env.FAKE_PAYMENT_DELAY_MS ?? 3000);
+  if (!Number.isInteger(fakeDelayMs) || fakeDelayMs < 0 || fakeDelayMs > 60_000) problems.push('FAKE_PAYMENT_DELAY_MS must be 0–60000');
+  const returnBaseUrl = (env.PAYMENT_RETURN_BASE_URL?.trim() || `${webBaseUrl}/api/v1/pay/return`).replace(/\/+$/, '');
+  // The default follows PUBLIC_WEB_URL, which is checked on its own.
+  if (env.PAYMENT_RETURN_BASE_URL?.trim() && !/^https?:\/\/.+/.test(returnBaseUrl)) problems.push('PAYMENT_RETURN_BASE_URL must be an http(s) URL');
+
+  const jamii = provider === 'jamii' ? loadJamii(env, nodeEnv, problems) : null;
+
+  const listed = (env.PAYMENT_CHANNELS?.trim() || PAYMENT_CHANNELS.join(',')).split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
+  const unknown = listed.filter((c) => !(PAYMENT_CHANNELS as readonly string[]).includes(c));
+  if (unknown.length) problems.push(`PAYMENT_CHANNELS has unknown channel(s): ${unknown.join(', ')}`);
+  // With the real gateway, card needs the card host's settings.
+  const channels = provider === 'off' ? [] : PAYMENT_CHANNELS.filter((c) => listed.includes(c) && !(c === 'CARD' && provider === 'jamii' && !jamii?.card));
+
+  return { provider, channels, returnBaseUrl, statusQueryAllChannels: statusQueryAllChannels ?? false, fakeDelayMs, jamii };
+}
+
+function loadJamii(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, problems: string[]): JamiiConfig | null {
+  const required = (name: string): string => {
+    const v = env[name]?.trim() ?? '';
+    if (!v) problems.push(`${name} is required when PAYMENTS_PROVIDER=jamii`);
+    return v;
+  };
+  const url = (name: string, fallback?: string): string => {
+    const v = (env[name]?.trim() || fallback?.trim() || '').replace(/\/+$/, '');
+    if (!/^https?:\/\/.+/.test(v)) problems.push(`${name} must be an http(s) URL`);
+    return v;
+  };
+  const secret = (name: string): string => {
+    const v = required(name);
+    if (v && v.length < 32) problems.push(`${name} must be at least 32 characters`);
+    return v;
+  };
+
+  const baseUrl = url('JAMII_GW_BASE_URL');
+  const pushBaseUrl = url('JAMII_GW_PUSH_BASE_URL', env.JAMII_GW_BASE_URL);
+  const clientId = required('JAMII_GW_CLIENT_ID');
+  const clientSecret = secret('JAMII_GW_CLIENT_SECRET');
+  const kid = required('JAMII_GW_KID');
+  const gatewayPublicKey = readKey(env.JAMII_GW_PUBLIC_KEY_FILE, 'JAMII_GW_PUBLIC_KEY_FILE', 'public', problems);
+  const channelId = required('JAMII_GW_CHANNEL_ID');
+  const extSystemCode = required('JAMII_GW_EXT_SYSTEM_CODE');
+  const requestedByCode = required('JAMII_GW_REQUESTED_BY_CODE');
+  const fspCode = env.JAMII_GW_FSP_CODE?.trim() || '501';
+  const callbackUrl = url('JAMII_CALLBACK_URL');
+  const callbackClientId = required('JAMII_CALLBACK_CLIENT_ID');
+  const callbackClientSecret = secret('JAMII_CALLBACK_CLIENT_SECRET');
+  if (clientSecret && clientSecret === callbackClientSecret) problems.push('JAMII_GW_CLIENT_SECRET and JAMII_CALLBACK_CLIENT_SECRET must differ');
+
+  const callbackKeys = new Map<string, KeyObject>();
+  const callbackKid = required('JAMII_CALLBACK_KID');
+  const current = readKey(env.JAMII_CALLBACK_PRIVATE_KEY_FILE, 'JAMII_CALLBACK_PRIVATE_KEY_FILE', 'private', problems);
+  if (current && callbackKid) callbackKeys.set(callbackKid, current);
+  // During a key rotation (SP-10) the old key stays loaded until the gateway has switched.
+  if (env.JAMII_CALLBACK_PREVIOUS_KID?.trim() || env.JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE?.trim()) {
+    const oldKid = required('JAMII_CALLBACK_PREVIOUS_KID');
+    const old = readKey(env.JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE, 'JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE', 'private', problems);
+    if (old && oldKid) callbackKeys.set(oldKid, old);
+  }
+
+  const callbackAllowedIps = (env.JAMII_CALLBACK_ALLOWED_IPS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  if (callbackAllowedIps.length === 0) problems.push('JAMII_CALLBACK_ALLOWED_IPS is required when PAYMENTS_PROVIDER=jamii (SP-03)');
+  const badIps = callbackAllowedIps.filter((ip) => !isIP(ip));
+  if (badIps.length) problems.push(`JAMII_CALLBACK_ALLOWED_IPS must be IP addresses (not: ${badIps.join(', ')})`);
+  const replayWindowS = Number(env.JAMII_CALLBACK_REPLAY_WINDOW_S ?? 300);
+  if (!Number.isInteger(replayWindowS) || replayWindowS < 30 || replayWindowS > 900) {
+    problems.push('JAMII_CALLBACK_REPLAY_WINDOW_S must be 30–900 (it cannot be switched off)');
+  }
+
+  // Card (G4, G5) is optional: all three, or none.
+  const cardSet = ['CARD_GW_BASE_URL', 'CARD_GW_MERCHANT_CODE', 'CARD_GW_API_KEY'].filter((n) => env[n]?.trim());
+  let card: JamiiConfig['card'] = null;
+  if (cardSet.length === 3) {
+    card = { baseUrl: url('CARD_GW_BASE_URL'), merchantCode: env.CARD_GW_MERCHANT_CODE!.trim(), apiKey: env.CARD_GW_API_KEY!.trim() };
+    if (nodeEnv === 'production' && !card.baseUrl.startsWith('https://')) problems.push('CARD_GW_BASE_URL must be https in production (SP-12)');
+  } else if (cardSet.length > 0) {
+    problems.push('CARD_GW_BASE_URL, CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or none');
+  }
+
+  if (!gatewayPublicKey || callbackKeys.size === 0) return null;
+  return {
+    baseUrl, pushBaseUrl, clientId, clientSecret, kid, gatewayPublicKey, channelId, extSystemCode, requestedByCode, fspCode,
+    callbackUrl, callbackClientId, callbackClientSecret, callbackKeys, callbackAllowedIps, replayWindowS, card,
+  };
+}
+
+/** An RSA key from a PEM file, at least 2048 bits (SP-09). Null (with a problem) when missing or unusable. */
+function readKey(path: string | undefined, name: string, kind: 'public' | 'private', problems: string[]): KeyObject | null {
+  if (!path?.trim()) {
+    problems.push(`${name} is required when PAYMENTS_PROVIDER=jamii`);
+    return null;
+  }
+  try {
+    const pem = readFileSync(path.trim(), 'utf8');
+    const key = kind === 'public' ? createPublicKey(pem) : createPrivateKey(pem);
+    if (key.asymmetricKeyType !== 'rsa' || (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) {
+      problems.push(`${name} must be an RSA key of at least 2048 bits`);
+      return null;
+    }
+    return key;
+  } catch (error) {
+    problems.push(`${name} cannot be read as a ${kind} key (${error instanceof Error ? error.message.split('\n')[0] : 'unreadable'})`);
+    return null;
+  }
 }
 
 const PROXY_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);

@@ -10,7 +10,7 @@ import type { App } from 'supertest/types.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 process.env.NODE_ENV = 'test';
-process.env.LOG_LEVEL = 'silent';
+process.env.LOG_LEVEL = process.env.E2E_LOG_LEVEL ?? 'silent'; // E2E_LOG_LEVEL=info: read the API's log (the SP-11 check)
 process.env.REQUIRE_INVITE = 'false';
 // The admin tests sign in with 2FA, whatever the local .env says (it may switch it off, I.9).
 process.env.ADMIN_TOTP_REQUIRED = 'true';
@@ -241,4 +241,48 @@ export async function adminSession(app: INestApplication<App>, role: 'SUPER_ADMI
   const code = totpAt(step.enrollment.secret, totpStep());
   const session = (await request(server).post('/api/v1/admin/auth/totp/enroll').send({ challengeToken: step.challengeToken, code }).expect(200)).body;
   return { id: rows[0].id, accessToken: session.accessToken };
+}
+
+// ── Shops (Kidili K6) ──
+
+/** A user approved as a seller through the real application and the portal, with a Lipa code. */
+export async function approvedSeller(app: INestApplication<App>, admin: { accessToken: string }, settings: { deliveryFeeTzs?: number; offersPickup?: boolean } = {}): Promise<TestUser> {
+  const me = await registerUser(app, 'shop');
+  const idMediaId = await uploadPhoto(app, me, 'SELLER_ID');
+  const token = await merchantToken(app, me);
+  const sent = (await as(app, me).post('/api/v1/sellers/applications').send({
+    merchantToken: token, shopName: `Duka ${me.username.slice(-6)}`, category: 'FASHION', region: 'Arusha', payoutNetwork: 'MPESA',
+    payoutMsisdn: '+255712345678', legalName: 'Neema Mollel', nidaNumber: '19900101123450001234', idMediaId, rulesAccepted: true,
+  }).expect(201)).body;
+  await request(app.getHttpServer()).post(`/api/v1/admin/seller-applications/${sent.application.id}/approve`)
+    .set('Authorization', `Bearer ${admin.accessToken}`).send({ note: 'ID checked' }).expect(200);
+  if (Object.keys(settings).length) await as(app, me).patch('/api/v1/me/seller').send(settings).expect(200);
+  return me;
+}
+
+/** A product on sale, its photo processed; returns the product and its options' ids, in order. */
+export async function listProduct(app: INestApplication<App>, seller: TestUser,
+  p: { priceTzs: number; options: { label: string; stock: number }[]; pickupAllowed?: boolean; name?: string }): Promise<{ id: string; optionIds: string[] }> {
+  const photo = await uploadPhoto(app, seller, 'PRODUCT');
+  const made = (await as(app, seller).post('/api/v1/products').send({
+    name: p.name ?? 'Kitenge dress', category: 'FASHION', priceTzs: p.priceTzs, pickupAllowed: p.pickupAllowed ?? false, mediaIds: [photo], options: p.options,
+  }).expect(201)).body;
+  if ((await (await mediaProcessor(app)).process(photo)) !== 'READY') throw new Error('product photo not processed');
+  return { id: made.id as string, optionIds: (made.options as { id: string }[]).map((o) => o.id) };
+}
+
+/** Polls until `check` returns something truthy (or the time runs out). */
+export async function waitFor<T>(check: () => Promise<T | null | undefined | false>, timeoutMs = 10_000, everyMs = 100): Promise<T> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const v = await check();
+    if (v) return v;
+    if (Date.now() > until) throw new Error('waitFor: timed out');
+    await new Promise((r) => setTimeout(r, everyMs));
+  }
+}
+
+/** A fresh Tanzanian mobile number (07…) ending in `last`: the fake provider's outcome, and the per-number push limit fresh each run. */
+export function phone(last: number | string = 6): string {
+  return `07${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, '0')}${last}`;
 }

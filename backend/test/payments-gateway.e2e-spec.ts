@@ -1,0 +1,132 @@
+// Kidili K6 end to end with the REAL gateway adapter (tracker P2.13; design §15; security doc §6.1)
+// against the gateway stand-in: the API runs with PAYMENTS_PROVIDER=jamii, so checkout sends a real
+// sealed G1, paying sends a real G3, and callbacks come in encrypted and signed over HTTP. Push
+// success, failure and duplicate; forged, replayed, wrong-address and broken callbacks; wrong amount
+// and wrong merchant held for the portal, which resolves one; an unknown bill; card settled by G5.
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { gatewayCallback, type StandIn, standInEnv, startGatewayStandIn } from './gateway-stand-in.js';
+import { adminSession, approvedSeller, as, createApp, listProduct, phone, registerUser, type TestUser } from './support.js';
+
+describe('Payments through the real adapter and the gateway stand-in (e2e)', () => {
+  let app: INestApplication<App>;
+  let gw: StandIn;
+  let admin: { id: string; accessToken: string };
+  let seller: TestUser;
+  let optionId: string;
+  let lipaCode: string;
+
+  beforeAll(async () => {
+    gw = await startGatewayStandIn();
+    Object.assign(process.env, standInEnv(gw.url));
+    app = await createApp();
+    admin = await adminSession(app, 'MODERATOR');
+    seller = await approvedSeller(app, admin);
+    optionId = (await listProduct(app, seller, { priceTzs: 21000, options: [{ label: 'One size', stock: 50 }] })).optionIds[0];
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await gw.close();
+  });
+
+  const callback = (body: unknown, signature?: string) => {
+    const r = request(app.getHttpServer()).post('/api/v1/payments/callback').send(body as object);
+    return signature ? r.set('signature', signature) : r;
+  };
+
+  /** A buyer with an order of one item (TSh 21,000), its bill issued by the stand-in. */
+  async function orderFor(): Promise<{ buyer: TestUser; order: { id: string; number: number; bill: { reference: string } }; gatewayRef: string }> {
+    const buyer = await registerUser(app, 'buyer');
+    await as(app, buyer).put(`/api/v1/cart/items/${optionId}`).send({ quantity: 1 }).expect(200);
+    const order = (await as(app, buyer).post('/api/v1/checkout').send({ sellerId: seller.id, fulfilment: 'DELIVERY',
+      address: { text: 'Mtaa wa Uhuru 12' }, phone: phone(6) }).expect(201)).body;
+    expect(order.bill.status).toBe('ISSUED');
+    const g1 = gw.received.filter((r) => r.path === '/bills/create-or-update').at(-1)!;
+    expect(g1).toMatchObject({ signatureOk: true, checksumOk: true, body: { requestRefNo: order.bill.reference, requestBillAmount: 21000 } });
+    lipaCode = String(g1.body.merchantCode);
+    const gatewayRef = [...gw.bills.entries()].find(([, b]) => b.reference === order.bill.reference)![0];
+    return { buyer, order, gatewayRef };
+  }
+
+  const success = (order: { bill: { reference: string } }, gatewayRef: string, extra: Record<string, unknown> = {}) => ({
+    jamiiSrvBillRef: gatewayRef, paymentRefNno: `PAY-${Math.random().toString(36).slice(2, 10)}`, resultCode: 0, resultMessage: 'Success',
+    requestRefNo: order.bill.reference, requestBillNo: order.bill.reference, merchantCode: lipaCode, transactionId: 'TX-1', amount: 21000, ...extra,
+  });
+
+  it('push by M-Pesa (G3), the signed callback pays the order once; a duplicate is a duplicate', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const pay = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MPESA' }).expect(201)).body;
+    expect(pay.status).toBe('SENT');
+    expect(gw.received.at(-1)).toMatchObject({ path: '/bills/push-request-other-fsp', signatureOk: true, body: { psp: 'Mpesa', jamii_srv_bill_ref: gatewayRef } });
+
+    const data = success(order, gatewayRef);
+    const cb = gatewayCallback(data);
+    expect((await callback(cb.packet, cb.signature).expect(200)).body).toEqual({ success: true, status: 'processed' });
+    const again = gatewayCallback(data); // the gateway retries the same payment
+    expect((await callback(again.packet, again.signature).expect(200)).body).toEqual({ success: true, status: 'duplicate' });
+    expect((await as(app, buyer).get(`/api/v1/payments/${pay.id}`).expect(200)).body.status).toBe('SUCCEEDED');
+    expect((await as(app, buyer).get(`/api/v1/orders/${order.id}`).expect(200)).body.status).toBe('PAID');
+  });
+
+  it('a failure callback fails the attempt; a refused push shows the gateway’s words', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const refused = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'AIRTEL', msisdn: phone(0) }).expect(201)).body;
+    expect(refused).toMatchObject({ status: 'FAILED', message: 'Invalid MSISDN format' });
+    const pay = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MPESA' }).expect(201)).body;
+    const cb = gatewayCallback(success(order, gatewayRef, { resultCode: 1, resultMessage: 'Insufficient balance' }));
+    // A non-zero result code is a failure (integration §4.6)
+    expect((await callback(cb.packet, cb.signature).expect(200)).body.status).toBe('processed');
+    expect((await as(app, buyer).get(`/api/v1/payments/${pay.id}`).expect(200)).body.status).toBe('FAILED');
+    expect((await as(app, buyer).get(`/api/v1/orders/${order.id}`).expect(200)).body.status).toBe('AWAITING_PAYMENT');
+  });
+
+  it('refuses forged, replayed, unsigned and broken callbacks before they reach the database (SP-01, SP-02)', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const data = success(order, gatewayRef);
+    const forged = gatewayCallback(data, { secret: 'someone-who-has-our-public-key-only-000' });
+    expect((await callback(forged.packet, forged.signature).expect(401)).body).toEqual({ success: false, error: 'invalid_signature' });
+    const old = gatewayCallback(data, { timestamp: Math.floor(Date.now() / 1000) - 600 });
+    expect((await callback(old.packet, old.signature).expect(409)).body).toEqual({ success: false, error: 'replay_detected' });
+    const ok = gatewayCallback(data);
+    expect((await callback(ok.packet).expect(401)).body.error).toBe('invalid_signature');
+    expect((await callback({ ...ok.packet, hmac: Buffer.alloc(32).toString('base64') }, ok.signature).expect(400)).body.error).toBe('decryption_failed');
+    expect((await callback({ hello: 'world' }, ok.signature).expect(422)).body.error).toBe('validation_failed');
+    // None of them paid anything
+    expect((await as(app, buyer).get(`/api/v1/orders/${order.id}`).expect(200)).body.status).toBe('AWAITING_PAYMENT');
+  });
+
+  it('holds a payment of the wrong amount or to the wrong merchant; the portal resolves it (SP-05, SP-19); an unknown bill is 404', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const short = gatewayCallback(success(order, gatewayRef, { amount: 20000 }));
+    expect((await callback(short.packet, short.signature).expect(200)).body.status).toBe('processed');
+    const other = gatewayCallback(success(order, gatewayRef, { merchantCode: '00000000' }));
+    await callback(other.packet, other.signature).expect(200);
+    expect((await as(app, buyer).get(`/api/v1/orders/${order.id}`).expect(200)).body.status).toBe('AWAITING_PAYMENT');
+
+    const held = (await request(app.getHttpServer()).get('/api/v1/admin/payments?status=HELD').set('Authorization', `Bearer ${admin.accessToken}`).expect(200)).body;
+    const mine = held.items.filter((p: { orderId: string }) => p.orderId === order.id);
+    expect(mine.map((p: { heldReason: string }) => p.heldReason).sort()).toEqual(['AMOUNT_MISMATCH', 'MERCHANT_MISMATCH']);
+    const amountOne = mine.find((p: { heldReason: string }) => p.heldReason === 'AMOUNT_MISMATCH');
+    const resolved = (await request(app.getHttpServer()).post(`/api/v1/admin/payments/${amountOne.attemptId}/resolve`)
+      .set('Authorization', `Bearer ${admin.accessToken}`).send({ succeeded: true, note: 'Gateway statement shows 21,000 received' }).expect(200)).body;
+    expect(resolved).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });
+
+    const unknown = gatewayCallback({ ...success(order, gatewayRef), requestRefNo: 'KDL-999999999', requestBillNo: 'KDL-999999999', jamiiSrvBillRef: 'JLNOPE' });
+    expect((await callback(unknown.packet, unknown.signature).expect(404)).body).toEqual({ success: false, error: 'payment_not_found' });
+    const unmatched = (await request(app.getHttpServer()).get('/api/v1/admin/payment-results?processing=UNMATCHED')
+      .set('Authorization', `Bearer ${admin.accessToken}`).expect(200)).body;
+    expect(unmatched.items[0]).toMatchObject({ billReference: 'KDL-999999999', processing: 'UNMATCHED' });
+  });
+
+  it('card (G4) has no callback: paid on the card page, settled by G5 when the app checks', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const card = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'CARD' }).expect(201)).body;
+    expect(card).toMatchObject({ status: 'SENT', redirectUrl: `https://card.example.test/pay/${gatewayRef}` });
+    expect(String(gw.received.find((r) => r.path === '/ecom/payments/card_network')!.body.eco_returnUrl).endsWith(`/api/v1/pay/return?a=${card.id}`)).toBe(true);
+    expect((await as(app, buyer).post(`/api/v1/payments/${card.id}/check`).expect(200)).body.status).toBe('SENT');
+    gw.pay(gatewayRef);
+    expect((await as(app, buyer).post(`/api/v1/payments/${card.id}/check`).expect(200)).body).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });
+  });
+});

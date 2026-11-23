@@ -25,6 +25,23 @@ describe('push text', () => {
   });
 });
 
+describe('order push text (design §12)', () => {
+  const order = { number: 2051, totalTzs: 21000, shopName: 'Duka Bora' };
+  const types = ['ORDER_PAID', 'PAYMENT_RECEIVED', 'ORDER_READY', 'ORDER_SENT', 'ORDER_DELIVERED', 'ORDER_COMPLETED', 'ORDER_CANCELLED',
+    'ORDER_PROBLEM', 'REFUND_OWED', 'DELIVERY_ASSIGNED', 'DELIVERY_FAILED', 'HANDOVER_LOCKED'] as const;
+
+  it('names the order in every type and language', () => {
+    for (const lang of ['en', 'sw'] as const) for (const type of types) expect(pushText(type, 'juma', lang, order).body).toContain('#2051');
+    expect(pushText('ORDER_PAID', 'juma', 'en', order).body).toBe('New order #2051 — TSh 21,000 paid');
+    expect(pushText('PAYMENT_RECEIVED', 'juma', 'sw', order).body).toBe('Malipo ya oda #2051 yamepokelewa');
+  });
+
+  it('names the shop that added an agent, or the person when the shop is gone', () => {
+    expect(pushText('AGENT_INVITED', 'juma', 'en', order).body).toBe('Duka Bora added you as a delivery agent');
+    expect(pushText('AGENT_INVITED', 'juma', 'en', { number: null, totalTzs: null, shopName: null }).body).toBe('juma added you as a delivery agent');
+  });
+});
+
 describe('chat push text (BR-CH-02, 04)', () => {
   it('shows the sender and what they sent; a request only names them', () => {
     expect(messagePushText({ sender: 'juma', kind: 'TEXT', body: 'Habari', isRequest: false }, 'en')).toEqual({ title: 'juma', body: 'Habari' });

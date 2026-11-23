@@ -53,10 +53,14 @@ export class NotificationActor {
 export class Notification {
   @ApiProperty() id!: string;
   @ApiProperty({
-    enum: ['FOLLOW', 'LIKE', 'COMMENT', 'REPLY', 'FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'SELLER_APPROVED', 'SELLER_REJECTED'],
+    enum: ['FOLLOW', 'LIKE', 'COMMENT', 'REPLY', 'FOLLOW_REQUEST', 'FOLLOW_ACCEPTED', 'SELLER_APPROVED', 'SELLER_REJECTED',
+      'ORDER_PAID', 'PAYMENT_RECEIVED', 'ORDER_READY', 'ORDER_SENT', 'ORDER_DELIVERED', 'ORDER_COMPLETED', 'ORDER_CANCELLED',
+      'ORDER_PROBLEM', 'REFUND_OWED', 'AGENT_INVITED', 'DELIVERY_ASSIGNED', 'DELIVERY_FAILED', 'HANDOVER_LOCKED'],
     description: 'REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to '
       + 'follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); '
-      + 'SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)',
+      + 'SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell); '
+      + 'ORDER_* , PAYMENT_RECEIVED, REFUND_OWED, DELIVERY_*, HANDOVER_LOCKED: about the order in orderId (design §12); '
+      + 'AGENT_INVITED: shopName added you as a delivery agent (open Deliveries)',
   }) type!: string;
   @ApiProperty({ type: NotificationActor }) actor!: NotificationActor;
   @ApiProperty({ nullable: true, type: String }) postId!: string | null;
@@ -64,6 +68,9 @@ export class Notification {
   @ApiProperty({ nullable: true, type: String }) commentId!: string | null;
   @ApiProperty({ nullable: true, type: String, description: 'First 100 characters of the comment' }) commentExcerpt!: string | null;
   @ApiProperty({ description: 'false: the post or comment was deleted or hidden ("no longer available")' }) targetAvailable!: boolean;
+  @ApiProperty({ nullable: true, type: String, description: 'Order notifications: the order to open' }) orderId!: string | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'Shown as #2051' }) orderNumber!: number | null;
+  @ApiProperty({ nullable: true, type: String, description: 'The shop of the order, or the shop that added you as an agent' }) shopName!: string | null;
   @ApiProperty() read!: boolean;
   @ApiProperty() createdAt!: string;
 }

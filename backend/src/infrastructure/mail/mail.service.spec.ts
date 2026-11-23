@@ -1,6 +1,5 @@
 import { Logger } from '@nestjs/common';
 import nodemailer from 'nodemailer';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '../../config/app-config.js';
 import { MailService } from './mail.service.js';
 

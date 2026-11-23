@@ -1,6 +1,5 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
-import { describe, expect, it } from 'vitest';
 import { REDACT_PATHS } from './logging.module.js';
 import { REDACTED, scrub, scrubLogLine } from './scrub.js';
 

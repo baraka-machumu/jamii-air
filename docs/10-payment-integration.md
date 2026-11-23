@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
-| **Status** | Draft for the owner and engineering. Not implemented. |
+| **Version** | 1.1 (2026-11-23: built in the API against the fake provider and a gateway stand-in, tracker P2; §6 settings as built; §11) · 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
+| **Status** | Built in the API (tracker P2), tested against the ordering platform's PHP and a gateway stand-in. Not yet used against the real gateway: that waits for Kidili's own credentials and the answers to §10 (tracker P0.2–P0.4, P6.2). |
 | **Reads with** | [11 Payment, cart and delivery design](11-payment-design.md) · [12 Payment security](12-payment-security.md) · [Tracker K6 payments and delivery](backlog/k6-payments-delivery.md) |
 | **Source studied** | The Jamii ordering platform (`My-Tasks/projects/ordering`, release 1.13.5): `backend/app/Services/BillPaymentClient/*`, `Services/Payments/*`, `Services/Billing/OrderBillSubmitter.php`, `PaymentCallbackController`, `DataTransferObjects/CallbackData.php`, `config/services.php`, `backend/docs/PAYMENT_CALLBACK.md`, and the *Jamii Wezesha Integration API Guide v1.0* |
 
@@ -124,8 +124,12 @@ everywhere, and the first UAT task is to prove the gateway accepts Kidili's chec
 
 **Cross-language tests.** Before any call goes to the gateway, the Kidili envelope code is tested
 against the ordering platform's PHP: a packet made by PHP opens in Node, and a packet made by Node
-opens with PHP's `decryptPacket` (tracker P1.3). This is the cheapest way to catch a padding, hash
-or encoding mismatch.
+opens with PHP's `decryptPacket` (tracker P2.1). This is the cheapest way to catch a padding, hash
+or encoding mismatch. **Done 2026-11-23:** `scripts/payments/php-envelope.php` runs the ordering
+platform's own `PayloadCryptoService`, unchanged, with test keys; its packet is the fixture
+`test/fixtures/jamii/php-callback.json`, and `jamii-envelope.spec.ts` opens it and agrees on the
+signature and checksum. The other direction runs when `ORDERING_BACKEND_DIR` points at the ordering
+repo's backend folder (passed 2026-11-23, PHP 8.0 with phpseclib 3.0.52).
 
 ### 3.4 Clock
 
@@ -341,7 +345,10 @@ start on a bad value). Files hold keys; the variables hold paths.
 
 | Variable | Example / default | Notes |
 |---|---|---|
-| `PAYMENTS_PROVIDER` | `fake` | `fake` (local, tests, and UAT until the gateway credentials arrive) or `jamii` |
+| `PAYMENTS_PROVIDER` | `fake` (`off` in production) | `fake` (local, tests, and UAT until the gateway credentials arrive), `jamii`, or `off` (no payments: no channels, checkout answers 503). `fake` is refused in production |
+| `FAKE_PAYMENT_DELAY_MS` | `3000` | How long the fake waits before it calls back (§11) |
+| `PAYMENT_CHANNELS` | all | What `GET /payments/channels` offers (§5); CARD only when the card settings are set |
+| `JAMII_STATUS_QUERY_ALL_CHANNELS` | `false` | Ask G5 about push and QR payments too, and reconcile hourly; only once Q-G4 is answered yes |
 | `JAMII_GW_BASE_URL` | `http://10.26.203.99:8444` | G1, G3 |
 | `JAMII_GW_PUSH_BASE_URL` | same | G2 |
 | `JAMII_GW_CLIENT_ID`, `JAMII_GW_CLIENT_SECRET`, `JAMII_GW_KID` | from the gateway team | Kidili's own; secret ≥ 32 characters |
@@ -350,12 +357,13 @@ start on a bad value). Files hold keys; the variables hold paths.
 | `JAMII_GW_FSP_CODE` | `501` | G2 |
 | `JAMII_CALLBACK_URL` | `https://api.<domain>/api/v1/payments/callback` | Must be reachable **from the gateway's network** (Q-G1) |
 | `JAMII_CALLBACK_CLIENT_ID`, `JAMII_CALLBACK_CLIENT_SECRET`, `JAMII_CALLBACK_KID` | from the gateway team | Separate from the outbound set |
-| `JAMII_CALLBACK_PRIVATE_KEY_FILE` | `/run/secrets/jamii_callback_private.pem` | Ours; we give the gateway team the matching public key |
+| `JAMII_CALLBACK_PRIVATE_KEY_FILE` | `/run/secrets/jamii_callback_private.pem` | Ours; we give the gateway team the matching public key. Made with `npm run payments:callback-key -- <dir> <kid>` (RSA 3072, mode 0400) |
+| `JAMII_CALLBACK_PREVIOUS_KID`, `JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE` | empty | Only during a key rotation (security doc SP-10): the old key stays loaded until the gateway has switched |
 | `JAMII_CALLBACK_ALLOWED_IPS` | the gateway's address(es) | **Required** when the provider is `jamii` (security doc SP-03) |
 | `JAMII_CALLBACK_REPLAY_WINDOW_S` | `300` | Not switchable off |
-| `CARD_GW_BASE_URL` | `https://selfcare.kimtandao.co.tz/` | G4, G5 |
+| `CARD_GW_BASE_URL` | `https://selfcare.kimtandao.co.tz/` | G4, G5; https required in production. The three card settings are all set or none (then no card, and no G5) |
 | `CARD_GW_MERCHANT_CODE`, `CARD_GW_API_KEY` | from the gateway team | Kidili's own merchant code (**To confirm**, Q-G6) |
-| `PAYMENT_RETURN_BASE_URL` | `https://api.<domain>/pay/return` | The card page sends the buyer here (design §5.3) |
+| `PAYMENT_RETURN_BASE_URL` | `PUBLIC_WEB_URL` + `/api/v1/pay/return` | The card page sends the buyer here (design §5.3); under `/api/v1` so it reaches the API through the same nginx location |
 
 Unlike the ordering platform, there is **no** switch to turn signature, checksum or replay checks off.
 For local work and tests the `fake` provider stands in, and a local **gateway stand-in** (a small
@@ -424,3 +432,33 @@ To be answered before the real adapter goes to UAT (tracker P0.4). Until then, t
 | Q-G9 | Are there fees per payment, who pays them, and does the seller see the full bill amount? | Shown to sellers; D-22 commission later | Ask before production |
 | Q-G10 | Will the gateway move to HTTPS on `10.26.203.99:8444`? | Headers and the signature travel in clear on HTTP | Accept on the private network for UAT; required before production (security doc §5) |
 | Q-G11 | Does a callback come for each failed or cancelled prompt, or only for success? | Decides how a push times out | Time out after 3 minutes, then re-query |
+
+## 11. As built (tracker P2, 2026-11-23)
+
+| Piece | Where |
+|---|---|
+| Envelope, signature, canonical JSON, checksum (§3) | `backend/src/infrastructure/payments/jamii-envelope.ts` |
+| Reading a callback, both shapes and every outcome word (§4.6); MSISDN normalising | `…/payments/callback-fields.ts` |
+| The provider interface, typed errors (`ProviderRefused`, `ProviderUnavailable`, `CallbackRefused`) | `…/payments/payment-provider.ts` |
+| G1–G5 and opening G6 (15 s timeouts, one card token in Redis renewed once on 401, a circuit breaker of 5 failures / 60 s, masked logs) | `…/payments/jamii-gateway.provider.ts` |
+| The fake | `…/payments/fake-payment.provider.ts` |
+| The callback, the card return page and the fake's test page | `backend/src/modules/payments/payment-callback.controller.ts` |
+| A gateway stand-in that opens our packets with the gateway's test key and checks our signature and checksum | `backend/test/gateway-stand-in.ts`, used by `jamii-gateway.provider.spec.ts` and `test/payments-gateway.e2e-spec.ts` |
+
+**The fake** (local, tests, UAT until the credentials arrive): a bill is ready at once (one whose
+amount ends in 999 is refused, to test the retry). A push decides by the last digit of the number:
+0 refused at once ("Invalid MSISDN format"), 1 a FAILED callback, 2 no callback (it times out), 3 a
+success for the wrong amount (held for an admin), anything else a success, each after
+`FAKE_PAYMENT_DELAY_MS`. Card opens a test page on the API with Pay and Fail; card has no callback,
+so the result is found by G5 as with the real card host. The QR text carries the same page's
+address; Pay there sends a callback, as a scan would. `GET /payments/channels` says `testMode: true`.
+The callback route accepts the fake's plain body only from the machine itself.
+
+**What the callback answers** is §4.6 exactly. Every check happens before the database is touched:
+source address (401), envelope (422 for missing fields, 400 for a bad key, HMAC or ciphertext),
+signature with `client_id` and `timestamp` from the decrypted body (401; also when `client_id` is not
+the gateway's), checksum when present (401), timestamp within the window (409), references present
+(422). The log line for a refusal names the reason and the source address; the answer never does.
+
+**Not built yet:** the real gateway has not been called. The first UAT run checks Q-G1 (can it reach
+us), Q-G2 (does it accept our checksum) and Q-G3 (the expiry's time zone) with a small payment.

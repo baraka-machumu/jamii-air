@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { ConfigError, loadConfig } from './app-config.js';
@@ -140,6 +141,61 @@ describe('loadConfig', () => {
       // Untrusted: the header is ignored, so a client cannot claim another IP.
       expect(await ipSeen(loadConfig({ ...valid }).trustProxy)).not.toBe('203.0.113.7');
       expect(await ipSeen(loadConfig({ ...valid, TRUST_PROXY: '10.0.0.0/8' }).trustProxy)).not.toBe('203.0.113.7');
+    });
+  });
+  describe('payments (integration §6; security doc SP-01, SP-03, SP-09)', () => {
+    const keys = join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'jamii');
+    const jamii = {
+      ...valid,
+      PAYMENTS_PROVIDER: 'jamii',
+      JAMII_GW_BASE_URL: 'http://10.26.203.99:8444',
+      JAMII_GW_CLIENT_ID: 'kidili',
+      JAMII_GW_CLIENT_SECRET: 'g'.repeat(32),
+      JAMII_GW_KID: 'kidili-1',
+      JAMII_GW_PUBLIC_KEY_FILE: join(keys, 'gateway-test-public.pem'),
+      JAMII_GW_CHANNEL_ID: '7',
+      JAMII_GW_EXT_SYSTEM_CODE: 'KDL',
+      JAMII_GW_REQUESTED_BY_CODE: 'KDL01',
+      JAMII_CALLBACK_URL: 'https://api.kidili.example/api/v1/payments/callback',
+      JAMII_CALLBACK_CLIENT_ID: 'gateway',
+      JAMII_CALLBACK_CLIENT_SECRET: 'h'.repeat(32),
+      JAMII_CALLBACK_KID: 'kidili-callback-1',
+      JAMII_CALLBACK_PRIVATE_KEY_FILE: join(keys, 'callback-test-private.pem'),
+      JAMII_CALLBACK_ALLOWED_IPS: '10.26.203.99',
+    };
+
+    it('uses the fake locally and nothing in production, and never the fake there', () => {
+      expect(loadConfig(valid).payments).toMatchObject({ provider: 'fake', jamii: null });
+      expect(loadConfig(valid).payments.channels).toContain('CARD');
+      expect(loadConfig({ ...valid, NODE_ENV: 'production' }).payments).toMatchObject({ provider: 'off', channels: [] });
+      expect(problems({ ...valid, NODE_ENV: 'production', PAYMENTS_PROVIDER: 'fake' })).toContain('PAYMENTS_PROVIDER cannot be fake in production');
+    });
+
+    it('loads the gateway settings and keys; without the card settings there is no card', () => {
+      const p = loadConfig(jamii).payments;
+      expect(p.provider).toBe('jamii');
+      expect(p.jamii).toMatchObject({ pushBaseUrl: 'http://10.26.203.99:8444', fspCode: '501', replayWindowS: 300, card: null });
+      expect([...p.jamii!.callbackKeys.keys()]).toEqual(['kidili-callback-1']);
+      expect(p.channels).not.toContain('CARD');
+      expect(loadConfig({ ...jamii, CARD_GW_BASE_URL: 'https://selfcare.example/', CARD_GW_MERCHANT_CODE: 'M1', CARD_GW_API_KEY: 'k' })
+        .payments.channels).toContain('CARD');
+    });
+
+    it('refuses to start without the allowlist, with a short secret, a missing key file or a switched-off replay window', () => {
+      expect(problems({ ...jamii, JAMII_CALLBACK_ALLOWED_IPS: '' })).toContain('JAMII_CALLBACK_ALLOWED_IPS is required when PAYMENTS_PROVIDER=jamii (SP-03)');
+      expect(problems({ ...jamii, JAMII_GW_CLIENT_SECRET: 'short' })).toContain('JAMII_GW_CLIENT_SECRET must be at least 32 characters');
+      expect(problems({ ...jamii, JAMII_CALLBACK_CLIENT_SECRET: jamii.JAMII_GW_CLIENT_SECRET }))
+        .toContain('JAMII_GW_CLIENT_SECRET and JAMII_CALLBACK_CLIENT_SECRET must differ');
+      expect(problems({ ...jamii, JAMII_CALLBACK_PRIVATE_KEY_FILE: join(keys, 'missing.pem') }).join()).toMatch(/JAMII_CALLBACK_PRIVATE_KEY_FILE cannot be read/);
+      expect(problems({ ...jamii, JAMII_GW_PUBLIC_KEY_FILE: join(keys, 'callback-test-private.pem') })).toEqual([]); // a private key file holds the public key too
+      expect(problems({ ...jamii, JAMII_CALLBACK_REPLAY_WINDOW_S: '0' })).toContain('JAMII_CALLBACK_REPLAY_WINDOW_S must be 30–900 (it cannot be switched off)');
+      expect(problems({ ...jamii, CARD_GW_API_KEY: 'k' })).toContain('CARD_GW_BASE_URL, CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or none');
+      expect(problems({ ...valid, PAYMENTS_PROVIDER: 'jamii' }).length).toBeGreaterThan(10);
+    });
+
+    it('offers only the channels listed', () => {
+      expect(loadConfig({ ...valid, PAYMENT_CHANNELS: 'mpesa, card' }).payments.channels).toEqual(['MPESA', 'CARD']);
+      expect(problems({ ...valid, PAYMENT_CHANNELS: 'MPESA,BITCOIN' })).toContain('PAYMENT_CHANNELS has unknown channel(s): BITCOIN');
     });
   });
 });

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.0 (2026-11-20: first version, written before any code; nothing built yet) |
+| **Version** | 1.1 (2026-11-23: the API built (tracker P2); SP-01 the fake's test path as built; §6.1 two checks done) · 1.0 (2026-11-20: first version, written before any code; nothing built yet) |
 | **Scope** | The cart, checkout, payments through the Jamii billing gateway (push, card, QR), the payment callback, real-time payment and delivery events, delivery agents and their location |
 | **Against** | OWASP API Security Top 10 (2023), TRD §11 (SE-01…11), Schema §9 (SR-01…07), the [security review](09-security-review.md) |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [11 Payment, cart and delivery design](11-payment-design.md) · [Tracker](backlog/k6-payments-delivery.md) |
@@ -59,7 +59,7 @@ callback public key, which is not secret, so decrypting it proves nothing about 
 (integration §3.2). Only the `signature` header, an HMAC with the callback secret, does. It is
 checked on every callback, in constant time, after decryption, with `client_id` and `timestamp`
 from the decrypted body. There is **no setting to switch it off**; the `fake` provider has its own
-test-only path that the API refuses to load when `NODE_ENV=production`. A missing or wrong
+test-only path that the API refuses to load when `NODE_ENV=production`. As built: `PAYMENTS_PROVIDER=fake` is refused in production (the default there is `off`), and the fake's plain callback body is accepted only from the machine itself. A missing or wrong
 signature → 401, logged with the source address and a short fingerprint of the configured secret
 (never the secret), as the ordering platform does.
 
@@ -205,9 +205,9 @@ HTTPS request (Q-G10).
 
 - [ ] Kidili's own gateway credentials and keys received; none of the ordering platform's reused
 - [ ] Our callback public key given to the gateway team with its `kid`; the private key only on the host, 0400
-- [ ] Envelope tests pass against PHP-made packets both ways
-- [ ] The gateway stand-in e2e suite passes, including forged, replayed, duplicate and mismatched callbacks
-- [ ] `JAMII_CALLBACK_ALLOWED_IPS` set; a callback from another address is refused (tested)
+- [x] Envelope tests pass against PHP-made packets both ways (2026-11-23, tracker P2.1)
+- [x] The gateway stand-in e2e suite passes, including forged, replayed, duplicate and mismatched callbacks (2026-11-23, `payments-gateway.e2e-spec.ts`)
+- [ ] `JAMII_CALLBACK_ALLOWED_IPS` set; a callback from another address is refused (tested: the refusal is in `jamii-gateway.provider.spec.ts`; the setting waits for the gateway's addresses)
 - [ ] chrony running on the UAT host; offset under 2 s
 - [ ] Logs checked after a test payment: no secret, token, full phone number or decrypted callback
 - [ ] A small real payment on the owner's phone settles; a declined prompt fails cleanly; a second push after success is refused

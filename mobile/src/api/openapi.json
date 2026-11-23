@@ -4218,6 +4218,1382 @@
         ]
       }
     },
+    "/api/v1/cart": {
+      "get": {
+        "operationId": "CartController_cart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cart"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My cart, grouped by shop, with what changed since each line was added (design §4.1)",
+        "tags": [
+          "cart"
+        ]
+      },
+      "delete": {
+        "operationId": "CartController_clear",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "required": true,
+            "in": "query",
+            "description": "Empty this shop’s group",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedCart"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Empty one shop’s group",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/api/v1/cart/items/{optionId}": {
+      "put": {
+        "operationId": "CartController_setItem",
+        "parameters": [
+          {
+            "name": "optionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItemState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set how many of a product option are in the cart (1–99; 0 removes it)",
+        "tags": [
+          "cart"
+        ]
+      },
+      "delete": {
+        "operationId": "CartController_removeItem",
+        "parameters": [
+          {
+            "name": "optionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartItemState"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a line",
+        "tags": [
+          "cart"
+        ]
+      }
+    },
+    "/api/v1/checkout": {
+      "post": {
+        "operationId": "OrdersController_checkout",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A repeat returns the same order",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check out one shop: an order awaiting payment, its stock held for 30 minutes, and its bill (design §5.2)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "OrdersController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": true,
+            "in": "query",
+            "description": "My orders, or My shop → Orders",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "buyer",
+                "seller"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated: AWAITING_PAYMENT, PAID, READY_FOR_PICKUP, SENT, DELIVERED, COMPLETED, CANCELLED, PROBLEM_RAISED, REFUNDED",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My orders (role=buyer) or my shop’s (role=seller), newest first",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An order: for its buyer, its seller, or the agent delivering it",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/events": {
+      "get": {
+        "operationId": "OrdersController_events",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "The last seq the app has",
+            "schema": {
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEvents"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The timeline after a seq: how the app catches up after a reconnect (design §7.3)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/handover-code": {
+      "get": {
+        "operationId": "OrdersController_handoverCode",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverCode"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The buyer’s 4-digit handover code, until the order is delivered (design §9.4)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/bill/retry": {
+      "post": {
+        "operationId": "OrdersController_retryBill",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the gateway for the bill again when getting it ready failed",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "post": {
+        "operationId": "OrdersController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The buyer cancels an unpaid order: the stock is released at once",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/ready": {
+      "post": {
+        "operationId": "OrdersController_ready",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller: a paid pick-up order is ready; the buyer is told",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/seller-cancel": {
+      "post": {
+        "operationId": "OrdersController_sellerCancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller cancels a paid order with a reason; the refund is owed to the buyer (design §10)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/received": {
+      "post": {
+        "operationId": "OrdersController_received",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The buyer: I received it — the order completes",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/problem": {
+      "post": {
+        "operationId": "OrdersController_problem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The buyer reports a problem with a paid order; the seller and the portal see it",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/payments/channels": {
+      "get": {
+        "operationId": "PaymentsController_channels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentChannels"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The ways to pay offered now (integration §5); switched on and off on the server",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/payments": {
+      "post": {
+        "operationId": "PaymentsController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A repeat returns the same attempt, and prompts no one again",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pay an order: a PIN prompt on the phone, the card page, or the QR (design §5.3). One at a time per order",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A payment attempt: the pay screen polls it every 5 s besides the live event (design §7.3)",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/check": {
+      "post": {
+        "operationId": "PaymentsController_check",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Back from the card page, or \"I’ve paid\": the API asks the gateway; coming back proves nothing (SP-17)",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/me/shop/agents": {
+      "get": {
+        "operationId": "DeliveriesController_agents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAgents"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My shop → Delivery agents",
+        "tags": [
+          "deliveries"
+        ]
+      },
+      "post": {
+        "operationId": "DeliveriesController_invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAgentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitedAgent"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a delivery agent by username: they are invited and accept or decline (up to 20 per shop)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/me/shop/agents/{userId}": {
+      "delete": {
+        "operationId": "DeliveriesController_remove",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedAgent"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an agent; their open deliveries come back to the shop",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/me/agent-invites": {
+      "get": {
+        "operationId": "DeliveriesController_myShops",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentShops"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shops that added me as a delivery agent, and their invitations",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/me/agent-invites/{sellerId}/accept": {
+      "post": {
+        "operationId": "DeliveriesController_accept",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInviteAnswer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a shop’s invitation to deliver for it",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/me/agent-invites/{sellerId}/decline": {
+      "post": {
+        "operationId": "DeliveriesController_decline",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInviteAnswer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline it, or stop delivering for that shop",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/me/deliveries": {
+      "get": {
+        "operationId": "DeliveriesController_mine",
+        "parameters": [
+          {
+            "name": "all",
+            "required": false,
+            "in": "query",
+            "description": "Include finished deliveries (default: open ones only)",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDeliveries"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deliveries assigned to me: address and phone only while the delivery is open (SP-08)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/assign": {
+      "post": {
+        "operationId": "DeliveriesController_assign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller hands a paid delivery order to an agent ({ agentId }) or delivers it ({ self: true })",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/mark-sent": {
+      "post": {
+        "operationId": "DeliveriesController_markSent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller sent it without the app: no live location; the handover code still closes the order",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/handover/unlock": {
+      "post": {
+        "operationId": "DeliveriesController_unlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller unlocks the handover after five wrong codes",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/location": {
+      "get": {
+        "operationId": "DeliveriesController_location",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryLocation"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where the parcel was last seen, while on the way: for the buyer and the seller only (SP-15)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{orderId}/collected": {
+      "post": {
+        "operationId": "DeliveriesController_collected",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The agent: I’ve collected it — the order is SENT",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{orderId}/start": {
+      "post": {
+        "operationId": "DeliveriesController_start",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The agent: Start trip — location sharing begins (foreground only, P-5)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{orderId}/locations": {
+      "post": {
+        "operationId": "DeliveriesController_locations",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationsKept"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A batch of up to 20 positions while on the way (every 15 s or 50 m)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{orderId}/handover": {
+      "post": {
+        "operationId": "DeliveriesController_handover",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverResult"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The buyer’s 4-digit code marks it delivered; five wrong codes lock it (SP-16)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/v1/deliveries/{orderId}/failed": {
+      "post": {
+        "operationId": "DeliveriesController_failed",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The agent couldn’t deliver, and says why; the seller assigns it again or cancels",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -6525,6 +7901,495 @@
           "admin"
         ]
       }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "operationId": "AdminOrdersController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AWAITING_PAYMENT",
+                "PAID",
+                "READY_FOR_PICKUP",
+                "SENT",
+                "DELIVERED",
+                "COMPLETED",
+                "CANCELLED",
+                "PROBLEM_RAISED",
+                "REFUNDED"
+              ]
+            }
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Order number, buyer or seller username, or shop name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shops → Orders: by state, flag or search, newest first",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}": {
+      "get": {
+        "operationId": "AdminOrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "An order: items, people, timeline, bill, attempts (masked gateway request and answer), callbacks, delivery",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/locations": {
+      "post": {
+        "operationId": "AdminOrdersController_locations",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderLocations"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The agent’s location trail: only after a problem was raised; every look is audited (SP-15, SP-19)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/problem/decide": {
+      "post": {
+        "operationId": "AdminOrdersController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideProblemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderChange"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decide a problem: REFUNDED (the seller refunded) or COMPLETED",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/refund-recorded": {
+      "post": {
+        "operationId": "AdminOrdersController_refund",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderChange"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The seller refunded the buyer (Refund owed is cleared)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/orders/{id}/handover/unlock": {
+      "post": {
+        "operationId": "AdminOrdersController_unlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderChange"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlock a handover locked after five wrong codes",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "operationId": "AdminOrdersController_payments",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "HELD: waiting for review",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CREATED",
+                "SENT",
+                "PENDING_CONFIRMATION",
+                "SUCCEEDED",
+                "FAILED",
+                "EXPIRED",
+                "SUPERSEDED",
+                "HELD"
+              ]
+            }
+          },
+          {
+            "name": "flag",
+            "required": false,
+            "in": "query",
+            "description": "DOUBLE_PAID, REFUND_OWED: the order’s flag",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shops → Payments: attempts by state (HELD waits for review) or the order’s flag (DOUBLE_PAID, REFUND_OWED)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/payment-results": {
+      "get": {
+        "operationId": "AdminOrdersController_results",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "processing",
+            "required": false,
+            "in": "query",
+            "description": "UNMATCHED: callbacks for no bill of ours",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "APPLIED",
+                "NO_CHANGE",
+                "HELD",
+                "UNMATCHED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentResultPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Every callback and status answer, applied or not (UNMATCHED: for no bill of ours)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/payments/{id}/resolve": {
+      "post": {
+        "operationId": "AdminOrdersController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentResolution"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve a held payment after checking the gateway’s record: settle it or fail it",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -7996,9 +9861,22 @@
               "FOLLOW_REQUEST",
               "FOLLOW_ACCEPTED",
               "SELLER_APPROVED",
-              "SELLER_REJECTED"
+              "SELLER_REJECTED",
+              "ORDER_PAID",
+              "PAYMENT_RECEIVED",
+              "ORDER_READY",
+              "ORDER_SENT",
+              "ORDER_DELIVERED",
+              "ORDER_COMPLETED",
+              "ORDER_CANCELLED",
+              "ORDER_PROBLEM",
+              "REFUND_OWED",
+              "AGENT_INVITED",
+              "DELIVERY_ASSIGNED",
+              "DELIVERY_FAILED",
+              "HANDOVER_LOCKED"
             ],
-            "description": "REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)"
+            "description": "REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell); ORDER_* , PAYMENT_RECEIVED, REFUND_OWED, DELIVERY_*, HANDOVER_LOCKED: about the order in orderId (design §12); AGENT_INVITED: shopName added you as a delivery agent (open Deliveries)"
           },
           "actor": {
             "$ref": "#/components/schemas/NotificationActor"
@@ -8025,6 +9903,21 @@
             "type": "boolean",
             "description": "false: the post or comment was deleted or hidden (\"no longer available\")"
           },
+          "orderId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Order notifications: the order to open"
+          },
+          "orderNumber": {
+            "type": "number",
+            "nullable": true,
+            "description": "Shown as #2051"
+          },
+          "shopName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The shop of the order, or the shop that added you as an agent"
+          },
           "read": {
             "type": "boolean"
           },
@@ -8041,6 +9934,9 @@
           "commentId",
           "commentExcerpt",
           "targetAvailable",
+          "orderId",
+          "orderNumber",
+          "shopName",
           "read",
           "createdAt"
         ]
@@ -10769,6 +12665,1617 @@
           "suspended"
         ]
       },
+      "CartLine": {
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "optionLabel": {
+            "type": "string"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductCover"
+              }
+            ]
+          },
+          "priceTzs": {
+            "type": "number",
+            "description": "The price now"
+          },
+          "addedPriceTzs": {
+            "type": "number",
+            "description": "The price the buyer last saw"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "stockLeft": {
+            "type": "number"
+          },
+          "flags": {
+            "type": "array",
+            "description": "What changed since it was added; checkout waits until none",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NOT_ON_SALE",
+                "OUT_OF_STOCK",
+                "NOT_ENOUGH_STOCK",
+                "PRICE_CHANGED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "optionId",
+          "productId",
+          "name",
+          "optionLabel",
+          "cover",
+          "priceTzs",
+          "addedPriceTzs",
+          "quantity",
+          "stockLeft",
+          "flags"
+        ]
+      },
+      "CartShop": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryFeeTzs": {
+            "type": "number",
+            "description": "Once per order"
+          },
+          "pickupAvailable": {
+            "type": "boolean",
+            "description": "The shop offers pick-up and every product here allows it"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "itemsTzs": {
+            "type": "number",
+            "description": "Current prices; lines off sale or out of stock left out"
+          },
+          "lineCount": {
+            "type": "number"
+          },
+          "canCheckout": {
+            "type": "boolean",
+            "description": "No line flagged and the shop can take payments"
+          }
+        },
+        "required": [
+          "sellerId",
+          "shopName",
+          "username",
+          "avatarUrl",
+          "deliveryFeeTzs",
+          "pickupAvailable",
+          "lines",
+          "itemsTzs",
+          "lineCount",
+          "canCheckout"
+        ]
+      },
+      "Cart": {
+        "type": "object",
+        "properties": {
+          "shops": {
+            "description": "Grouped by shop, the shop most recently added to first (P-1: checkout per shop)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartShop"
+            }
+          },
+          "lineCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shops",
+          "lineCount"
+        ]
+      },
+      "CartItemDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 99,
+            "description": "0 removes the line. Setting it again accepts a changed price"
+          }
+        },
+        "required": [
+          "quantity"
+        ]
+      },
+      "CartItemState": {
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "lineCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "optionId",
+          "quantity",
+          "lineCount"
+        ]
+      },
+      "ClearedCart": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "removed"
+        ]
+      },
+      "AddressDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300,
+            "example": "Mtaa wa Uhuru 12, Kariakoo"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "landmark": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "lat": {
+            "type": "number",
+            "description": "Delivery pin"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "CheckoutDto": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "fulfilment": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ]
+          },
+          "address": {
+            "description": "Required for DELIVERY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressDto"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "example": "0754 123 456",
+            "description": "For the agent or shop to call; any usual way of writing a Tanzanian mobile number"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "sellerId",
+          "fulfilment",
+          "phone"
+        ]
+      },
+      "OrderAddress": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          },
+          "landmark": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "optionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "optionLabel": {
+            "type": "string"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductCover"
+              }
+            ]
+          },
+          "priceTzs": {
+            "type": "number",
+            "description": "Frozen at checkout"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productId",
+          "optionId",
+          "name",
+          "optionLabel",
+          "cover",
+          "priceTzs",
+          "quantity"
+        ]
+      },
+      "OrderShop": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "sellerId",
+          "shopName"
+        ]
+      },
+      "OrderPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "avatarUrl"
+        ]
+      },
+      "OrderDelivery": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNASSIGNED",
+              "ASSIGNED",
+              "COLLECTED",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "agent": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPerson"
+              }
+            ]
+          },
+          "agentIsSeller": {
+            "type": "boolean",
+            "description": "The seller delivers it themselves"
+          },
+          "assignedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "collectedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "failedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "failReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "agent",
+          "agentIsSeller",
+          "assignedAt",
+          "collectedAt",
+          "startedAt",
+          "deliveredAt",
+          "failedAt",
+          "failReason"
+        ]
+      },
+      "OrderBill": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ISSUED",
+              "PAID",
+              "FAILED",
+              "CANCELLED"
+            ],
+            "description": "PENDING: \"Getting your payment ready…\""
+          },
+          "reference": {
+            "type": "string",
+            "example": "KDL-2051"
+          },
+          "qrPayload": {
+            "type": "string",
+            "nullable": true,
+            "description": "Scan to pay with any banking or wallet app (P-2)"
+          },
+          "amountTzs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "reference",
+          "qrPayload",
+          "amountTzs"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number",
+            "description": "Shown as #2051"
+          },
+          "myRole": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "SELLER",
+              "AGENT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "fulfilment": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "itemsTzs": {
+            "type": "number"
+          },
+          "deliveryTzs": {
+            "type": "number"
+          },
+          "totalTzs": {
+            "type": "number"
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddress"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentDueAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "readyAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledBy": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "BUYER",
+              "SELLER",
+              "AGENT",
+              "SYSTEM",
+              "ADMIN"
+            ]
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "problemAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "problemDetails": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          },
+          "shop": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderShop"
+              }
+            ]
+          },
+          "buyer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPerson"
+              }
+            ]
+          },
+          "delivery": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderDelivery"
+              }
+            ]
+          },
+          "bill": {
+            "nullable": true,
+            "description": "The buyer only",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderBill"
+              }
+            ]
+          },
+          "handoverAvailable": {
+            "type": "boolean",
+            "description": "The buyer can show the handover code (GET /orders/:id/handover-code)"
+          },
+          "lastSeq": {
+            "type": "number",
+            "nullable": true,
+            "description": "The newest event: listen from here, catch up with GET /orders/:id/events?after="
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "myRole",
+          "status",
+          "fulfilment",
+          "flags",
+          "itemsTzs",
+          "deliveryTzs",
+          "totalTzs",
+          "address",
+          "phone",
+          "note",
+          "paymentDueAt",
+          "paidAt",
+          "readyAt",
+          "sentAt",
+          "deliveredAt",
+          "completedAt",
+          "cancelledAt",
+          "cancelledBy",
+          "cancelReason",
+          "problemAt",
+          "problemDetails",
+          "refundedAt",
+          "createdAt",
+          "items",
+          "shop",
+          "buyer",
+          "delivery",
+          "bill",
+          "handoverAvailable",
+          "lastSeq"
+        ]
+      },
+      "OrderFirstItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "optionLabel": {
+            "type": "string"
+          },
+          "cover": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductCover"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "optionLabel",
+          "cover",
+          "quantity"
+        ]
+      },
+      "OrderCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "fulfilment": {
+            "type": "string",
+            "enum": [
+              "DELIVERY",
+              "PICKUP"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "totalTzs": {
+            "type": "number"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "firstItem": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderFirstItem"
+              }
+            ]
+          },
+          "shop": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderShop"
+              }
+            ]
+          },
+          "buyer": {
+            "nullable": true,
+            "description": "The seller’s list only",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPerson"
+              }
+            ]
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "UNASSIGNED",
+              "ASSIGNED",
+              "COLLECTED",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "status",
+          "fulfilment",
+          "flags",
+          "totalTzs",
+          "itemCount",
+          "firstItem",
+          "shop",
+          "buyer",
+          "deliveryStatus",
+          "createdAt"
+        ]
+      },
+      "OrderPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderCard"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "OrderEvent": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number",
+            "description": "Increasing per order"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORDER",
+              "PAYMENT",
+              "DELIVERY"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "BUYER",
+              "SELLER",
+              "AGENT",
+              "SYSTEM",
+              "ADMIN"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "status",
+          "actor",
+          "note",
+          "data",
+          "at"
+        ]
+      },
+      "OrderEvents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEvent"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "HandoverCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "4821",
+            "description": "Give it to the agent (or the shop at pick-up) when you have the parcel"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Five wrong codes were typed; the shop must unlock it"
+          }
+        },
+        "required": [
+          "code",
+          "locked"
+        ]
+      },
+      "ReasonDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "The buyer reads it"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "details": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "details"
+        ]
+      },
+      "PaymentChannel": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL",
+              "HALOPESA",
+              "AZAMPESA",
+              "TPESA",
+              "JAMII_WALLET",
+              "CARD",
+              "QR"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "M-Pesa"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PUSH",
+              "CARD",
+              "QR"
+            ],
+            "description": "PUSH: a PIN prompt on the phone; CARD: the card page; QR: scan to pay"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind"
+        ]
+      },
+      "PaymentChannels": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentChannel"
+            }
+          },
+          "testMode": {
+            "type": "boolean",
+            "description": "Payments go to a stand-in, not the real gateway (local and UAT): show a test notice"
+          }
+        },
+        "required": [
+          "channels",
+          "testMode"
+        ]
+      },
+      "StartPaymentDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL",
+              "HALOPESA",
+              "AZAMPESA",
+              "TPESA",
+              "JAMII_WALLET",
+              "CARD",
+              "QR"
+            ]
+          },
+          "msisdn": {
+            "type": "string",
+            "example": "0754 123 456",
+            "description": "For a push: the number to prompt (default: the order’s phone)"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "number"
+          },
+          "orderStatus": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL",
+              "HALOPESA",
+              "AZAMPESA",
+              "TPESA",
+              "JAMII_WALLET",
+              "CARD",
+              "QR"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SENT",
+              "PENDING_CONFIRMATION",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "HELD"
+            ],
+            "description": "SENT: \"Check your phone\" (push) or the card page is open; PENDING_CONFIRMATION: the network is still deciding; SUCCEEDED: paid; FAILED / EXPIRED: \"Didn’t go through\" (send again or change); SUPERSEDED: a newer attempt replaced it; HELD: the payment needs a check by Kidili"
+          },
+          "msisdn": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountTzs": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "The gateway’s words when it refused, e.g. \"Invalid MSISDN format\""
+          },
+          "qrPayload": {
+            "type": "string",
+            "nullable": true,
+            "description": "QR: what to show"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Push: the countdown ends here"
+          },
+          "settledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "redirectUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "CARD, when just started: open this in the phone’s browser"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "orderStatus",
+          "channel",
+          "status",
+          "msisdn",
+          "amountTzs",
+          "message",
+          "qrPayload",
+          "createdAt",
+          "sentAt",
+          "expiresAt",
+          "settledAt",
+          "redirectUrl"
+        ]
+      },
+      "ShopAgent": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "DECLINED",
+              "REMOVED"
+            ]
+          },
+          "invitedAt": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "openDeliveries": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "userId",
+          "username",
+          "displayName",
+          "avatarUrl",
+          "status",
+          "invitedAt",
+          "answeredAt",
+          "openDeliveries"
+        ]
+      },
+      "ShopAgents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopAgent"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "InviteAgentDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "The person’s Kidili username"
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "InvitedAgent": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "DECLINED",
+              "REMOVED"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "status"
+        ]
+      },
+      "RemovedAgent": {
+        "type": "object",
+        "properties": {
+          "returned": {
+            "type": "number",
+            "description": "Deliveries that came back to the shop"
+          }
+        },
+        "required": [
+          "returned"
+        ]
+      },
+      "AgentShop": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "DECLINED",
+              "REMOVED"
+            ],
+            "description": "INVITED: accept or decline"
+          },
+          "invitedAt": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "sellerId",
+          "shopName",
+          "username",
+          "avatarUrl",
+          "status",
+          "invitedAt",
+          "answeredAt"
+        ]
+      },
+      "AgentShops": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentShop"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AgentInviteAnswer": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "ACTIVE",
+              "DECLINED",
+              "REMOVED"
+            ]
+          }
+        },
+        "required": [
+          "sellerId",
+          "status"
+        ]
+      },
+      "DeliveryShop": {
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sellerId",
+          "shopName"
+        ]
+      },
+      "MyDelivery": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "enum": [
+              "UNASSIGNED",
+              "ASSIGNED",
+              "COLLECTED",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "shop": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryShop"
+              }
+            ]
+          },
+          "buyer": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPerson"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "While the delivery is open (SP-08)"
+          },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderAddress"
+              }
+            ]
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "assignedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "number",
+          "deliveryStatus",
+          "orderStatus",
+          "shop",
+          "buyer",
+          "phone",
+          "address",
+          "itemCount",
+          "assignedAt",
+          "updatedAt"
+        ]
+      },
+      "MyDeliveries": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDelivery"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AssignDto": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "description": "One of the shop’s active agents"
+          },
+          "self": {
+            "type": "boolean",
+            "description": "The seller delivers it themselves"
+          }
+        }
+      },
+      "DeliveryLocation": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "enum": [
+              "UNASSIGNED",
+              "ASSIGNED",
+              "COLLECTED",
+              "ON_THE_WAY",
+              "DELIVERED",
+              "FAILED"
+            ]
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null unless on the way"
+          },
+          "lng": {
+            "type": "number",
+            "nullable": true
+          },
+          "accuracyM": {
+            "type": "number",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "nullable": true,
+            "description": "\"seen 20 s ago\""
+          },
+          "distanceM": {
+            "type": "number",
+            "nullable": true,
+            "description": "From the buyer’s delivery pin, when they set one: \"about 1.2 km away\""
+          }
+        },
+        "required": [
+          "orderId",
+          "deliveryStatus",
+          "lat",
+          "lng",
+          "accuracyM",
+          "at",
+          "distanceM"
+        ]
+      },
+      "LocationPointDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "example": "2026-11-20T14:32:05Z"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "accuracyM": {
+            "type": "number",
+            "description": "Metres; points less accurate than 200 m are dropped"
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng",
+          "accuracyM"
+        ]
+      },
+      "LocationsDto": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocationPointDto"
+            }
+          }
+        },
+        "required": [
+          "points"
+        ]
+      },
+      "LocationsKept": {
+        "type": "object",
+        "properties": {
+          "kept": {
+            "type": "number",
+            "description": "Points kept; older than 2 minutes, in the future or inaccurate ones are dropped"
+          }
+        },
+        "required": [
+          "kept"
+        ]
+      },
+      "HandoverDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "4821"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "HandoverResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "DELIVERED",
+              "WRONG_CODE",
+              "LOCKED"
+            ]
+          },
+          "triesLeft": {
+            "type": "number",
+            "nullable": true,
+            "description": "After a wrong code"
+          }
+        },
+        "required": [
+          "result",
+          "triesLeft"
+        ]
+      },
+      "FailedDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300,
+            "example": "The buyer did not answer the phone"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -13334,6 +16841,727 @@
           "locked"
         ]
       },
+      "AdminOrderItem": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "fulfilment": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "totalTzs": {
+            "type": "number"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "buyerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "buyerUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "shopName": {
+            "type": "string",
+            "nullable": true
+          },
+          "billStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "number",
+          "status",
+          "fulfilment",
+          "flags",
+          "totalTzs",
+          "itemCount",
+          "buyerId",
+          "buyerUsername",
+          "sellerId",
+          "sellerUsername",
+          "shopName",
+          "billStatus",
+          "deliveryStatus",
+          "createdAt"
+        ]
+      },
+      "AdminOrderPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminOrder": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "fulfilment": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "itemsTzs": {
+            "type": "number"
+          },
+          "deliveryTzs": {
+            "type": "number"
+          },
+          "totalTzs": {
+            "type": "number"
+          },
+          "address": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentDueAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "problemAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "problemDetails": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "handoverTries": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "buyer": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "seller": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "events": {
+            "description": "The timeline, with admin notes",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "bill": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "With the masked gateway request and answer"
+          },
+          "attempts": {
+            "description": "Payment attempts, with the masked gateway request and answer",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "results": {
+            "description": "Callbacks and status answers for this order’s bill",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "delivery": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "history": {
+            "description": "Admin actions on this order",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "locationPoints": {
+            "type": "number",
+            "description": "Location points kept; viewing them is audited and only after a problem is raised"
+          }
+        },
+        "required": [
+          "orderId",
+          "number",
+          "status",
+          "fulfilment",
+          "flags",
+          "itemsTzs",
+          "deliveryTzs",
+          "totalTzs",
+          "address",
+          "phone",
+          "note",
+          "paymentDueAt",
+          "paidAt",
+          "deliveredAt",
+          "completedAt",
+          "cancelledAt",
+          "cancelledBy",
+          "cancelReason",
+          "problemAt",
+          "problemDetails",
+          "refundedAt",
+          "handoverTries",
+          "createdAt",
+          "items",
+          "buyer",
+          "seller",
+          "events",
+          "bill",
+          "attempts",
+          "results",
+          "delivery",
+          "history",
+          "locationPoints"
+        ]
+      },
+      "AdminOrderLocation": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          },
+          "accuracyM": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lng",
+          "accuracyM"
+        ]
+      },
+      "AdminOrderLocations": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderLocation"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DecideProblemDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Why (audit log)"
+          },
+          "refunded": {
+            "type": "boolean",
+            "description": "true: the seller refunded the buyer (REFUNDED); false: closed without a refund (COMPLETED)"
+          }
+        },
+        "required": [
+          "note",
+          "refunded"
+        ]
+      },
+      "AdminOrderChange": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "orderId",
+          "status",
+          "flags"
+        ]
+      },
+      "AdminPaymentItem": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "number"
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "channel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SENT",
+              "PENDING_CONFIRMATION",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "HELD"
+            ]
+          },
+          "amountTzs": {
+            "type": "number",
+            "nullable": true
+          },
+          "billAmountTzs": {
+            "type": "number"
+          },
+          "heldReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it was held: AMOUNT_MISMATCH, MERCHANT_MISMATCH, AMOUNT_MISSING, MERCHANT_MISSING"
+          },
+          "gatewayMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "buyerUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "shopName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "settledAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "attemptId",
+          "orderId",
+          "orderNumber",
+          "orderStatus",
+          "flags",
+          "channel",
+          "status",
+          "amountTzs",
+          "billAmountTzs",
+          "heldReason",
+          "gatewayMessage",
+          "buyerUsername",
+          "shopName",
+          "createdAt",
+          "settledAt"
+        ]
+      },
+      "AdminPaymentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AdminPaymentResultItem": {
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CALLBACK",
+              "STATUS_QUERY"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "billReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderId": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "attemptId": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "FAILED",
+              "PENDING"
+            ]
+          },
+          "amountTzs": {
+            "type": "number",
+            "nullable": true
+          },
+          "merchantCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "resultCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "resultMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "NO_CHANGE",
+              "HELD",
+              "UNMATCHED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceIp": {
+            "type": "string",
+            "nullable": true
+          },
+          "receivedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resultId",
+          "source",
+          "reference",
+          "billReference",
+          "orderId",
+          "orderNumber",
+          "attemptId",
+          "outcome",
+          "amountTzs",
+          "merchantCode",
+          "resultCode",
+          "resultMessage",
+          "processing",
+          "reason",
+          "sourceIp",
+          "receivedAt"
+        ]
+      },
+      "AdminPaymentResultPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentResultItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ResolvePaymentDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Why (audit log)"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "true: the gateway’s record shows the money arrived as it should — settle it; false: fail it"
+          }
+        },
+        "required": [
+          "note",
+          "succeeded"
+        ]
+      },
+      "AdminPaymentResolution": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SENT",
+              "PENDING_CONFIRMATION",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "HELD"
+            ]
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "attemptId",
+          "status",
+          "orderId",
+          "orderStatus",
+          "flags"
+        ]
+      },
       "ApiErrorDetail": {
         "type": "object",
         "properties": {
@@ -13441,7 +17669,40 @@
               "UNSUPPORTED_MEDIA_TYPE",
               "USER_NOT_FOUND",
               "USERNAME_TAKEN",
-              "VALIDATION_FAILED"
+              "VALIDATION_FAILED",
+              "AGENT_IS_YOU",
+              "AGENT_NOT_FOUND",
+              "AGENTS_FULL",
+              "ALREADY_AGENT",
+              "ALREADY_PAID",
+              "BILL_INVALID",
+              "BILL_NOT_FOUND",
+              "CART_CHANGED",
+              "CART_EMPTY",
+              "CART_FULL",
+              "CART_QUANTITY_INVALID",
+              "CHECKOUT_INVALID",
+              "HANDOVER_CODE_NOT_AVAILABLE",
+              "HANDOVER_CODE_REQUIRED",
+              "LOCATIONS_INVALID",
+              "LOCATIONS_NOT_AVAILABLE",
+              "MSISDN_INVALID",
+              "NOT_ENOUGH_STOCK",
+              "ORDER_NOT_AWAITING_PAYMENT",
+              "ORDER_NOT_FOUND",
+              "OWN_PRODUCT",
+              "OWN_SHOP",
+              "PAYMENT_CHANNEL_INVALID",
+              "PAYMENT_IN_PROGRESS",
+              "PAYMENT_NOT_FOUND",
+              "PAYMENT_NOT_READY",
+              "PICKUP_NOT_AVAILABLE",
+              "PROBLEM_ALREADY_RAISED",
+              "PROBLEM_INVALID",
+              "REASON_REQUIRED",
+              "SHOP_CANNOT_TAKE_PAYMENT",
+              "SHOP_SUSPENDED",
+              "TOO_MANY_PAYMENT_REQUESTS"
             ],
             "description": "Stable: translate this, not `message`"
           },

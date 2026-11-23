@@ -2,10 +2,26 @@
 // wins over the account setting so a shared phone shows what its user reads.
 
 export type NotificationType = 'FOLLOW' | 'LIKE' | 'COMMENT' | 'REPLY' | 'FOLLOW_REQUEST' | 'FOLLOW_ACCEPTED'
-  | 'SELLER_APPROVED' | 'SELLER_REJECTED';
+  | 'SELLER_APPROVED' | 'SELLER_REJECTED' | OrderNotificationType;
 type Lang = 'en' | 'sw';
 
-const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>> = {
+/** Shops orders and delivery (design §12): about an order, or (AGENT_INVITED) a shop. */
+export type OrderNotificationType = 'ORDER_PAID' | 'PAYMENT_RECEIVED' | 'ORDER_READY' | 'ORDER_SENT' | 'ORDER_DELIVERED'
+  | 'ORDER_COMPLETED' | 'ORDER_CANCELLED' | 'ORDER_PROBLEM' | 'REFUND_OWED' | 'AGENT_INVITED' | 'DELIVERY_ASSIGNED'
+  | 'DELIVERY_FAILED' | 'HANDOVER_LOCKED';
+
+/** What an order push names: the order's number and total, and the shop. */
+export interface OrderContext {
+  number: number | null;
+  totalTzs: number | null;
+  shopName: string | null;
+}
+
+type Text = (username: string, o: OrderContext) => string;
+
+const tsh = (n: number | null) => `TSh ${(n ?? 0).toLocaleString('en-US')}`;
+
+const TEXT: Record<Lang, Record<NotificationType, Text>> = {
   en: {
     LIKE: (u) => `${u} liked your post`,
     COMMENT: (u) => `${u} commented on your post`,
@@ -16,6 +32,19 @@ const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>>
     // A seller decision is about your own application (BR-SH-03): no actor to name.
     SELLER_APPROVED: () => 'You can sell on Kidili now: your shop is approved',
     SELLER_REJECTED: () => 'Your seller application was not approved. See why in Apply to sell',
+    ORDER_PAID: (_, o) => `New order #${o.number} — ${tsh(o.totalTzs)} paid`,
+    PAYMENT_RECEIVED: (_, o) => `Payment received for order #${o.number}`,
+    ORDER_READY: (_, o) => `Order #${o.number} is ready for pick-up at ${o.shopName ?? 'the shop'}`,
+    ORDER_SENT: (_, o) => `Your order #${o.number} is on the way`,
+    ORDER_DELIVERED: (_, o) => `Order #${o.number} delivered`,
+    ORDER_COMPLETED: (_, o) => `Order #${o.number} is complete`,
+    ORDER_CANCELLED: (_, o) => `${o.shopName ?? 'The shop'} cancelled order #${o.number}`,
+    ORDER_PROBLEM: (_, o) => `A problem was raised on order #${o.number}`,
+    REFUND_OWED: (_, o) => `Order #${o.number}: a refund is owed. See the order`,
+    AGENT_INVITED: (u, o) => `${o.shopName ?? u} added you as a delivery agent`,
+    DELIVERY_ASSIGNED: (_, o) => `Deliver order #${o.number}${o.shopName ? ` for ${o.shopName}` : ''}`,
+    DELIVERY_FAILED: (_, o) => `Order #${o.number} couldn't be delivered`,
+    HANDOVER_LOCKED: (_, o) => `Order #${o.number}: handover locked after 5 wrong codes`,
   },
   sw: {
     LIKE: (u) => `${u} amependa chapisho lako`,
@@ -26,6 +55,19 @@ const TEXT: Record<Lang, Record<NotificationType, (username: string) => string>>
     FOLLOW_ACCEPTED: (u) => `${u} amekubali ombi lako la kumfuata`,
     SELLER_APPROVED: () => 'Sasa unaweza kuuza Kidili: duka lako limekubaliwa',
     SELLER_REJECTED: () => 'Ombi lako la kuuza halikukubaliwa. Ona sababu kwenye Omba kuuza',
+    ORDER_PAID: (_, o) => `Oda mpya #${o.number} — ${tsh(o.totalTzs)} imelipwa`,
+    PAYMENT_RECEIVED: (_, o) => `Malipo ya oda #${o.number} yamepokelewa`,
+    ORDER_READY: (_, o) => `Oda #${o.number} iko tayari kuchukuliwa kwa ${o.shopName ?? 'duka'}`,
+    ORDER_SENT: (_, o) => `Oda yako #${o.number} iko njiani`,
+    ORDER_DELIVERED: (_, o) => `Oda #${o.number} imefikishwa`,
+    ORDER_COMPLETED: (_, o) => `Oda #${o.number} imekamilika`,
+    ORDER_CANCELLED: (_, o) => `${o.shopName ?? 'Duka'} limesitisha oda #${o.number}`,
+    ORDER_PROBLEM: (_, o) => `Tatizo limeripotiwa kwenye oda #${o.number}`,
+    REFUND_OWED: (_, o) => `Oda #${o.number}: kuna pesa za kurudisha. Angalia oda`,
+    AGENT_INVITED: (u, o) => `${o.shopName ?? u} limekuongeza kama msafirishaji`,
+    DELIVERY_ASSIGNED: (_, o) => `Safirisha oda #${o.number}${o.shopName ? ` ya ${o.shopName}` : ''}`,
+    DELIVERY_FAILED: (_, o) => `Oda #${o.number} haikufikishwa`,
+    HANDOVER_LOCKED: (_, o) => `Oda #${o.number}: makabidhiano yamefungwa baada ya namba zisizo sahihi mara 5`,
   },
 };
 
@@ -34,8 +76,10 @@ export function pushLanguage(deviceLocale: string | null, accountLocale: string 
   return locale.startsWith('sw') ? 'sw' : 'en';
 }
 
-export function pushText(type: NotificationType, username: string, lang: Lang): { title: string; body: string } {
-  return { title: 'Kidili', body: TEXT[lang][type](username) };
+const NO_ORDER: OrderContext = { number: null, totalTzs: null, shopName: null };
+
+export function pushText(type: NotificationType, username: string, lang: Lang, order: OrderContext = NO_ORDER): { title: string; body: string } {
+  return { title: 'Kidili', body: TEXT[lang][type](username, order) };
 }
 
 /**

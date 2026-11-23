@@ -1,0 +1,290 @@
+// The Jamii billing gateway (integration §2–§4; design §8.2; security doc SP-01…05, SP-09, SP-11,
+// SP-20). G1 bill, G2 / G3 push, G4 card checkout, G5 status: outbound calls. G6 callback: opened
+// and checked here, applied by the payments module. Every call has a 15 s timeout; five unusable
+// answers in a row open a circuit breaker for a minute. Logs carry which call, our reference, the
+// HTTP status, the gateway's Status / ErrorCode / Message and the time taken — never a secret, the
+// card token, the envelope's key or hmac, a whole phone number or a decrypted callback.
+import type { IncomingHttpHeaders } from 'node:http';
+import { Logger } from '@nestjs/common';
+import type { Redis } from 'ioredis';
+import type { JamiiConfig } from '../../config/app-config.js';
+import { readCallback } from './callback-fields.js';
+import { payloadOf } from './fake-payment.provider.js';
+import { checksum, openPacket, PacketError, safeEqual, sealPacket, signature, withChecksum } from './jamii-envelope.js';
+import {
+  type BillIssued, type BillRequest, type CallLog, CallbackRefused, type CardRequest, type CardStarted, type OpenedCallback,
+  type PaymentProvider, type ProviderAccepted, ProviderRefused, type ProviderStatus, ProviderUnavailable, PUSH_ROUTES, type PushRequest,
+} from './payment-provider.js';
+
+const TIMEOUT_MS = 15_000;
+const BREAKER_FAILURES = 5;
+const BREAKER_OPEN_MS = 60_000;
+/** The card token lives 10 minutes; ours expires a minute earlier (SP-09). */
+const CARD_TOKEN_KEY = 'payments:card-token';
+const CARD_TOKEN_TTL_S = 9 * 60;
+/** The bill on the gateway lives 10 minutes past the order's deadline (design §5.4). */
+const BILL_GRACE_MS = 10 * 60_000;
+
+interface GatewayAnswer {
+  Status?: unknown;
+  Error?: unknown;
+  Message?: unknown;
+  ErrorCode?: unknown;
+  Data?: unknown;
+}
+
+export class JamiiGatewayProvider implements PaymentProvider {
+  readonly name = 'jamii';
+  private readonly logger = new Logger('Payments');
+  private failures = 0;
+  private openUntil = 0;
+
+  constructor(
+    private readonly gw: JamiiConfig,
+    private readonly redis: Redis,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  // ── G1 ──
+  async issueBill(bill: BillRequest): Promise<BillIssued> {
+    const business = {
+      jamiiSrvBillRef: bill.reference,
+      requestChannelID: this.gw.channelId,
+      requestRefNo: bill.reference,
+      requestBillNo: bill.reference,
+      requestBillAmount: bill.amountTzs,
+      extSystemCode: this.gw.extSystemCode,
+      billCurrency: 'TZS',
+      requestApplicantName: bill.buyerName.slice(0, 100),
+      requestDescription: `Kidili order ${bill.orderNumber}`,
+      requestBillExpiryDate: eatDateTime(new Date(bill.expiresAt.getTime() + BILL_GRACE_MS)),
+      isGvtService: false,
+      requestedByCode: this.gw.requestedByCode,
+      merchantCode: bill.merchantCode,
+      keyword: 'INSERT_BILL',
+      callback_url: this.gw.callbackUrl,
+    };
+    const { answer, log } = await this.sealed('G1', `${this.gw.baseUrl}/bills/create-or-update`, business, bill.reference);
+    const data = isObject(answer.Data) ? answer.Data : {};
+    const gatewayRef = str(data.jamiiSrvBillRef) ?? str(data.JamiiSrvBillRef);
+    if (answer.Status !== 0 || answer.Error === true || !gatewayRef) {
+      throw new ProviderRefused(str(answer.Message) ?? 'The bill was not created', log);
+    }
+    return { gatewayRef, qrPayload: str(data.QrPayload), log: { ...log, gatewayRef } };
+  }
+
+  // ── G2 / G3 ──
+  async startPush(push: PushRequest): Promise<ProviderAccepted> {
+    const route = PUSH_ROUTES[push.channel];
+    let url: string;
+    let business: Record<string, unknown>;
+    if (route.call === 'G2') {
+      // Field order as in the gateway's sample; no service_code, and charges must be there (integration §4.2).
+      url = `${this.gw.pushBaseUrl}/bills/push-request`;
+      business = {
+        push_type: route.pushType, msisdn: push.msisdn, fsp_code: this.gw.fspCode, boq_ref_no: push.billReference,
+        utility_code: push.merchantCode, beneficiary_account: push.merchantCode, charges: 0, amount: push.amountTzs,
+        message: `Ingiza PIN kulipia TSH ${push.amountTzs}.00`, call_back_url: this.gw.callbackUrl,
+      };
+    } else {
+      url = `${this.gw.baseUrl}/bills/push-request-other-fsp`;
+      business = { push_type: 1, msisdn: push.msisdn, psp: route.psp, jamii_srv_bill_ref: push.gatewayRef };
+    }
+    const { answer, log } = await this.sealed(route.call, url, business, push.billReference, { msisdn: `…${push.msisdn.slice(-3)}`, channel: push.channel });
+    const refused = route.call === 'G3' ? answer.Status !== 0 || answer.Error === true : answer.Error === true;
+    if (refused) throw new ProviderRefused(str(answer.Message) ?? 'The payment request was refused', log);
+    const data = isObject(answer.Data) ? answer.Data : {};
+    return { providerRef: str(data.transaction_id) ?? str(data.transactionId) ?? str(data.reference), message: str(answer.Message), log };
+  }
+
+  // ── G4 ──
+  async startCard(card: CardRequest): Promise<CardStarted> {
+    const c = this.cardConfig();
+    const { answer, log } = await this.withCardToken('G4', `${c.baseUrl}/ecom/payments/card_network`,
+      { jamii_srv_bill_ref: card.gatewayRef, eco_returnUrl: card.returnUrl }, card.gatewayRef);
+    const data = isObject(answer.Data) ? answer.Data : {};
+    const redirectUrl = str(data.redirectURL) ?? str(data.redirectUrl);
+    if (answer.Status !== 0 || answer.Error === true || !redirectUrl?.startsWith('https://')) {
+      throw new ProviderRefused(str(answer.Message) ?? 'The card page could not be opened', log);
+    }
+    return { redirectUrl, log };
+  }
+
+  // ── G5 ──
+  async queryStatus(gatewayRef: string): Promise<ProviderStatus> {
+    const c = this.cardConfig();
+    const { answer, log } = await this.withCardToken('G5', `${c.baseUrl}/ecom/payments/confirmation`, { jamii_srv_bill_ref: gatewayRef }, gatewayRef);
+    const data = isObject(answer.Data) ? answer.Data : {};
+    const paid = answer.Status === 0 && answer.Error === false && data.IsPaid === true;
+    return { paid, paymentRef: str(data.PaymentRefNo), channel: str(data.PaidChannel), message: str(answer.Message), log: { ...log, paid } };
+  }
+
+  // ── G6 (integration §3.2, §4.6; SP-01…03) ──
+  openCallback(body: unknown, headers: IncomingHttpHeaders, sourceIp: string): OpenedCallback {
+    if (!this.gw.callbackAllowedIps.includes(normaliseIp(sourceIp))) {
+      throw new CallbackRefused(401, 'invalid_signature', `source ${sourceIp} not allowed`);
+    }
+    let data: Record<string, unknown>;
+    let payload: string;
+    try {
+      const opened = openPacket(body, this.gw.callbackKeys);
+      data = opened.data;
+      payload = opened.packet.payload;
+    } catch (error) {
+      const reason = error instanceof PacketError ? error.message : 'unreadable';
+      throw new CallbackRefused(reason.startsWith('missing') || reason === 'not an object' ? 422 : 400,
+        reason.startsWith('missing') || reason === 'not an object' ? 'validation_failed' : 'decryption_failed', reason);
+    }
+
+    const fields = readCallback(data);
+    const header = headerOf(headers, 'signature') ?? headerOf(headers, 'x-signature');
+    if (!fields.clientId || fields.timestamp === null) throw new CallbackRefused(422, 'validation_failed', 'client_id or timestamp missing');
+    if (!header) throw new CallbackRefused(401, 'invalid_signature', 'no signature header');
+    // The signature is the proof the gateway sent it; the envelope alone is not (integration §3.2).
+    const timestampAsSent = rawTimestamp(data);
+    const expected = signature(fields.clientId, timestampAsSent, payload, this.gw.callbackClientSecret);
+    if (!safeEqual(expected, header.trim().toLowerCase())) {
+      throw new CallbackRefused(401, 'invalid_signature', `signature mismatch (secret ${this.fingerprint()})`);
+    }
+    if (!safeEqual(fields.clientId, this.gw.callbackClientId)) throw new CallbackRefused(401, 'invalid_signature', 'unknown client_id');
+    if (typeof data.checksum === 'string') {
+      const { checksum: sent, ...rest } = data;
+      if (!safeEqual(checksum(rest), String(sent).toLowerCase())) throw new CallbackRefused(401, 'invalid_signature', 'checksum mismatch');
+    }
+    if (Math.abs(this.now() / 1000 - fields.timestamp) > this.gw.replayWindowS) {
+      throw new CallbackRefused(409, 'replay_detected', `timestamp ${fields.timestamp}`);
+    }
+    if (!fields.reference || !fields.billReference) throw new CallbackRefused(422, 'validation_failed', 'reference missing');
+    return { fields, payload: payloadOf(fields) };
+  }
+
+  // ── Plumbing ──
+
+  /** A signed, encrypted POST (G1, G2, G3; integration §3.1). */
+  private sealed(call: string, url: string, business: Record<string, unknown>, reference: string, extra: CallLog = {}) {
+    const payload = withChecksum(business, this.gw.clientId, Math.floor(this.now() / 1000));
+    const packet = sealPacket(payload, this.gw.gatewayPublicKey, this.gw.kid);
+    const headers = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      signature: signature(this.gw.clientId, payload.timestamp as number, packet.payload, this.gw.clientSecret),
+    };
+    return this.post(call, url, headers, packet, reference, extra);
+  }
+
+  /** G4 / G5 with the shared card token; on 401 a new token and one retry (integration §4.4). */
+  private async withCardToken(call: string, url: string, body: Record<string, unknown>, reference: string) {
+    let token = await this.cardToken(false);
+    let result = await this.post(call, url, { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: token }, body, reference, {}, true);
+    if (result.status === 401) {
+      token = await this.cardToken(true);
+      result = await this.post(call, url, { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: token }, body, reference);
+    }
+    return result;
+  }
+
+  private async cardToken(renew: boolean): Promise<string> {
+    if (!renew) {
+      const cached = await this.redis.get(CARD_TOKEN_KEY);
+      if (cached) return cached;
+    }
+    const c = this.cardConfig();
+    const { answer, log } = await this.post('G4-token', `${c.baseUrl}/ecom/auth/generate_token`,
+      { 'Content-Type': 'application/json', Accept: 'application/json' }, { merchant_code: c.merchantCode, api_key: c.apiKey }, 'card-token');
+    const token = isObject(answer.Data) ? str(answer.Data.token) : null;
+    if (answer.Status !== 0 || !token) throw new ProviderRefused(str(answer.Message) ?? 'No card token', log);
+    await this.redis.set(CARD_TOKEN_KEY, token, 'EX', CARD_TOKEN_TTL_S);
+    return token;
+  }
+
+  private cardConfig() {
+    if (!this.gw.card) throw new ProviderRefused('Card payments are not set up', { call: 'G4' });
+    return this.gw.card;
+  }
+
+  /**
+   * One HTTP call. A 401 is returned (not thrown) when `allow401`, for the card token retry.
+   * 5xx, timeouts and non-JSON answers are ProviderUnavailable and count towards the breaker.
+   */
+  private async post(call: string, url: string, headers: Record<string, string>, body: unknown, reference: string, extra: CallLog = {},
+    allow401 = false): Promise<{ answer: GatewayAnswer; log: CallLog; status: number }> {
+    const path = new URL(url).pathname;
+    if (this.now() < this.openUntil) throw new ProviderUnavailable('circuit open', { call, path, reference, breaker: 'open' });
+    const started = this.now();
+    let res: Response;
+    try {
+      res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch (error) {
+      const log = { call, path, reference, ...extra, error: error instanceof Error ? error.name : 'error', ms: this.now() - started };
+      this.failed(log);
+      throw new ProviderUnavailable(error instanceof Error ? error.message : String(error), log);
+    }
+    let answer: GatewayAnswer | null = null;
+    try {
+      const parsed: unknown = await res.json();
+      if (isObject(parsed)) answer = parsed;
+    } catch {
+      // not JSON
+    }
+    const log: CallLog = {
+      call, path, reference, ...extra, http: res.status, status: answer?.Status ?? null, errorCode: str(answer?.ErrorCode),
+      message: str(answer?.Message), ms: this.now() - started,
+    };
+    if (res.status === 401 && allow401) return { answer: answer ?? {}, log, status: 401 };
+    if (res.status >= 500 || !answer) {
+      this.failed(log);
+      throw new ProviderUnavailable(`HTTP ${res.status}${answer ? '' : ', not JSON'}`, log);
+    }
+    this.failures = 0;
+    this.logger.log(log, 'gateway call');
+    if (res.status >= 400) throw new ProviderRefused(str(answer.Message) ?? `HTTP ${res.status}`, log);
+    return { answer, log, status: res.status };
+  }
+
+  private failed(log: CallLog): void {
+    this.failures += 1;
+    if (this.failures >= BREAKER_FAILURES) {
+      this.openUntil = this.now() + BREAKER_OPEN_MS;
+      this.failures = 0;
+      this.logger.warn({ ...log, breaker: 'opened' }, 'gateway unavailable; payments paused for a minute');
+    } else {
+      this.logger.warn(log, 'gateway unavailable');
+    }
+  }
+
+  /** A short, non-reversible fingerprint of the callback secret, for "which secret was configured" (SP-01). */
+  private fingerprint(): string {
+    return signature('fingerprint', 0, 'kidili', this.gw.callbackClientSecret).slice(0, 8);
+  }
+}
+
+/** YYYY-MM-DD HH:mm:ss in East Africa Time (UTC+3, no daylight saving) — Q-G3's default. */
+export function eatDateTime(at: Date): string {
+  return new Date(at.getTime() + 3 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+/** The timestamp exactly as the sender wrote it (top level or under Data): the signature is over its text. */
+function rawTimestamp(data: Record<string, unknown>): string {
+  const v = data.timestamp ?? (isObject(data.Data) ? data.Data.timestamp : undefined);
+  return String(v);
+}
+
+function headerOf(headers: IncomingHttpHeaders, name: string): string | undefined {
+  const v = headers[name];
+  return Array.isArray(v) ? v[0] : v;
+}
+
+/** "::ffff:10.1.2.3" (IPv4 on a dual-stack socket) is 10.1.2.3. */
+export function normaliseIp(ip: string): string {
+  return ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function str(v: unknown): string | null {
+  if (typeof v !== 'string' && typeof v !== 'number') return null;
+  const s = String(v).trim();
+  return s === '' ? null : s.slice(0, 500);
+}

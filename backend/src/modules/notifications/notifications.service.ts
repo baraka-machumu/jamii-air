@@ -30,6 +30,9 @@ export class NotificationsService {
       commentId: r.comment_id,
       commentExcerpt: r.comment_excerpt,
       targetAvailable: r.target_available ?? false,
+      orderId: r.order_id,
+      orderNumber: r.order_number,
+      shopName: r.shop_name,
       read: r.read_at !== null,
       createdAt: r.created_at!.toISOString(),
     }));

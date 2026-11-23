@@ -9,3 +9,5 @@ coverage
 test
 .git
 # src/generated/ is NOT ignored: the image needs the generated Prisma Client (npm run db:generate)
+# Keys never go into the image (payment security SP-09); real ones live in /run/secrets on the host.
+*.pem

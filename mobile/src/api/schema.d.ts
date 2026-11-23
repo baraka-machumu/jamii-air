@@ -1460,6 +1460,553 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My cart, grouped by shop, with what changed since each line was added (design §4.1) */
+        get: operations["CartController_cart"];
+        put?: never;
+        post?: never;
+        /** Empty one shop’s group */
+        delete: operations["CartController_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/{optionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set how many of a product option are in the cart (1–99; 0 removes it) */
+        put: operations["CartController_setItem"];
+        post?: never;
+        /** Remove a line */
+        delete: operations["CartController_removeItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check out one shop: an order awaiting payment, its stock held for 30 minutes, and its bill (design §5.2) */
+        post: operations["OrdersController_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My orders (role=buyer) or my shop’s (role=seller), newest first */
+        get: operations["OrdersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An order: for its buyer, its seller, or the agent delivering it */
+        get: operations["OrdersController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The timeline after a seq: how the app catches up after a reconnect (design §7.3) */
+        get: operations["OrdersController_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/handover-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The buyer’s 4-digit handover code, until the order is delivered (design §9.4) */
+        get: operations["OrdersController_handoverCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/bill/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the gateway for the bill again when getting it ready failed */
+        post: operations["OrdersController_retryBill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The buyer cancels an unpaid order: the stock is released at once */
+        post: operations["OrdersController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller: a paid pick-up order is ready; the buyer is told */
+        post: operations["OrdersController_ready"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/seller-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller cancels a paid order with a reason; the refund is owed to the buyer (design §10) */
+        post: operations["OrdersController_sellerCancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The buyer: I received it — the order completes */
+        post: operations["OrdersController_received"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/problem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The buyer reports a problem with a paid order; the seller and the portal see it */
+        post: operations["OrdersController_problem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ways to pay offered now (integration §5); switched on and off on the server */
+        get: operations["PaymentsController_channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay an order: a PIN prompt on the phone, the card page, or the QR (design §5.3). One at a time per order */
+        post: operations["PaymentsController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment attempt: the pay screen polls it every 5 s besides the live event (design §7.3) */
+        get: operations["PaymentsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Back from the card page, or "I’ve paid": the API asks the gateway; coming back proves nothing (SP-17) */
+        post: operations["PaymentsController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shop/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My shop → Delivery agents */
+        get: operations["DeliveriesController_agents"];
+        put?: never;
+        /** Add a delivery agent by username: they are invited and accept or decline (up to 20 per shop) */
+        post: operations["DeliveriesController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shop/agents/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an agent; their open deliveries come back to the shop */
+        delete: operations["DeliveriesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/agent-invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shops that added me as a delivery agent, and their invitations */
+        get: operations["DeliveriesController_myShops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/agent-invites/{sellerId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a shop’s invitation to deliver for it */
+        post: operations["DeliveriesController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/agent-invites/{sellerId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline it, or stop delivering for that shop */
+        post: operations["DeliveriesController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deliveries assigned to me: address and phone only while the delivery is open (SP-08) */
+        get: operations["DeliveriesController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller hands a paid delivery order to an agent ({ agentId }) or delivers it ({ self: true }) */
+        post: operations["DeliveriesController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/mark-sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller sent it without the app: no live location; the handover code still closes the order */
+        post: operations["DeliveriesController_markSent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/handover/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller unlocks the handover after five wrong codes */
+        post: operations["DeliveriesController_unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the parcel was last seen, while on the way: for the buyer and the seller only (SP-15) */
+        get: operations["DeliveriesController_location"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{orderId}/collected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The agent: I’ve collected it — the order is SENT */
+        post: operations["DeliveriesController_collected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{orderId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The agent: Start trip — location sharing begins (foreground only, P-5) */
+        post: operations["DeliveriesController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{orderId}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A batch of up to 20 positions while on the way (every 15 s or 50 m) */
+        post: operations["DeliveriesController_locations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{orderId}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The buyer’s 4-digit code marks it delivered; five wrong codes lock it (SP-16) */
+        post: operations["DeliveriesController_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deliveries/{orderId}/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The agent couldn’t deliver, and says why; the seller assigns it again or cancels */
+        post: operations["DeliveriesController_failed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -2279,6 +2826,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shops → Orders: by state, flag or search, newest first */
+        get: operations["AdminOrdersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An order: items, people, timeline, bill, attempts (masked gateway request and answer), callbacks, delivery */
+        get: operations["AdminOrdersController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The agent’s location trail: only after a problem was raised; every look is audited (SP-15, SP-19) */
+        post: operations["AdminOrdersController_locations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/problem/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide a problem: REFUNDED (the seller refunded) or COMPLETED */
+        post: operations["AdminOrdersController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/refund-recorded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The seller refunded the buyer (Refund owed is cleared) */
+        post: operations["AdminOrdersController_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/handover/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlock a handover locked after five wrong codes */
+        post: operations["AdminOrdersController_unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shops → Payments: attempts by state (HELD waits for review) or the order’s flag (DOUBLE_PAID, REFUND_OWED) */
+        get: operations["AdminOrdersController_payments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payment-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every callback and status answer, applied or not (UNMATCHED: for no bill of ours) */
+        get: operations["AdminOrdersController_results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payments/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a held payment after checking the gateway’s record: settle it or fail it */
+        post: operations["AdminOrdersController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2721,10 +3421,10 @@ export interface components {
         Notification: {
             id: string;
             /**
-             * @description REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell)
+             * @description REPLY: someone answered your comment (BR-FD-08), its commentId is the reply. FOLLOW_REQUEST: someone asked to follow your private account (open Follow requests); FOLLOW_ACCEPTED: your request was accepted (BR-PR-07); SELLER_APPROVED / SELLER_REJECTED: your seller application was decided (BR-SH-03; the actor is you — open Apply to sell); ORDER_* , PAYMENT_RECEIVED, REFUND_OWED, DELIVERY_*, HANDOVER_LOCKED: about the order in orderId (design §12); AGENT_INVITED: shopName added you as a delivery agent (open Deliveries)
              * @enum {string}
              */
-            type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "SELLER_APPROVED" | "SELLER_REJECTED";
+            type: "FOLLOW" | "LIKE" | "COMMENT" | "REPLY" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "SELLER_APPROVED" | "SELLER_REJECTED" | "ORDER_PAID" | "PAYMENT_RECEIVED" | "ORDER_READY" | "ORDER_SENT" | "ORDER_DELIVERED" | "ORDER_COMPLETED" | "ORDER_CANCELLED" | "ORDER_PROBLEM" | "REFUND_OWED" | "AGENT_INVITED" | "DELIVERY_ASSIGNED" | "DELIVERY_FAILED" | "HANDOVER_LOCKED";
             actor: components["schemas"]["NotificationActor"];
             postId: string | null;
             /** @description 320 × 320; null when the post is gone */
@@ -2734,6 +3434,12 @@ export interface components {
             commentExcerpt: string | null;
             /** @description false: the post or comment was deleted or hidden ("no longer available") */
             targetAvailable: boolean;
+            /** @description Order notifications: the order to open */
+            orderId: string | null;
+            /** @description Shown as #2051 */
+            orderNumber: number | null;
+            /** @description The shop of the order, or the shop that added you as an agent */
+            shopName: string | null;
             read: boolean;
             createdAt: string;
         };
@@ -3463,6 +4169,404 @@ export interface components {
             /** @description Only ever true on your own shop */
             suspended: boolean;
         };
+        CartLine: {
+            optionId: string;
+            productId: string;
+            name: string;
+            optionLabel: string;
+            cover: components["schemas"]["ProductCover"] | null;
+            /** @description The price now */
+            priceTzs: number;
+            /** @description The price the buyer last saw */
+            addedPriceTzs: number;
+            quantity: number;
+            stockLeft: number;
+            /** @description What changed since it was added; checkout waits until none */
+            flags: ("NOT_ON_SALE" | "OUT_OF_STOCK" | "NOT_ENOUGH_STOCK" | "PRICE_CHANGED")[];
+        };
+        CartShop: {
+            sellerId: string;
+            shopName: string;
+            username: string;
+            avatarUrl: string | null;
+            /** @description Once per order */
+            deliveryFeeTzs: number;
+            /** @description The shop offers pick-up and every product here allows it */
+            pickupAvailable: boolean;
+            lines: components["schemas"]["CartLine"][];
+            /** @description Current prices; lines off sale or out of stock left out */
+            itemsTzs: number;
+            lineCount: number;
+            /** @description No line flagged and the shop can take payments */
+            canCheckout: boolean;
+        };
+        Cart: {
+            /** @description Grouped by shop, the shop most recently added to first (P-1: checkout per shop) */
+            shops: components["schemas"]["CartShop"][];
+            lineCount: number;
+        };
+        CartItemDto: {
+            /** @description 0 removes the line. Setting it again accepts a changed price */
+            quantity: number;
+        };
+        CartItemState: {
+            optionId: string;
+            quantity: number;
+            lineCount: number;
+        };
+        ClearedCart: {
+            removed: number;
+        };
+        AddressDto: {
+            /** @example Mtaa wa Uhuru 12, Kariakoo */
+            text: string;
+            region?: string;
+            landmark?: string;
+            /** @description Delivery pin */
+            lat?: number;
+            lng?: number;
+        };
+        CheckoutDto: {
+            sellerId: string;
+            /** @enum {string} */
+            fulfilment: "DELIVERY" | "PICKUP";
+            /** @description Required for DELIVERY */
+            address?: components["schemas"]["AddressDto"];
+            /**
+             * @description For the agent or shop to call; any usual way of writing a Tanzanian mobile number
+             * @example 0754 123 456
+             */
+            phone: string;
+            note?: string;
+        };
+        OrderAddress: {
+            text: string;
+            region?: string | null;
+            landmark?: string | null;
+            lat?: number | null;
+            lng?: number | null;
+        };
+        OrderItem: {
+            productId: string | null;
+            optionId: string | null;
+            name: string;
+            optionLabel: string;
+            cover: components["schemas"]["ProductCover"] | null;
+            /** @description Frozen at checkout */
+            priceTzs: number;
+            quantity: number;
+        };
+        OrderShop: {
+            sellerId: string;
+            shopName: string;
+            region?: string | null;
+            username?: string | null;
+            avatarUrl?: string | null;
+        };
+        OrderPerson: {
+            id: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+        };
+        OrderDelivery: {
+            /** @enum {string} */
+            status: "UNASSIGNED" | "ASSIGNED" | "COLLECTED" | "ON_THE_WAY" | "DELIVERED" | "FAILED";
+            agent: components["schemas"]["OrderPerson"] | null;
+            /** @description The seller delivers it themselves */
+            agentIsSeller: boolean;
+            assignedAt: string | null;
+            collectedAt: string | null;
+            startedAt: string | null;
+            deliveredAt: string | null;
+            failedAt: string | null;
+            failReason: string | null;
+        };
+        OrderBill: {
+            /**
+             * @description PENDING: "Getting your payment ready…"
+             * @enum {string}
+             */
+            status: "PENDING" | "ISSUED" | "PAID" | "FAILED" | "CANCELLED";
+            /** @example KDL-2051 */
+            reference: string;
+            /** @description Scan to pay with any banking or wallet app (P-2) */
+            qrPayload: string | null;
+            amountTzs: number;
+        };
+        Order: {
+            id: string;
+            /** @description Shown as #2051 */
+            number: number;
+            /** @enum {string} */
+            myRole: "BUYER" | "SELLER" | "AGENT";
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            /** @enum {string} */
+            fulfilment: "DELIVERY" | "PICKUP";
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            itemsTzs: number;
+            deliveryTzs: number;
+            totalTzs: number;
+            address: components["schemas"]["OrderAddress"] | null;
+            phone: string | null;
+            note: string | null;
+            paymentDueAt: string | null;
+            paidAt: string | null;
+            readyAt: string | null;
+            sentAt: string | null;
+            deliveredAt: string | null;
+            completedAt: string | null;
+            cancelledAt: string | null;
+            /** @enum {string|null} */
+            cancelledBy: "BUYER" | "SELLER" | "AGENT" | "SYSTEM" | "ADMIN" | null;
+            cancelReason: string | null;
+            problemAt: string | null;
+            problemDetails: string | null;
+            refundedAt: string | null;
+            createdAt: string;
+            items: components["schemas"]["OrderItem"][];
+            shop: components["schemas"]["OrderShop"] | null;
+            buyer: components["schemas"]["OrderPerson"] | null;
+            delivery: components["schemas"]["OrderDelivery"] | null;
+            /** @description The buyer only */
+            bill: components["schemas"]["OrderBill"] | null;
+            /** @description The buyer can show the handover code (GET /orders/:id/handover-code) */
+            handoverAvailable: boolean;
+            /** @description The newest event: listen from here, catch up with GET /orders/:id/events?after= */
+            lastSeq: number | null;
+        };
+        OrderFirstItem: {
+            name: string;
+            optionLabel: string;
+            cover: components["schemas"]["ProductCover"] | null;
+            quantity: number;
+        };
+        OrderCard: {
+            id: string;
+            number: number;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            /** @enum {string} */
+            fulfilment: "DELIVERY" | "PICKUP";
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            totalTzs: number;
+            itemCount: number;
+            firstItem: components["schemas"]["OrderFirstItem"] | null;
+            shop: components["schemas"]["OrderShop"] | null;
+            /** @description The seller’s list only */
+            buyer: components["schemas"]["OrderPerson"] | null;
+            /** @enum {string|null} */
+            deliveryStatus: "UNASSIGNED" | "ASSIGNED" | "COLLECTED" | "ON_THE_WAY" | "DELIVERED" | "FAILED" | null;
+            createdAt: string;
+        };
+        OrderPage: {
+            items: components["schemas"]["OrderCard"][];
+            nextCursor: string | null;
+        };
+        OrderEvent: {
+            /** @description Increasing per order */
+            seq: number;
+            /** @enum {string} */
+            kind: "ORDER" | "PAYMENT" | "DELIVERY";
+            status: string;
+            /** @enum {string} */
+            actor: "BUYER" | "SELLER" | "AGENT" | "SYSTEM" | "ADMIN";
+            note: string | null;
+            data: {
+                [key: string]: unknown;
+            } | null;
+            at: string;
+        };
+        OrderEvents: {
+            items: components["schemas"]["OrderEvent"][];
+        };
+        HandoverCode: {
+            /**
+             * @description Give it to the agent (or the shop at pick-up) when you have the parcel
+             * @example 4821
+             */
+            code: string | null;
+            /** @description Five wrong codes were typed; the shop must unlock it */
+            locked: boolean;
+        };
+        ReasonDto: {
+            /** @description The buyer reads it */
+            reason: string;
+        };
+        ProblemDto: {
+            details: string;
+        };
+        PaymentChannel: {
+            /** @enum {string} */
+            code: "MPESA" | "MIXX" | "AIRTEL" | "HALOPESA" | "AZAMPESA" | "TPESA" | "JAMII_WALLET" | "CARD" | "QR";
+            /** @example M-Pesa */
+            name: string;
+            /**
+             * @description PUSH: a PIN prompt on the phone; CARD: the card page; QR: scan to pay
+             * @enum {string}
+             */
+            kind: "PUSH" | "CARD" | "QR";
+        };
+        PaymentChannels: {
+            channels: components["schemas"]["PaymentChannel"][];
+            /** @description Payments go to a stand-in, not the real gateway (local and UAT): show a test notice */
+            testMode: boolean;
+        };
+        StartPaymentDto: {
+            /** @enum {string} */
+            channel: "MPESA" | "MIXX" | "AIRTEL" | "HALOPESA" | "AZAMPESA" | "TPESA" | "JAMII_WALLET" | "CARD" | "QR";
+            /**
+             * @description For a push: the number to prompt (default: the order’s phone)
+             * @example 0754 123 456
+             */
+            msisdn?: string;
+        };
+        Payment: {
+            id: string;
+            orderId: string;
+            orderNumber: number;
+            orderStatus: string;
+            /** @enum {string} */
+            channel: "MPESA" | "MIXX" | "AIRTEL" | "HALOPESA" | "AZAMPESA" | "TPESA" | "JAMII_WALLET" | "CARD" | "QR";
+            /**
+             * @description SENT: "Check your phone" (push) or the card page is open; PENDING_CONFIRMATION: the network is still deciding; SUCCEEDED: paid; FAILED / EXPIRED: "Didn’t go through" (send again or change); SUPERSEDED: a newer attempt replaced it; HELD: the payment needs a check by Kidili
+             * @enum {string}
+             */
+            status: "CREATED" | "SENT" | "PENDING_CONFIRMATION" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "SUPERSEDED" | "HELD";
+            msisdn: string | null;
+            amountTzs: number;
+            /** @description The gateway’s words when it refused, e.g. "Invalid MSISDN format" */
+            message: string | null;
+            /** @description QR: what to show */
+            qrPayload: string | null;
+            createdAt: string;
+            sentAt: string | null;
+            /** @description Push: the countdown ends here */
+            expiresAt: string | null;
+            settledAt: string | null;
+            /** @description CARD, when just started: open this in the phone’s browser */
+            redirectUrl: string | null;
+        };
+        ShopAgent: {
+            userId: string;
+            username: string;
+            displayName: string | null;
+            avatarUrl: string | null;
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "DECLINED" | "REMOVED";
+            invitedAt: string;
+            answeredAt: string | null;
+            openDeliveries: number;
+        };
+        ShopAgents: {
+            items: components["schemas"]["ShopAgent"][];
+        };
+        InviteAgentDto: {
+            /** @description The person’s Kidili username */
+            username: string;
+        };
+        InvitedAgent: {
+            userId: string;
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "DECLINED" | "REMOVED";
+        };
+        RemovedAgent: {
+            /** @description Deliveries that came back to the shop */
+            returned: number;
+        };
+        AgentShop: {
+            sellerId: string;
+            shopName: string;
+            username: string;
+            avatarUrl: string | null;
+            /**
+             * @description INVITED: accept or decline
+             * @enum {string}
+             */
+            status: "INVITED" | "ACTIVE" | "DECLINED" | "REMOVED";
+            invitedAt: string;
+            answeredAt: string | null;
+        };
+        AgentShops: {
+            items: components["schemas"]["AgentShop"][];
+        };
+        AgentInviteAnswer: {
+            sellerId: string;
+            /** @enum {string} */
+            status: "INVITED" | "ACTIVE" | "DECLINED" | "REMOVED";
+        };
+        DeliveryShop: {
+            sellerId: string;
+            shopName: string;
+        };
+        MyDelivery: {
+            orderId: string;
+            number: number;
+            /** @enum {string} */
+            deliveryStatus: "UNASSIGNED" | "ASSIGNED" | "COLLECTED" | "ON_THE_WAY" | "DELIVERED" | "FAILED";
+            /** @enum {string} */
+            orderStatus: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            shop: components["schemas"]["DeliveryShop"] | null;
+            buyer: components["schemas"]["OrderPerson"] | null;
+            /** @description While the delivery is open (SP-08) */
+            phone: string | null;
+            address: components["schemas"]["OrderAddress"] | null;
+            itemCount: number;
+            assignedAt: string | null;
+            updatedAt: string;
+        };
+        MyDeliveries: {
+            items: components["schemas"]["MyDelivery"][];
+        };
+        AssignDto: {
+            /** @description One of the shop’s active agents */
+            agentId?: string;
+            /** @description The seller delivers it themselves */
+            self?: boolean;
+        };
+        DeliveryLocation: {
+            orderId: string;
+            /** @enum {string} */
+            deliveryStatus: "UNASSIGNED" | "ASSIGNED" | "COLLECTED" | "ON_THE_WAY" | "DELIVERED" | "FAILED";
+            /** @description Null unless on the way */
+            lat: number | null;
+            lng: number | null;
+            accuracyM: number | null;
+            /** @description "seen 20 s ago" */
+            at: string | null;
+            /** @description From the buyer’s delivery pin, when they set one: "about 1.2 km away" */
+            distanceM: number | null;
+        };
+        LocationPointDto: {
+            /** @example 2026-11-20T14:32:05Z */
+            at: string;
+            lat: number;
+            lng: number;
+            /** @description Metres; points less accurate than 200 m are dropped */
+            accuracyM: number;
+        };
+        LocationsDto: {
+            points: components["schemas"]["LocationPointDto"][];
+        };
+        LocationsKept: {
+            /** @description Points kept; older than 2 minutes, in the future or inaccurate ones are dropped */
+            kept: number;
+        };
+        HandoverDto: {
+            /** @example 4821 */
+            code: string;
+        };
+        HandoverResult: {
+            /** @enum {string} */
+            result: "DELIVERED" | "WRONG_CODE" | "LOCKED";
+            /** @description After a wrong code */
+            triesLeft: number | null;
+        };
+        FailedDto: {
+            /** @example The buyer did not answer the phone */
+            reason: string;
+        };
         AdminLoginDto: {
             email: string;
             password: string;
@@ -4138,12 +5242,171 @@ export interface components {
             status: string;
             locked: boolean;
         };
+        AdminOrderItem: {
+            orderId: string;
+            number: number;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            fulfilment: string;
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            totalTzs: number;
+            itemCount: number;
+            buyerId: string | null;
+            buyerUsername: string | null;
+            sellerId: string | null;
+            sellerUsername: string | null;
+            shopName: string | null;
+            billStatus: string | null;
+            deliveryStatus: string | null;
+            createdAt: string;
+        };
+        AdminOrderPage: {
+            items: components["schemas"]["AdminOrderItem"][];
+            nextCursor: string | null;
+        };
+        AdminOrder: {
+            orderId: string;
+            number: number;
+            /** @enum {string} */
+            status: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            fulfilment: string;
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            itemsTzs: number;
+            deliveryTzs: number;
+            totalTzs: number;
+            address: {
+                [key: string]: unknown;
+            } | null;
+            phone: string | null;
+            note: string | null;
+            paymentDueAt: string | null;
+            paidAt: string | null;
+            deliveredAt: string | null;
+            completedAt: string | null;
+            cancelledAt: string | null;
+            cancelledBy: string | null;
+            cancelReason: string | null;
+            problemAt: string | null;
+            problemDetails: string | null;
+            refundedAt: string | null;
+            handoverTries: number;
+            createdAt: string;
+            items: Record<string, never>[];
+            buyer: {
+                [key: string]: unknown;
+            } | null;
+            seller: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The timeline, with admin notes */
+            events: Record<string, never>[];
+            /** @description With the masked gateway request and answer */
+            bill: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Payment attempts, with the masked gateway request and answer */
+            attempts: Record<string, never>[];
+            /** @description Callbacks and status answers for this order’s bill */
+            results: Record<string, never>[];
+            delivery: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Admin actions on this order */
+            history: Record<string, never>[];
+            /** @description Location points kept; viewing them is audited and only after a problem is raised */
+            locationPoints: number;
+        };
+        AdminOrderLocation: {
+            at: string;
+            lat: number;
+            lng: number;
+            accuracyM: number;
+        };
+        AdminOrderLocations: {
+            items: components["schemas"]["AdminOrderLocation"][];
+        };
+        DecideProblemDto: {
+            /** @description Why (audit log) */
+            note: string;
+            /** @description true: the seller refunded the buyer (REFUNDED); false: closed without a refund (COMPLETED) */
+            refunded: boolean;
+        };
+        AdminOrderChange: {
+            orderId: string;
+            /** @enum {string|null} */
+            status: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED" | null;
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+        };
+        AdminPaymentItem: {
+            attemptId: string;
+            orderId: string;
+            orderNumber: number;
+            /** @enum {string} */
+            orderStatus: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            channel: string;
+            /** @enum {string} */
+            status: "CREATED" | "SENT" | "PENDING_CONFIRMATION" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "SUPERSEDED" | "HELD";
+            amountTzs: number | null;
+            billAmountTzs: number;
+            /** @description Why it was held: AMOUNT_MISMATCH, MERCHANT_MISMATCH, AMOUNT_MISSING, MERCHANT_MISSING */
+            heldReason: string | null;
+            gatewayMessage: string | null;
+            buyerUsername: string | null;
+            shopName: string | null;
+            createdAt: string;
+            settledAt: string | null;
+        };
+        AdminPaymentPage: {
+            items: components["schemas"]["AdminPaymentItem"][];
+            nextCursor: string | null;
+        };
+        AdminPaymentResultItem: {
+            resultId: string;
+            /** @enum {string} */
+            source: "CALLBACK" | "STATUS_QUERY";
+            reference: string;
+            billReference: string | null;
+            orderId: string | null;
+            orderNumber: number | null;
+            attemptId: string | null;
+            /** @enum {string} */
+            outcome: "SUCCESS" | "FAILED" | "PENDING";
+            amountTzs: number | null;
+            merchantCode: string | null;
+            resultCode: string | null;
+            resultMessage: string | null;
+            /** @enum {string} */
+            processing: "APPLIED" | "NO_CHANGE" | "HELD" | "UNMATCHED";
+            reason: string | null;
+            sourceIp: string | null;
+            receivedAt: string;
+        };
+        AdminPaymentResultPage: {
+            items: components["schemas"]["AdminPaymentResultItem"][];
+            nextCursor: string | null;
+        };
+        ResolvePaymentDto: {
+            /** @description Why (audit log) */
+            note: string;
+            /** @description true: the gateway’s record shows the money arrived as it should — settle it; false: fail it */
+            succeeded: boolean;
+        };
+        AdminPaymentResolution: {
+            attemptId: string;
+            /** @enum {string} */
+            status: "CREATED" | "SENT" | "PENDING_CONFIRMATION" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "SUPERSEDED" | "HELD";
+            orderId: string;
+            /** @enum {string|null} */
+            orderStatus: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED" | null;
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+        };
         ApiErrorDetail: {
             /**
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED" | "AGENT_IS_YOU" | "AGENT_NOT_FOUND" | "AGENTS_FULL" | "ALREADY_AGENT" | "ALREADY_PAID" | "BILL_INVALID" | "BILL_NOT_FOUND" | "CART_CHANGED" | "CART_EMPTY" | "CART_FULL" | "CART_QUANTITY_INVALID" | "CHECKOUT_INVALID" | "HANDOVER_CODE_NOT_AVAILABLE" | "HANDOVER_CODE_REQUIRED" | "LOCATIONS_INVALID" | "LOCATIONS_NOT_AVAILABLE" | "MSISDN_INVALID" | "NOT_ENOUGH_STOCK" | "ORDER_NOT_AWAITING_PAYMENT" | "ORDER_NOT_FOUND" | "OWN_PRODUCT" | "OWN_SHOP" | "PAYMENT_CHANNEL_INVALID" | "PAYMENT_IN_PROGRESS" | "PAYMENT_NOT_FOUND" | "PAYMENT_NOT_READY" | "PICKUP_NOT_AVAILABLE" | "PROBLEM_ALREADY_RAISED" | "PROBLEM_INVALID" | "REASON_REQUIRED" | "SHOP_CANNOT_TAKE_PAYMENT" | "SHOP_SUSPENDED" | "TOO_MANY_PAYMENT_REQUESTS";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -6544,6 +7807,787 @@ export interface operations {
             };
         };
     };
+    CartController_cart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    CartController_clear: {
+        parameters: {
+            query: {
+                /** @description Empty this shop’s group */
+                sellerId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedCart"];
+                };
+            };
+        };
+    };
+    CartController_setItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                optionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartItemState"];
+                };
+            };
+        };
+    };
+    CartController_removeItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                optionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartItemState"];
+                };
+            };
+        };
+    };
+    OrdersController_checkout: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A repeat returns the same order */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_list: {
+        parameters: {
+            query: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description My orders, or My shop → Orders */
+                role: "buyer" | "seller";
+                /** @description Comma-separated: AWAITING_PAYMENT, PAID, READY_FOR_PICKUP, SENT, DELIVERED, COMPLETED, CANCELLED, PROBLEM_RAISED, REFUNDED */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPage"];
+                };
+            };
+        };
+    };
+    OrdersController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_events: {
+        parameters: {
+            query?: {
+                /** @description The last seq the app has */
+                after?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderEvents"];
+                };
+            };
+        };
+    };
+    OrdersController_handoverCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverCode"];
+                };
+            };
+        };
+    };
+    OrdersController_retryBill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_ready: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_sellerCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_problem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    PaymentsController_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentChannels"];
+                };
+            };
+        };
+    };
+    PaymentsController_start: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A repeat returns the same attempt, and prompts no one again */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    PaymentsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    PaymentsController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    DeliveriesController_agents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopAgents"];
+                };
+            };
+        };
+    };
+    DeliveriesController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteAgentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitedAgent"];
+                };
+            };
+        };
+    };
+    DeliveriesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedAgent"];
+                };
+            };
+        };
+    };
+    DeliveriesController_myShops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentShops"];
+                };
+            };
+        };
+    };
+    DeliveriesController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentInviteAnswer"];
+                };
+            };
+        };
+    };
+    DeliveriesController_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sellerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentInviteAnswer"];
+                };
+            };
+        };
+    };
+    DeliveriesController_mine: {
+        parameters: {
+            query?: {
+                /** @description Include finished deliveries (default: open ones only) */
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDeliveries"];
+                };
+            };
+        };
+    };
+    DeliveriesController_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    DeliveriesController_markSent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    DeliveriesController_unlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    DeliveriesController_location: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryLocation"];
+                };
+            };
+        };
+    };
+    DeliveriesController_collected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    DeliveriesController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    DeliveriesController_locations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationsKept"];
+                };
+            };
+        };
+    };
+    DeliveriesController_handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverResult"];
+                };
+            };
+        };
+    };
+    DeliveriesController_failed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FailedDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
     AdminAuthController_login: {
         parameters: {
             query?: never;
@@ -7766,6 +9810,227 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AdminOrdersController_list: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                status?: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+                flag?: "REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED";
+                /** @description Order number, buyer or seller username, or shop name */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderPage"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_locations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderLocations"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideProblemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderChange"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderChange"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_unlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderChange"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_payments: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description HELD: waiting for review */
+                status?: "CREATED" | "SENT" | "PENDING_CONFIRMATION" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "SUPERSEDED" | "HELD";
+                /** @description DOUBLE_PAID, REFUND_OWED: the order’s flag */
+                flag?: "REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentPage"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_results: {
+        parameters: {
+            query?: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description UNMATCHED: callbacks for no bill of ours */
+                processing?: "APPLIED" | "NO_CHANGE" | "HELD" | "UNMATCHED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentResultPage"];
+                };
+            };
+        };
+    };
+    AdminOrdersController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePaymentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentResolution"];
+                };
             };
         };
     };

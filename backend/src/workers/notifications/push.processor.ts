@@ -132,8 +132,10 @@ export class PushProcessor {
 
   private message(notificationId: string, d: PushRow): PushMessage {
     const type = d.type as NotificationType;
-    const { title, body } = pushText(type, d.actor_username!, pushLanguage(d.device_locale, d.recipient_locale));
+    const { title, body } = pushText(type, d.actor_username!, pushLanguage(d.device_locale, d.recipient_locale),
+      { number: d.order_number, totalTzs: d.order_total_tzs, shopName: d.shop_name });
     const data: Record<string, string> = { notificationId, type, username: d.actor_username! };
+    if (d.order_id) data.orderId = d.order_id;
     if (d.post_id) data.postId = d.post_id;
     if (d.comment_id) data.commentId = d.comment_id;
     return { to: d.expo_push_token!, title, body, data, sound: 'default', priority: 'high', channelId: ANDROID_CHANNEL };

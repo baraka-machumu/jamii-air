@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -172,7 +172,7 @@ Then the API calls the gateway:
 A refused call (`Status ≠ 0`, network error) marks the attempt FAILED with the gateway's message,
 which the app shows (for example "Invalid MSISDN format").
 
-**Card return.** The `eco_returnUrl` is Kidili's own page, `GET /pay/return?a=<attemptId>`: a
+**Card return.** The `eco_returnUrl` is Kidili's own page, `GET /api/v1/pay/return?a=<attemptId>`: a
 small HTML page (no data in it) that says *Back to Kidili* and opens `jamiiair://pay/<attemptId>`.
 The app then calls `POST /payments/:id/check` (the API asks G5 and applies a paid answer). The
 buyer coming back is **not** needed for the order to be paid: a worker job asks G5 for every open
@@ -307,7 +307,7 @@ events use **the same connection and rooms**. No new gateway, no new client libr
 |---|---|---|---|
 | `order.updated` | buyer, seller, assigned agent | `{ orderId, number, status, flags, seq, at }` | Every order move; bill ready |
 | `payment.updated` | buyer | `{ attemptId, orderId, status, message, seq, at }` | Every attempt move |
-| `delivery.updated` | buyer, seller, agent | `{ orderId, status, agent: { id, name, avatar }, seq, at }` | Assigned, collected, on the way, delivered, couldn't deliver |
+| `delivery.updated` | buyer, seller, agent | `{ orderId, status, agentId, seq, at }` (the app fetches the order for the agent's name and photo) | Assigned, collected, on the way, delivered, couldn't deliver |
 | `delivery.location` | buyer, seller | `{ orderId, lat, lng, accuracyM, at }` | While ON_THE_WAY, at most every 10 s |
 | `agent.invite` | the invited account | `{ sellerId, shopName }` | A seller adds an agent |
 
@@ -328,7 +328,8 @@ needs more. `seq` is the `order_events.id` (a bigserial), increasing per order.
 5. **Publishing from the worker.** Timeouts, card polling and auto-complete run in the worker, which
    has no Socket.IO server. It publishes through the same Redis adapter with
    `@socket.io/redis-emitter` (MIT, free, from the Socket.IO project): a new backend dependency,
-   no new service.
+   no new service. As built, the API publishes the same way, so there is one code path
+   (`infrastructure/realtime/order-events.ts`).
 
 ### 7.4 Jobs (BullMQ, worker)
 
@@ -341,6 +342,15 @@ needs more. `seq` is the `order_events.id` (a bigserial), increasing per order.
 | `payments.reconcile` | Hourly | For bills ISSUED in the last 48 h and not PAID, ask G5 (when Q-G4 allows); report the differences in the portal |
 | `orders.auto-complete` | Hourly | DELIVERED for 3 days with no problem → COMPLETED (P-7) |
 | `delivery.locations-purge` | Daily | Delete location points 7 days after the delivery ended |
+
+**As built (P2.9).** The first four are one task, `payments-sweep`, every 20 seconds: it lists what
+is due from the database (`fn_list_payment_work`: BILLS, ATTEMPTS, ORDERS) and acts on it, so
+nothing depends on a queued job surviving a restart. A bill's backoff is a Redis key. Push timeouts
+therefore land within 20 s of `expires_at`. The other three are `payments-reconcile` (:05 every hour,
+list RECENT; does nothing until `JAMII_STATUS_QUERY_ALL_CHANNELS` is on), `orders-auto-complete` (:20
+every hour) and `delivery-locations-purge` (03:45 daily), all East Africa Time
+(`workers/payments/payments.worker.ts`). The checkout also asks for the bill at once, so the sweep only
+retries.
 
 ## 8. Backend structure
 
@@ -374,25 +384,31 @@ Every call has a 15 s timeout.
 
 ### 8.3 Endpoints (new)
 
-Buyer: `GET /cart`, `PUT` / `DELETE /cart/items/:optionId`, `DELETE /cart`, `POST /checkout`,
+As built (P2). Buyer: `GET /cart`, `PUT` / `DELETE /cart/items/:optionId`, `DELETE /cart?sellerId=`, `POST /checkout`,
 `GET /orders?role=buyer`, `GET /orders/:id`, `GET /orders/:id/events?after=`,
 `POST /orders/:id/bill/retry`, `GET /payments/channels`, `POST /orders/:id/payments`,
 `GET /payments/:id`, `POST /payments/:id/check`, `POST /orders/:id/cancel`,
-`GET /orders/:id/handover-code`, `POST /orders/:id/received`, `POST /orders/:id/problem`.
+`GET /orders/:id/handover-code`, `POST /orders/:id/received`, `POST /orders/:id/problem`,
+`GET /orders/:id/location`.
 
 Seller: `GET /orders?role=seller&status=`, `POST /orders/:id/ready`, `POST /orders/:id/assign`
 (`{ agentId }` or `{ self: true }`), `POST /orders/:id/mark-sent` (delivering without the app),
-`POST /orders/:id/seller-cancel`, `GET` / `POST /me/shop/agents`, `DELETE /me/shop/agents/:userId`.
+`POST /orders/:id/seller-cancel`, `POST /orders/:id/handover/unlock`, `GET` / `POST /me/shop/agents`,
+`DELETE /me/shop/agents/:userId`, `GET /orders/:id/location`; at pick-up the seller uses
+`POST /deliveries/:orderId/handover`.
 
 Agent: `GET /me/agent-invites`, `POST /me/agent-invites/:sellerId/accept` · `/decline`,
 `GET /me/deliveries`, `POST /deliveries/:orderId/collected`, `/start`, `/locations` (a batch),
 `/handover` (`{ code }`), `/failed` (`{ reason }`).
 
-Public: `POST /api/v1/payments/callback` (integration §4.6), `GET /pay/return`.
+Public: `POST /api/v1/payments/callback` (integration §4.6), `GET /api/v1/pay/return`, and with the
+fake only, its test page `GET /api/v1/pay/fake/:ref`. None of them is in the app's OpenAPI spec.
 
-Admin (`/api/v1/admin`): `GET /orders`, `/orders/:id`, `/payments?filter=held|double|unmatched`,
-`/payment-callbacks`, `POST /payments/:id/resolve` (`SUCCEEDED` or `FAILED` with a note),
-`POST /orders/:id/problem/decide`, `POST /orders/:id/refund-recorded`.
+Admin (`/api/v1/admin`): `GET /orders?status=&flag=&q=`, `/orders/:id`, `POST /orders/:id/locations`
+(audited, only after a problem), `GET /payments?status=HELD|…&flag=DOUBLE_PAID|REFUND_OWED`,
+`GET /payment-results?processing=UNMATCHED|…`, `POST /payments/:id/resolve` (`{ succeeded, note }`),
+`POST /orders/:id/problem/decide` (`{ refunded, note }`), `POST /orders/:id/refund-recorded`,
+`POST /orders/:id/handover/unlock`.
 
 All state-changing endpoints take `Idempotency-Key` where a retry could repeat an effect (checkout,
 payments, handover). Every body is in the OpenAPI spec and checked by the e2e conformance tests.

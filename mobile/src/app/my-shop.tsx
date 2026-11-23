@@ -1,23 +1,25 @@
 // My shop (App Flow §16.9 steps 3–4; BR-SH-03/04, Q-K5, Kidili K6a), from Profile → the shop card
 // or the menu. The shop as Kidili approved it; a suspension and its reason (BR-SH-03: the products
-// are hidden, open orders go on); the one delivery fee per shop order and whether buyers may pick
-// up; where payouts go and when (D-20, Q-K3, D-22); and Products (K6b): New product, then each of
-// the seller's products with its photo, price and state — on sale, paused, hidden by Kidili, photos
-// still being processed, out of stock — which opens its page. Orders join it in K6c.
+// are hidden, open orders go on); **Orders** and **Delivery agents** (K6 P3.5); the one delivery
+// fee per shop order and whether buyers may pick up; Getting paid — straight into the shop's Lipa
+// account, no payouts, refunds are the seller's (D-23, D-22; P3.8); and Products (K6b): New
+// product, then each of the seller's products with its photo, price and state — on sale, paused,
+// hidden by Kidili, photos still being processed, out of stock — which opens its page.
 // Someone who is not a seller is sent to Apply to sell.
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Redirect, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type Href, Redirect, useRouter } from 'expo-router';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
-import { MAX_DELIVERY_FEE, type MyShop, NETWORK_NAME, type PayoutNetwork, updateShop, useMySeller } from '@/api/sellers';
+import { useOrders } from '@/api/orders';
+import { MAX_DELIVERY_FEE, type MyShop, updateShop, useMySeller } from '@/api/sellers';
 import { type MyProduct, useMyProducts } from '@/api/shops';
 import { Button } from '@/components/Button';
 import { FormMessage } from '@/components/FormScreen';
 import { Header } from '@/components/Header';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { useAndroidKeyboardHeight } from '@/components/keyboard';
 import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
@@ -93,6 +95,11 @@ function Shop({ shop }: { shop: MyShop }) {
           </View>
         </View>
 
+        <View style={{ gap: space.xs }}>
+          <ShopLink icon="box" label={t('shopOrders.title')} body={<OrdersToDo />} href="/shop-orders" testID="shop-orders" />
+          <ShopLink icon="truck" label={t('agents.title')} body={t('agents.menuBody')} href="/shop-agents" testID="shop-agents" />
+        </View>
+
         {shop.suspended ? (
           <View accessibilityRole="alert" style={[styles.box, { borderColor: colors.danger, borderRadius: radius.md, gap: space.xs }]}>
             <Text variant="bodyStrong" color={colors.danger}>{t('sellers.suspendedTitle')}</Text>
@@ -119,20 +126,43 @@ function Shop({ shop }: { shop: MyShop }) {
 
         <View style={{ gap: space.sm }}>
           <Text variant="title" accessibilityRole="header">{t('sellers.gettingPaid')}</Text>
-          <View style={[styles.box, card, { gap: space.xs }]}>
-            <Text variant="bodyStrong">{NETWORK_NAME[shop.payoutNetwork as PayoutNetwork] ?? shop.payoutNetwork} · {shop.payoutMsisdn}</Text>
+          <View style={[styles.box, card, { gap: space.xs }]} testID="shop-getting-paid">
+            <Text variant="bodyStrong">{t('sellers.gettingPaidLipa')}</Text>
             <Text variant="caption" muted>{t('sellers.gettingPaidBody')}</Text>
+            <Text variant="caption" muted>{t('sellers.gettingPaidRefunds')}</Text>
           </View>
         </View>
 
         <Products suspended={shop.suspended} />
-
-        <View style={[styles.box, card, { gap: space.xs }]}>
-          <Text variant="bodyStrong">{t('sellers.ordersSoonTitle')}</Text>
-          <Text variant="caption" muted>{t('sellers.ordersSoonBody')}</Text>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** How many paid orders wait for the seller (the first page is enough to say "20+"). */
+function OrdersToDo() {
+  const { t } = useTranslation();
+  const page = useOrders('seller', 'PAID,READY_FOR_PICKUP').data?.pages[0];
+  if (!page) return <>{t('shopOrders.menuBody')}</>;
+  const n = page.items.length;
+  return <>{n === 0 ? t('shopOrders.noneToDo') : page.nextCursor ? t('shopOrders.toDoMany', { count: n }) : t('shopOrders.toDo', { count: n })}</>;
+}
+
+function ShopLink({ icon, label, body, href, testID }: { icon: IconName; label: string; body: ReactNode; href: Href; testID: string }) {
+  const router = useRouter();
+  const { colors, radius } = useTheme();
+  return (
+    <Pressable onPress={() => router.push(href)} accessibilityRole="button" accessibilityLabel={label} testID={testID}
+      style={({ pressed }) => [styles.productRow, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }]}>
+      <View style={[styles.linkTile, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
+        <Icon name={icon} color={colors.primary} />
+      </View>
+      <View style={styles.fill}>
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="caption" muted numberOfLines={1}>{body}</Text>
+      </View>
+      <View style={styles.chevron}><Icon name="back" size={18} color={colors.textMuted} /></View>
+    </Pressable>
   );
 }
 
@@ -204,6 +234,8 @@ const styles = StyleSheet.create({
   textCenter: { textAlign: 'center' },
   shop: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, padding: 14 },
   tile: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  chevron: { transform: [{ rotate: '180deg' }] },
+  linkTile: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   box: { borderWidth: 1, padding: 14 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   productRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: radii.lg, padding: 10 },

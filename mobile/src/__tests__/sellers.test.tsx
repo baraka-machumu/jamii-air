@@ -194,6 +194,9 @@ describe('Apply to sell (§16.9 step 1)', () => {
     await signInToLipa();
     expect(screen.getByTestId('seller-shop-name').props.value).toBe('');
     expect(screen.queryByText('These come from your Lipa account. If one is wrong, ask Lipa to fix it first.')).toBeNull();
+    // The rules since D-23: buyers pay into the Lipa account, and refunds are the seller's (K6 P3.8).
+    expect(screen.getByText(/Buyers pay straight into your Lipa account/)).toBeTruthy();
+    expect(screen.getByText(/refund them through Lipa straight away/)).toBeTruthy();
     fillShop();
     fireEvent.changeText(screen.getByTestId('seller-legal-name'), 'Amina Juma Mollel');
     fireEvent.changeText(screen.getByTestId('seller-nida'), '19900101-12345-00001-23');
@@ -259,7 +262,9 @@ describe('My shop (§16.9 step 3)', () => {
     api({ isSeller: true, shop: shop(), application: application('APPROVED') });
     renderRouter(routes, { initialUrl: '/sell' });
     expect(await screen.findByText('Delivery fee per order (TSh)')).toBeTruthy();
-    expect(screen.getByText('M-Pesa · +255712345678')).toBeTruthy();
+    // Since D-23 buyers pay straight into the shop's Lipa account: no payout number is promised.
+    expect(screen.getByText('Straight into your Lipa account')).toBeTruthy();
+    expect(screen.queryByText('M-Pesa · +255712345678')).toBeNull();
     expect(screen.getByTestId('shop-save').props.accessibilityState).toMatchObject({ disabled: true });
 
     fireEvent.changeText(screen.getByTestId('shop-fee'), '5,000');

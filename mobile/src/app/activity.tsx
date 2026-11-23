@@ -7,7 +7,8 @@
 // "Follow requests · n" row above the list while anyone is waiting, and "accepted your follow
 // request" when its own request goes through. A seller decision (K6a) reads "Your seller
 // application was approved / wasn't approved", with a shop icon rather than a person, and opens
-// Apply to sell (My shop once approved).
+// Apply to sell (My shop once approved). An order or delivery (K6) reads "Order #1001 is on the
+// way" and the like, with a box icon, and opens the order (an agent invitation opens Deliveries).
 import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { Image } from 'expo-image';
@@ -17,7 +18,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { useMe } from '@/api/me';
-import { markAllRead, type Notification, notificationPath, PERSON_TYPES, SELLER_TYPES, useNotifications } from '@/api/notifications';
+import {
+  markAllRead, type Notification, notificationPath, ORDER_TYPES, PERSON_TYPES, SELLER_TYPES, useNotifications,
+} from '@/api/notifications';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { FollowButton } from '@/components/FollowButton';
@@ -54,8 +57,9 @@ export default function ActivityScreen() {
   }, [queryClient]));
 
   const open = useCallback((item: Notification) => {
-    const path = notificationPath({ type: item.type, postId: item.postId, username: item.actor.username });
-    if (!PERSON_TYPES.has(item.type) && !SELLER_TYPES.has(item.type) && !item.targetAvailable) { showToast(t('errors.POST_NOT_FOUND')); return; }
+    const path = notificationPath({ type: item.type, postId: item.postId, username: item.actor.username, orderId: item.orderId });
+    const aboutPost = !PERSON_TYPES.has(item.type) && !SELLER_TYPES.has(item.type) && !ORDER_TYPES.has(item.type);
+    if (aboutPost && !item.targetAvailable) { showToast(t('errors.POST_NOT_FOUND')); return; }
     if (path) router.push(path as Href);
   }, [router, t]);
   const openProfile = useCallback((username: string) => router.push({ pathname: '/u/[username]', params: { username } }), [router]);
@@ -127,12 +131,13 @@ const ActivityRow = memo(function ActivityRow({ item, onOpen, onProfile }: {
   const thumb = { borderRadius: radius.sm, backgroundColor: colors.surfaceMuted };
   const time = formatRelative(item.createdAt, i18n.language);
 
-  if (SELLER_TYPES.has(item.type)) {
+  if (SELLER_TYPES.has(item.type) || ORDER_TYPES.has(item.type)) {
+    const icon = ORDER_TYPES.has(item.type) ? (item.type === 'AGENT_INVITED' || item.type.startsWith('DELIVERY') ? 'truck' : 'box') : 'bag';
     return (
       <Pressable onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`${action} ${time}`}
         style={({ pressed }) => [styles.row, { paddingHorizontal: space.md, opacity: pressed ? 0.7 : 1 }]}>
         <View style={[styles.sellerIcon, { backgroundColor: colors.primarySoft, borderRadius: radius.md }]}>
-          <Icon name="bag" size={22} color={colors.primary} />
+          <Icon name={icon} size={22} color={colors.primary} />
         </View>
         <Text style={styles.text}>{action} <Text variant="caption" muted>{time}</Text></Text>
       </Pressable>
@@ -164,8 +169,12 @@ const ActivityRow = memo(function ActivityRow({ item, onOpen, onProfile }: {
   );
 });
 
-/** "liked your post.", "replied: …", "asked to follow you." — what the actor did. */
-export function activityText(item: Pick<Notification, 'type' | 'commentExcerpt'>, t: TFunction): string {
+/** "liked your post.", "replied: …", "asked to follow you." — what the actor did; an order's whole line. */
+export function activityText(item: Pick<Notification, 'type' | 'commentExcerpt'> & Partial<Pick<Notification, 'orderNumber' | 'shopName'>>,
+  t: TFunction): string {
+  if (ORDER_TYPES.has(item.type)) {
+    return t(`activity.order.${item.type}`, { number: item.orderNumber ?? '', shop: item.shopName || t('activity.order.theShop') });
+  }
   switch (item.type) {
     case 'LIKE': return t('activity.liked');
     case 'COMMENT': return t('activity.commented', { excerpt: item.commentExcerpt ?? '' });

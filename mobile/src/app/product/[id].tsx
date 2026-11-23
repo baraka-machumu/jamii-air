@@ -1,10 +1,10 @@
 // A product (App Flow §16.8 step 2; BR-SH-05, Kidili K6b): the photos to swipe through (a count over
 // them), the name and price, the options with what is left of each, the shop (with Message), the one
-// delivery fee per order and pick-up, and the description. Out of stock everywhere: "Out of stock".
-// The cart and checkout arrive with K6c; until then the button is Message the seller.
-// ⋯ → Report product. The seller sees their own product with Kidili's reason when it was hidden, a
-// paused or suspended notice, photos still being processed, and ⋯ / buttons to edit, pause or resume,
-// and delete.
+// delivery fee per order and pick-up, and the description; how many, then **Add to cart** and
+// **Buy now**, which adds it and opens that shop's checkout (K6 P3.1). Out of stock everywhere:
+// "Out of stock". The cart, with its count, is in the header. ⋯ → Report product. The seller sees
+// their own product with Kidili's reason when it was hidden, a paused or suspended notice, photos
+// still being processed, and ⋯ / buttons to edit, pause or resume, and delete.
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ApiError, errorMessage } from '@/api/errors';
+import { MAX_QUANTITY, quantityInCart, setCartItem, useCart } from '@/api/orders';
 import { deleteProduct, type Product, setProductPaused, useProduct } from '@/api/shops';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
@@ -22,6 +23,8 @@ import { type SheetAction, showActions } from '@/components/Sheet';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
 import { showToast } from '@/components/Toast';
+import { CartButton } from '@/components/orders/CartButton';
+import { Stepper } from '@/components/orders/Stepper';
 import { Verified } from '@/components/rooms/Verified';
 import { formatTzs } from '@/i18n/format';
 import { openReport } from '@/safety/report';
@@ -64,6 +67,9 @@ function ProductPage({ product }: { product: Product }) {
   const { colors, space } = useTheme();
   const [option, setOption] = useState<string | null>(() => product.options.find((o) => o.stock > 0)?.id ?? null);
   const [busy, setBusy] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [adding, setAdding] = useState<'add' | 'buy' | null>(null);
+  const cart = useCart(!product.isMine);
   const named = product.options.filter((o) => o.label);
   const inStock = product.options.some((o) => o.stock > 0);
   const chosen = product.options.find((o) => o.id === option) ?? (named.length === 0 ? product.options[0] : undefined);
@@ -90,6 +96,25 @@ function ProductPage({ product }: { product: Product }) {
     }, t('shops.deleted')) },
   ]);
   const message = () => router.push({ pathname: '/chat/[userId]', params: { userId: product.seller.id } });
+  const most = Math.max(1, Math.min(chosen?.stock ?? 1, MAX_QUANTITY));
+  const count = Math.min(quantity, most);
+
+  /** Add to cart puts `quantity` more in; Buy now makes sure it is there, then opens the shop's checkout. */
+  const addToCart = async (buy: boolean) => {
+    if (!chosen || adding) return;
+    setAdding(buy ? 'buy' : 'add');
+    try {
+      const have = quantityInCart(cart.data, chosen.id);
+      const want = Math.min(buy ? Math.max(have, count) : have + count, chosen.stock, MAX_QUANTITY);
+      if (want !== have) await setCartItem(queryClient, chosen.id, want);
+      if (buy) router.push({ pathname: '/checkout/[sellerId]', params: { sellerId: product.seller.id } });
+      else showToast(want > have ? t('cart.added') : t('cart.allInCart'));
+    } catch (e) {
+      Alert.alert(t('shops.actionFailed'), errorMessage(e, t));
+    } finally {
+      setAdding(null);
+    }
+  };
 
   const menu = () => {
     const actions: SheetAction[] = product.isMine ? [
@@ -109,10 +134,13 @@ function ProductPage({ product }: { product: Product }) {
     <>
       <View style={{ paddingHorizontal: space.md }}>
         <Header title={product.seller.shopName} right={
+          <View style={styles.headerRight}>
+          {product.isMine ? null : <CartButton />}
           <Pressable onPress={menu} accessibilityRole="button" accessibilityLabel={t('feed.moreOptions')} hitSlop={8}
             style={styles.more} testID="product-menu">
             <Icon name="more" color={colors.text} />
           </Pressable>
+          </View>
         } />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: space.lg, gap: space.md }}>
@@ -201,11 +229,21 @@ function ProductPage({ product }: { product: Product }) {
               <Button kind="secondary" label={product.status === 'ACTIVE' ? t('shops.pause') : t('shops.resume')}
                 onPress={togglePause} loading={busy} style={styles.fill} testID="product-pause" />
             </View>
-          ) : inStock ? (
-            <View style={{ gap: space.xs }}>
-              <Button label={t('shops.messageSeller')} onPress={message} testID="product-ask" />
-              <Text variant="caption" muted style={styles.textCenter}>{t('shops.buyingSoon')}</Text>
+          ) : inStock && chosen && chosen.stock > 0 ? (
+            <View style={{ gap: space.sm }}>
+              <View style={styles.line}>
+                <Text variant="bodyStrong" style={styles.fill}>{t('cart.howMany')}</Text>
+                <Stepper value={count} max={most} onChange={setQuantity} label={product.name} testID="product-quantity" />
+              </View>
+              <View style={[styles.buttons, { gap: space.xs }]}>
+                <Button kind="secondary" label={t('cart.add')} onPress={() => void addToCart(false)} loading={adding === 'add'}
+                  disabled={!!adding} style={styles.fill} testID="product-add" />
+                <Button label={t('cart.buyNow')} onPress={() => void addToCart(true)} loading={adding === 'buy'}
+                  disabled={!!adding} style={styles.fill} testID="product-buy" />
+              </View>
             </View>
+          ) : inStock ? (
+            <Text muted style={styles.textCenter}>{t('cart.chooseOption')}</Text>
           ) : (
             <Button kind="secondary" label={t('shops.outOfStock')} disabled onPress={() => undefined} testID="product-out" />
           )}
@@ -292,6 +330,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingBottom: 80 },
   textCenter: { textAlign: 'center' },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   more: { minWidth: touchTarget, minHeight: touchTarget, alignItems: 'flex-end', justifyContent: 'center' },
   photo: { borderRadius: radius.card, alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' },
   counter: { position: 'absolute', top: 10, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -554,6 +554,30 @@ They go through the existing notifications queue and Activity, like every other 
 | Deliveries (Profile menu, for agents) | Assigned deliveries; a delivery: address, phone (Call), Open in maps, *I've collected it*, *Start trip*, *Enter the buyer's code*, *Couldn't deliver* |
 
 Every string in English and Swahili, as everywhere else in the app.
+
+**As built (tracker P3, 2026-11-23).** Routes: `/cart`, `/checkout/[sellerId]`, `/order/[id]/pay`,
+`/pay/[id]` (the card page's way back), `/order/[id]` (one page for buyer, seller and agent, by the
+order's `myRole`), `/orders`, `/shop-orders`, `/shop-agents`, `/deliveries`; App Flow 1.29 §16.8,
+§16.9 has what each shows. Choices made while building:
+
+- **Checkout's Idempotency-Key** is kept for a retry of the same order and replaced when anything in
+  it changes, since the API refuses a key reused for a different request (`IDEMPOTENCY_KEY_REUSED`).
+  Each payment start has its own key.
+- **The pay screen starts the payment by itself** once the bill is ISSUED, with the channel and
+  number chosen at checkout (`src/orders/pay.ts` hands them over; the card page's way back uses the
+  same store to hand over the attempt). Back from the card page (the app coming to the foreground)
+  it calls `POST /payments/:id/check` at once.
+- **Live events** (`src/orders/live.ts`) ride the chat's socket (§7.1). The app keeps the last
+  `seq` of each order it has read; older events are ignored, and on reconnect each order still on
+  screen asks `GET /orders/:id/events?after=`. An attempt shown as settled never goes back to
+  waiting because of an event that arrived late. `delivery.location` updates the cached location
+  for P5's screen.
+- **The QR** is drawn from the bill's payload with `qrcode` 1.5.4 (MIT, pure JavaScript, so EAS
+  Update still carries it) on the `react-native-svg` already in the build; dark on white with a
+  quiet zone, in both themes.
+- **Not in P3:** the delivery pin at checkout and sharing the agent's location (both need
+  `expo-location`, P5); a **+** on the Shops cards (a card has no option ids; adding happens on the
+  product). *Start trip* moves the delivery to ON_THE_WAY without a location.
 
 ## 14. Portal pages
 

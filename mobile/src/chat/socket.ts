@@ -3,7 +3,9 @@
 // and closes in the background — pushes cover that (NFR-10). Events update the caches the chat
 // screens read (src/api/chat.ts): a new message joins its chat and is told back as delivered; read,
 // delivered, deleted and accepted move the marks; typing shows for a few seconds. When it
-// (re)connects, failed messages are sent again (src/chat/outbox.ts).
+// (re)connects, failed messages are sent again (src/chat/outbox.ts). The same connection carries
+// Shops' order, payment and delivery events (src/orders/live.ts, design §7.1), and a reconnect
+// catches the orders on screen up on what they missed.
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -11,6 +13,7 @@ import { io, type Socket } from 'socket.io-client';
 import { create } from 'zustand';
 import { addMessage, type ChatMessage, markRead, patchHead, patchMessage, refreshChatLists } from '@/api/chat';
 import { apiBaseUrl } from '@/api/client';
+import { catchUp, handleOrderEvents } from '@/orders/live';
 import { useSession } from '@/stores/session';
 import { useOpenChat } from './open';
 import { retryFailed } from './outbox';
@@ -41,7 +44,8 @@ export function emitTyping(conversationId: string): void {
 }
 
 function handle(queryClient: QueryClient, s: Socket): void {
-  s.on('connect', () => { void retryFailed(queryClient); });
+  s.on('connect', () => { void retryFailed(queryClient); void catchUp(queryClient); });
+  handleOrderEvents(queryClient, s);
   s.on('message.new', (message: ChatMessage) => {
     addMessage(queryClient, message);
     const me = useSession.getState().user?.id;

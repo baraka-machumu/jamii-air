@@ -45,6 +45,15 @@ import MyShop from '@/app/my-shop';
 import ProductScreen from '@/app/product/[id]';
 import EditProduct from '@/app/product/edit';
 import ShopScreen from '@/app/shop/[sellerId]';
+import Cart from '@/app/cart';
+import Checkout from '@/app/checkout/[sellerId]';
+import OrderScreen from '@/app/order/[id]/index';
+import PayScreen from '@/app/order/[id]/pay';
+import PaymentReturn from '@/app/pay/[id]';
+import MyOrders from '@/app/orders';
+import ShopOrders from '@/app/shop-orders';
+import ShopAgents from '@/app/shop-agents';
+import Deliveries from '@/app/deliveries';
 
 export const routes = {
   _layout: RootLayout,
@@ -93,4 +102,13 @@ export const routes = {
   'product/[id]': ProductScreen,
   'product/edit': EditProduct,
   'shop/[sellerId]': ShopScreen,
+  cart: Cart,
+  'checkout/[sellerId]': Checkout,
+  'order/[id]/index': OrderScreen,
+  'order/[id]/pay': PayScreen,
+  'pay/[id]': PaymentReturn,
+  orders: MyOrders,
+  'shop-orders': ShopOrders,
+  'shop-agents': ShopAgents,
+  deliveries: Deliveries,
 };

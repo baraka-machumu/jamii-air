@@ -113,7 +113,7 @@ export async function enablePush(): Promise<PushPermission> {
   return status;
 }
 
-type PushData = { type?: string; postId?: string; username?: string; conversationId?: string; roomId?: string };
+type PushData = { type?: string; postId?: string; username?: string; conversationId?: string; roomId?: string; orderId?: string };
 
 function pathOf(data: unknown): string | null {
   const d = (data ?? {}) as PushData;
@@ -121,7 +121,7 @@ function pathOf(data: unknown): string | null {
   if (d.type === 'MESSAGE') return d.conversationId ? `/chat/c/${encodeURIComponent(d.conversationId)}` : '/chat';
   // A new post in an Udaku room (BR-UD-06): the room.
   if (d.type === 'ROOM_POST') return d.roomId ? `/r/${encodeURIComponent(d.roomId)}` : '/udaku';
-  return d.type ? notificationPath({ type: d.type, postId: d.postId, username: d.username }) : null;
+  return d.type ? notificationPath({ type: d.type, postId: d.postId, username: d.username, orderId: d.orderId }) : null;
 }
 
 const handledResponses = new Set<string>();

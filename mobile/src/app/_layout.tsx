@@ -36,6 +36,9 @@ import { useHomeSection } from '@/stores/home';
 import { useStoryPosting } from '@/stories/post';
 import { useOutbox } from '@/chat/outbox';
 import { useChatConnection, useTyping } from '@/chat/socket';
+import { resetOrderLive } from '@/orders/live';
+import { resetPayIntents } from '@/orders/pay';
+import { useCheckoutMemory } from '@/stores/checkout';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -94,6 +97,9 @@ export default function RootLayout() {
     useRecentSearches.getState().clear();
     usePosting.getState().discard();
     useHomeSection.setState({ section: 'posts' });
+    resetOrderLive();
+    resetPayIntents();
+    useCheckoutMemory.getState().forget();
   }, [status, queryClient]);
 
   // A post that was processing when the app closed: keep checking it (App Flow §6.1).
@@ -165,6 +171,15 @@ function RootStack() {
           <Stack.Screen name="product/[id]" />
           <Stack.Screen name="product/edit" />
           <Stack.Screen name="shop/[sellerId]" />
+          <Stack.Screen name="cart" />
+          <Stack.Screen name="checkout/[sellerId]" />
+          <Stack.Screen name="order/[id]/index" />
+          <Stack.Screen name="order/[id]/pay" />
+          <Stack.Screen name="pay/[id]" />
+          <Stack.Screen name="orders" />
+          <Stack.Screen name="shop-orders" />
+          <Stack.Screen name="shop-agents" />
+          <Stack.Screen name="deliveries" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && onboarding}>
           <Stack.Screen name="onboarding/index" />

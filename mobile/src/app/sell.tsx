@@ -37,7 +37,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { maxFontScale } from '@/theme/tokens';
 
 /** The seller rules' keys in `sellers.rules`, in the order they are read. */
-const RULES = ['own', 'honest', 'banned', 'send', 'paid', 'suspend'] as const;
+const RULES = ['own', 'honest', 'banned', 'send', 'paid', 'refund', 'suspend'] as const;
 /** A merchant token this close to expiring is not worth sending: sign in to Lipa again first. */
 const TOKEN_MARGIN_MS = 60_000;
 

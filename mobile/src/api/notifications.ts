@@ -42,12 +42,21 @@ export const PERSON_TYPES: ReadonlySet<string> = new Set(['FOLLOW', 'FOLLOW_REQU
 /** Your seller application was decided (BR-SH-03): about you, from Kidili; the actor is you. */
 export const SELLER_TYPES: ReadonlySet<string> = new Set(['SELLER_APPROVED', 'SELLER_REJECTED']);
 
+/** About an order or a delivery (design §12): from the shop, the buyer, the agent or Kidili. */
+export const ORDER_TYPES: ReadonlySet<string> = new Set([
+  'ORDER_PAID', 'PAYMENT_RECEIVED', 'ORDER_READY', 'ORDER_SENT', 'ORDER_DELIVERED', 'ORDER_COMPLETED', 'ORDER_CANCELLED', 'ORDER_PROBLEM',
+  'REFUND_OWED', 'AGENT_INVITED', 'DELIVERY_ASSIGNED', 'DELIVERY_FAILED', 'HANDOVER_LOCKED',
+]);
+
 /**
  * Where a notification leads: the post (like, comment, reply), the person (follow, an accepted
- * request), the list of follow requests (someone asked to follow, BR-PR-07) or Apply to sell (a
- * seller decision, which goes on to My shop once approved).
+ * request), the list of follow requests (someone asked to follow, BR-PR-07), Apply to sell (a
+ * seller decision, which goes on to My shop once approved), the order (Shops), or Deliveries (a
+ * shop asked you to deliver for it).
  */
-export function notificationPath(n: { type: string; postId?: string | null; username?: string | null }): string | null {
+export function notificationPath(n: { type: string; postId?: string | null; username?: string | null; orderId?: string | null }): string | null {
+  if (n.type === 'AGENT_INVITED') return '/deliveries';
+  if (ORDER_TYPES.has(n.type)) return n.orderId ? `/order/${encodeURIComponent(n.orderId)}` : null;
   if (n.type === 'FOLLOW_REQUEST') return '/follow-requests';
   if (SELLER_TYPES.has(n.type)) return '/sell';
   if (PERSON_TYPES.has(n.type)) return n.username ? `/u/${encodeURIComponent(n.username)}` : null;

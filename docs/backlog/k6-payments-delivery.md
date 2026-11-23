@@ -9,9 +9,11 @@ account: D-23, D-24). It breaks Increment K's **K6c**, **K6d** and **K6e** into 
 - **Design (cart, states, events, delivery):** [11 Payment, cart and delivery design](../11-payment-design.md)
 - **Security (threats, controls SP-01…20):** [12 Payment security](../12-payment-security.md)
 
-**Built so far:** P0 documents (2026-11-20), P1, the database (2026-11-20, Schema §30), and P2, the
-API and worker on the fake provider and a gateway stand-in (2026-11-23, integration §11). The owner
-confirmed D-23 and P-1…P-7 on 2026-11-20. Nothing of K6 is on UAT yet.
+**Built so far:** P0 documents (2026-11-20), P1, the database (2026-11-20, Schema §30), P2, the
+API and worker on the fake provider and a gateway stand-in (2026-11-23, integration §11), and P3,
+the app (2026-11-23, App Flow 1.29, design §13 *As built*). The owner confirmed D-23 and P-1…P-7 on
+2026-11-20. Nothing of K6 is on UAT yet: the app's P3 screens need the P2 API there first, so they go
+out together in P6.1.
 
 Columns as in [kidili.md](kidili.md#status): **To do → In progress → Review → Done**, plus
 **Blocked**. Phases go through the layers in order (docs → database → backend → mobile → admin →
@@ -72,16 +74,16 @@ read of the API log after the e2e run shows nothing SP-11 forbids.
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P3.1 | Cart: Add to cart and Buy now on Product, the cart in the Shops header, Cart screen grouped by shop with flags | M | mobile | To do | P2.6 | Design §13 |
-| P3.2 | Checkout and Pay: delivery or pick-up, phone, channels from the API, push (*Check your phone*, countdown, send again, change), card (`Linking.openURL`, `jamiiair://pay/:id` back, *Confirming*), QR, the results | L | mobile | To do | P2.7 | Design §5.3; SP-17 |
-| P3.3 | Real-time in the app: the new events on the existing socket, last `seq` per order, catch-up on reconnect, 5 s polling on the pay screen | M | mobile | To do | P2.8 | Design §7.3 |
-| P3.4 | My orders and Order: timeline, shop, agent, handover code, I received it, Report a problem, Cancel while unpaid | M | mobile | To do | P2.11 | |
-| P3.5 | My shop → Orders (ready, assign delivery or deliver myself, mark sent, cancel, buyer's code at pick-up, refund owed) and → Delivery agents | M | mobile | To do | P2.10, P2.11 | |
-| P3.6 | Deliveries for agents: invites, list, a delivery (address, call, open in maps, collected, start trip, code, couldn't deliver) — without location sharing until P5 | M | mobile | To do | P2.10 | |
-| P3.7 | Strings in English and Swahili; the new error codes; tests with a fake socket (paid, failed, timed out, reconnect) | S | mobile | To do | P3.1–P3.6 | |
-| P3.8 | Apply to sell and My shop since D-23: seller rule *paid* reworded and a new rule *refund* (design §17); *Getting paid* no longer promises payouts to the mobile-money number (the money goes to the Lipa account) | S | mobile | To do | P0.6 | The strings shown today still describe D-20 |
+| P3.1 | Cart: Add to cart and Buy now on Product, the cart in the Shops header, Cart screen grouped by shop with flags | M | mobile | Done | P2.6 | 2026-11-23. A quantity stepper on Product; the cart icon with its count beside the Shops search and on Product (`CartButton`); `/cart` with *Price changed* (**Use the new price**), *Only n left*, *Out of stock*, *No longer on sale* and each shop's Checkout held until seen to. No **+** on the Shops cards: a card has no option ids |
+| P3.2 | Checkout and Pay: delivery or pick-up, phone, channels from the API, push (*Check your phone*, countdown, send again, change), card (`Linking.openURL`, `jamiiair://pay/:id` back, *Confirming*), QR, the results | L | mobile | Done | P2.7 | 2026-11-23. `/checkout/[sellerId]` (Idempotency-Key, a new one when anything changes; the phone, address and channel remembered on the phone, forgotten on sign-out) → `/order/[id]/pay` (bill not ready → *Getting your payment ready…*, then starts the chosen payment once); `/pay/[id]` is the card page's way back. The QR is drawn with `qrcode` 1.5.4 (MIT, pure JS) on `react-native-svg`. No delivery pin yet: it needs `expo-location` (P5) |
+| P3.3 | Real-time in the app: the new events on the existing socket, last `seq` per order, catch-up on reconnect, 5 s polling on the pay screen | M | mobile | Done | P2.8 | 2026-11-23. `src/orders/live.ts` on the chat socket: old events (seq at or below the last one) ignored; on reconnect every order on screen asks `events?after=`; an attempt never moves back from settled to waiting |
+| P3.4 | My orders and Order: timeline, shop, agent, handover code, I received it, Report a problem, Cancel while unpaid | M | mobile | Done | P2.11 | 2026-11-23. `/orders` (profile menu) and `/order/[id]`, one page for buyer, seller and agent by `myRole`; Activity rows and pushes for the 13 order notifications open the order (an agent invitation opens Deliveries) |
+| P3.5 | My shop → Orders (ready, assign delivery or deliver myself, mark sent, cancel, buyer's code at pick-up, refund owed) and → Delivery agents | M | mobile | Done | P2.10, P2.11 | 2026-11-23. `/shop-orders` (To do · On the way · Done · Cancelled & problems) and `/shop-agents`; My shop shows how many orders wait. Also **Unlock handover**, and the agent's buttons when the seller delivers it |
+| P3.6 | Deliveries for agents: invites, list, a delivery (address, call, open in maps, collected, start trip, code, couldn't deliver) — without location sharing until P5 | M | mobile | Done | P2.10 | 2026-11-23. `/deliveries` in the profile menu for anyone with a shop's invitation or work; *Open in maps* is a `geo:` link (Apple Maps on iOS) |
+| P3.7 | Strings in English and Swahili; the new error codes; tests with a fake socket (paid, failed, timed out, reconnect) | S | mobile | Done | P3.1–P3.6 | 2026-11-23. `orders.test.tsx` (21): cart, checkout, push paid / declined / timed out, reconnect catch-up, the 5 s check without a socket, bill not ready, card, the way back, QR, the order pages, the seller's assign and pick-up code, agents, the agent's handover. The Swahili is a draft for the owner's review (Release tracker E8) |
+| P3.8 | Apply to sell and My shop since D-23: seller rule *paid* reworded and a new rule *refund* (design §17); *Getting paid* no longer promises payouts to the mobile-money number (the money goes to the Lipa account) | S | mobile | Done | P0.6 | 2026-11-23. Rules as design §17. Apply to sell still asks for a mobile-money number (BR-SH-02, the API needs it) but no longer says Kidili pays out to it; whether to keep asking is the owner's call |
 
-**Exit P3:** mobile tests, lint and types green; every new screen in both languages.
+**Exit P3:** mobile tests, lint and types green; every new screen in both languages. ✅ 2026-11-23.
 
 ## P4 — Portal
 

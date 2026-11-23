@@ -1,7 +1,9 @@
-// The menu behind ☰ on My profile (App Flow §16.10): Saved, Start selling — or My shop once Kidili
-// approved you (K6a) — and Settings. My orders joins it with orders (K6c).
+// The menu behind ☰ on My profile (App Flow §16.10): Saved, My orders (K6 P3.4), Start selling — or
+// My shop once Kidili approved you (K6a) — Deliveries for anyone a shop has added as a delivery
+// agent, or invited to be one (P3.6), and Settings.
 import { type Href, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useAgentShops } from '@/api/deliveries';
 import { useMySeller } from '@/api/sellers';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -19,14 +21,22 @@ function ProfileMenu() {
   const { colors, space } = useTheme();
   const seller = useMySeller().data;
   const pending = seller?.application?.status === 'PENDING';
+  const agentShops = useAgentShops().data ?? [];
+  const invited = agentShops.filter((s) => s.status === 'INVITED').length;
+  const delivering = agentShops.some((s) => s.status === 'ACTIVE');
   return (
     <View accessibilityViewIsModal style={{ paddingBottom: space.xs }}>
       <Row icon="bookmark" label={t('saved.title')} body={t('saved.menuBody')} href="/saved" testID="menu-saved" />
+      <Row icon="box" label={t('orders.mine')} body={t('orders.menuBody')} href="/orders" testID="menu-orders" />
       {seller?.shop ? (
         <Row icon="bag" label={t('sellers.myShop')} body={seller.shop.shopName} href="/my-shop" testID="menu-shop" />
       ) : (
         <Row icon="bag" label={t('sellers.startSelling')} body={pending ? t('sellers.menuPending') : t('sellers.menuBody')} href="/sell" testID="menu-sell" />
       )}
+      {delivering || invited ? (
+        <Row icon="truck" label={t('deliveries.title')} testID="menu-deliveries" href="/deliveries"
+          body={invited ? t('deliveries.menuInvites', { count: invited }) : t('deliveries.menuBody')} />
+      ) : null}
       <Row icon="settings" label={t('settings.title')} href="/settings" testID="menu-settings" />
       <Pressable onPress={closeSheet} accessibilityRole="button" accessibilityLabel={t('common.cancel')}
         style={({ pressed }) => [styles.cancel, { borderColor: colors.border, marginTop: space.sm, opacity: pressed ? 0.7 : 1 }]}>

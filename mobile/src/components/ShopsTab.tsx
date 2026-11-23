@@ -2,7 +2,7 @@
 // and shops, the category pills, then the products on sale from sellers Kidili approved, newest
 // first, two to a row (src/components/shops/ProductCard.tsx). More load near the end; pull to
 // refresh. A product opens its page. Empty: a drawing and a line; a search with nothing says so.
-// The cart and checkout arrive with K6c: until then a product page offers Message the seller.
+// The cart, with how many lines it holds, sits beside the search field (K6 P3.1).
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { EmptyState } from './EmptyState';
 import { SearchField } from './SearchField';
 import { Spinner } from './Spinner';
 import { Text } from './Text';
+import { CartButton } from './orders/CartButton';
 import { CategoryChips } from './shops/CategoryChips';
 import { ProductCard } from './shops/ProductCard';
 
@@ -56,9 +57,12 @@ export function ShopsTab() {
       contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120, gap: 10 }}
       ListHeaderComponent={
         <View style={{ gap: space.sm, marginHorizontal: -space.md, paddingBottom: space.xs }}>
-          <View style={{ paddingHorizontal: space.md }}>
-            <SearchField value={text} onChangeText={setText} placeholder={t('shops.search')} accessibilityLabel={t('shops.search')}
-              returnKeyType="search" testID="shops-search" />
+          <View style={[styles.searchRow, { paddingHorizontal: space.md }]}>
+            <View style={styles.fill}>
+              <SearchField value={text} onChangeText={setText} placeholder={t('shops.search')} accessibilityLabel={t('shops.search')}
+                returnKeyType="search" testID="shops-search" />
+            </View>
+            <CartButton />
           </View>
           <CategoryChips value={category} onChange={setCategory} />
         </View>
@@ -79,6 +83,8 @@ export function ShopsTab() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
+  fill: { flex: 1 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   spacer: { flex: 1 },
   textCenter: { textAlign: 'center' },
 });

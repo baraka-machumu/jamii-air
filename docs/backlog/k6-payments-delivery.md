@@ -11,7 +11,8 @@ account: D-23, D-24). It breaks Increment K's **K6c**, **K6d** and **K6e** into 
 
 **Built so far:** P0 documents (2026-11-20), P1, the database (2026-11-20, Schema §30), P2, the
 API and worker on the fake provider and a gateway stand-in (2026-11-23, integration §11), and P3,
-the app (2026-11-23, App Flow 1.29, design §13 *As built*). The owner confirmed D-23 and P-1…P-7 on
+the app (2026-11-23, App Flow 1.29, design §13 *As built*), and P4, the portal (2026-11-24, App Flow 1.30,
+design §14 *As built*). The owner confirmed D-23 and P-1…P-7 on
 2026-11-20. Nothing of K6 is on UAT yet: the app's P3 screens need the P2 API there first, so they go
 out together in P6.1.
 
@@ -89,11 +90,12 @@ read of the API log after the e2e run shows nothing SP-11 forbids.
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P4.1 | *Shops → Orders*: list by state and flag; an order's page with items, people, timeline, bill, attempts (masked request and answer), callbacks, delivery | M | admin | To do | P2.12 | Design §14 |
-| P4.2 | *Shops → Payments*: held, double paid, refund owed, unmatched callbacks; resolve, record refund, decide problem, unlock handover, each with a note | M | admin | To do | P2.12 | SP-19 |
-| P4.3 | Dashboard tile *Payments waiting for review*; audit-log words for every new action | S | admin | To do | P4.2 | |
+| P4.1 | *Shops → Orders*: list by state and flag; an order's page with items, people, timeline, bill, attempts (masked request and answer), callbacks, delivery | M | admin | Done | P2.12 | 2026-11-24. `/orders` (search, state, flag) and `/orders/:id`; the location trail shown only after a problem, after a confirmation (audited) |
+| P4.2 | *Shops → Payments*: held, double paid, refund owed, unmatched callbacks; resolve, record refund, decide problem, unlock handover, each with a note | M | admin | Done | P2.12 | 2026-11-24. `/payments` queues (Held first, Paid twice, Refund owed, Unmatched callbacks, All); the four actions are on the order's page, each through the note dialog |
+| P4.3 | Dashboard tile *Payments waiting for review*; audit-log words for every new action | S | admin | Done | P4.2 | 2026-11-24. The tile counts held payments, with refunds owed and unmatched callbacks under it; the sidebar's Payments shows the held count. Words for the four money actions and `ORDER_LOCATIONS_VIEWED` (which links to the order). Tests: admin 128 (new `Orders.test.tsx`, 7), lint, build |
+| P4.4 | The audit log names the target of order, product, room, room-post, story and message actions: `fn_admin_list_audit` only knows comment, post, user and report targets, so these come out without one (found in P4; the gap is older than K6) | S | db · api · admin | To do | — | A migration replacing the function, the drift check, the portal's `targetPath`. Until then each order's *Admin history* shows its money actions |
 
-**Exit P4:** admin tests, lint and build green.
+**Exit P4:** admin tests, lint and build green. ✅ 2026-11-24 (P4.4 is a follow-up, not part of the gate).
 
 ## P5 — Live location (a new native build)
 

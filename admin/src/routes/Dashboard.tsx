@@ -6,12 +6,13 @@
 // The range selector is one row above everything it scopes - never a filter per card - so every
 // tile, the chart and the table all show the same slice.
 import { Suspense, lazy, useState } from 'react';
-import { AlertTriangle, ArrowRight, KeyRound, UserX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, KeyRound, UserX, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import {
   KPIS, type Range, RANGES, latest, series, useDashboard,
 } from '@/api/dashboard';
 import { errorMessage } from '@/api/errors';
+import { usePaymentsWaiting } from '@/api/orders';
 import { PageHeader, SectionHeader } from '@/components/PageHeader';
 import { StatTile } from '@/components/StatTile';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -35,6 +36,7 @@ export default function Dashboard() {
   const [headline, setHeadline] = useState(KPIS[1]!.metric); // Daily active users
   const dashboard = useDashboard(range);
   const data = dashboard.data;
+  const payments = usePaymentsWaiting().data;
 
   if (dashboard.isPending) {
     return (
@@ -68,7 +70,7 @@ export default function Dashboard() {
 
       <div className="space-y-2">
         <SectionHeader title="Needs attention" description="Everything here links to the screen that acts on it." />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatTile
             label="Open reports"
             value={count(data.openReports)}
@@ -92,9 +94,20 @@ export default function Dashboard() {
             tone={data.invitesRemaining === 0 ? 'warning' : 'default'}
             note={data.invitesRemaining === 0 ? <p className="text-muted-foreground">No one new can join</p> : undefined}
           />
+          <StatTile
+            label="Payments waiting for review"
+            value={payments ? payments.held : '…'}
+            icon={<Wallet />}
+            tone={payments && payments.held !== '0' ? 'critical' : 'default'}
+            note={payments ? (
+              <p className="text-muted-foreground">
+                {payments.refundOwed} {payments.refundOwed === '1' ? 'refund' : 'refunds'} owed · {payments.unmatched} unmatched {payments.unmatched === '1' ? 'callback' : 'callbacks'}
+              </p>
+            ) : undefined}
+          />
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
-          {([['/reports', 'Go to reports'], ['/users', 'Go to users'], ['/invites', 'Go to invite codes']] as const).map(([to, label]) => (
+          {([['/reports', 'Go to reports'], ['/users', 'Go to users'], ['/invites', 'Go to invite codes'], ['/payments', 'Go to payments']] as const).map(([to, label]) => (
             <Link key={to} to={to} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
               {label}
               <ArrowRight aria-hidden className="size-3.5" />

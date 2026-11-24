@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -586,6 +586,16 @@ attempts with the masked gateway request and answer, callbacks, delivery and age
 actions: decide the problem, record a refund). *Shops → Payments* (attempts; the HELD, DOUBLE_PAID,
 REFUND_OWED and unmatched-callback queues; resolve a held one). A dashboard tile for *payments
 waiting for review*. Every action audit-logged with new `moderation_action_type` values.
+
+**As built (tracker P4, 2026-11-24).** `/orders`, `/orders/:id`, `/payments` in the portal; App Flow 1.30
+§16.11 has what each shows. The *payments waiting for review* count is the held attempts (one page,
+"50+" past fifty), with refunds owed and unmatched callbacks beside it; it is read from the existing
+list endpoints, so no new API was needed. The masked gateway logs are folded under each bill and
+attempt. The location trail is shown only after a confirmation, since every look is audited.
+Found while building: the audit log's list (`fn_admin_list_audit`) only names comment, post, user and
+report targets, so the money actions (and, since K3–K6b, story, message, room, room post and product
+actions) come out without their target; the order page's *Admin history* does show them. Fixing it
+is a database change of its own (tracker P4.4).
 
 ## 15. Testing
 

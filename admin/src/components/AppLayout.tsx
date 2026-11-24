@@ -9,16 +9,16 @@
 // each icon keeps its name in a tooltip *and* in aria-label: the tooltip is the convenience, the
 // label is what a screen reader and a touch user get.
 //
-// Seller applications carries the number waiting (App Flow §16.11), so a pending one is seen from
-// any page.
+// Seller applications carries the number waiting (App Flow §16.11), and Payments the payments held
+// for review (K6 P4), so either is seen from any page.
 //
 // The sidebar is Kidili purple, the page and the cards white (Design Brief 13.1): the portal
 // reads as the same family as the app without becoming a brand showcase. The open page is a white
 // pill on the purple, the way the app marks its open tab.
 import { useState } from 'react';
 import {
-  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, Package, ScrollText,
-  Shield, Store, Sun, Users, X,
+  ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, Package, Receipt, ScrollText,
+  Shield, Store, Sun, Users, Wallet, X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { SessionExpiryWarning } from '@/components/SessionExpiryWarning';
@@ -31,6 +31,7 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Avatar } from '@/components/Avatar';
 import { KidiliMark } from '@/components/KidiliMark';
+import { usePaymentsWaiting } from '@/api/orders';
 import { usePendingApplications } from '@/api/sellers';
 import { cn } from '@/lib/utils';
 import { logout } from '@/auth/session';
@@ -43,7 +44,7 @@ interface NavItem {
   icon: typeof Gauge;
   superAdminOnly?: boolean;
   /** Shows how many are waiting beside the label. */
-  counted?: boolean;
+  counted?: 'applications' | 'payments';
 }
 
 /** Grouped the way the work runs: what you act on, then what you administer. */
@@ -60,8 +61,10 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
   {
     heading: 'Shops',
     items: [
-      { to: '/seller-applications', label: 'Seller applications', icon: Store, counted: true },
+      { to: '/seller-applications', label: 'Seller applications', icon: Store, counted: 'applications' },
       { to: '/products', label: 'Products', icon: Package },
+      { to: '/orders', label: 'Orders', icon: Receipt },
+      { to: '/payments', label: 'Payments', icon: Wallet, counted: 'payments' },
     ],
   },
   {
@@ -95,6 +98,8 @@ export function AppLayout() {
   });
   const [drawer, setDrawer] = useState(false);
   const waiting = usePendingApplications().data ?? null;
+  const payments = usePaymentsWaiting().data;
+  const held = payments && payments.held !== '0' ? payments.held : null;
 
   const toggleCollapsed = () => setCollapsed((on) => {
     try { localStorage.setItem(COLLAPSE_KEY, on ? '0' : '1'); } catch { /* a preference, not data */ }
@@ -167,7 +172,7 @@ export function AppLayout() {
                           item={item}
                           collapsed={collapsed}
                           active={pathname === item.to}
-                          count={item.counted ? waiting : null}
+                          count={item.counted === 'applications' ? waiting : item.counted === 'payments' ? held : null}
                           onNavigate={() => setDrawer(false)}
                         />
                       </li>

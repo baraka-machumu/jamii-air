@@ -61,6 +61,7 @@ export function targetPath(entry: AuditEntry): string | null {
     case 'USER': return `/users/${entry.targetId}`;
     case 'POST': return `/posts/${entry.targetId}`;
     case 'REPORT': return `/reports/${entry.targetId}`;
+    case 'ORDER': return `/orders/${entry.targetId}`;
     default: return null;
   }
 }

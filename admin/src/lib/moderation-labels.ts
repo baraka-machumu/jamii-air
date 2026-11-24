@@ -8,6 +8,7 @@ export const MODERATION_ACTIONS = [
   'RESOLVE_REPORT', 'DISMISS_REPORT', 'REMOVE_STORY', 'REMOVE_MESSAGE',
   'HIDE_ROOM_POST', 'UNHIDE_ROOM_POST', 'CLOSE_ROOM', 'REOPEN_ROOM', 'VERIFY_ROOM', 'UNVERIFY_ROOM', 'VERIFY_USER', 'UNVERIFY_USER',
   'APPROVE_SELLER', 'REJECT_SELLER', 'SUSPEND_SELLER', 'REINSTATE_SELLER', 'HIDE_PRODUCT', 'UNHIDE_PRODUCT',
+  'RESOLVE_PAYMENT', 'DECIDE_ORDER_PROBLEM', 'RECORD_REFUND', 'UNLOCK_HANDOVER',
 ] as const;
 
 /** What the admin side writes through `fn__admin_audit`. */
@@ -15,7 +16,7 @@ export const ADMIN_ACTIONS = [
   'ADMIN_BOOTSTRAPPED', 'ADMIN_CREATED', 'ADMIN_UPDATED',
   'INVITE_CREATED', 'INVITE_REVOKED',
   'PASSWORD_CHANGED', 'TOTP_ENABLED', 'TOTP_RESET',
-  'SELLER_ID_VIEWED',
+  'SELLER_ID_VIEWED', 'ORDER_LOCATIONS_VIEWED',
 ] as const;
 
 const ACTIONS: Record<string, string> = {
@@ -45,6 +46,11 @@ const ACTIONS: Record<string, string> = {
   HIDE_PRODUCT: 'Hid a product',
   UNHIDE_PRODUCT: 'Put a product back on sale',
   SELLER_ID_VIEWED: 'Looked at a seller’s ID photo',
+  RESOLVE_PAYMENT: 'Resolved a held payment',
+  DECIDE_ORDER_PROBLEM: 'Decided a problem on an order',
+  RECORD_REFUND: 'Recorded a seller’s refund',
+  UNLOCK_HANDOVER: 'Unlocked an order’s handover',
+  ORDER_LOCATIONS_VIEWED: 'Looked at a delivery’s location trail',
   INVITE_CREATED: 'Created an invite code',
   INVITE_REVOKED: 'Revoked an invite code',
   ADMIN_BOOTSTRAPPED: 'Created the first super-admin',

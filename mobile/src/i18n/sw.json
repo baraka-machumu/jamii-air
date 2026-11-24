@@ -1102,14 +1102,18 @@
     "phoneHelper": "Msafirishaji atapiga namba hii.",
     "phoneHelperPickup": "Duka litapiga namba hii.",
     "note": "Ujumbe kwa duka (si lazima)",
-    "channelError": "Chagua utakavyolipa.",
     "holdNote": "Tunakuwekea bidhaa hizi kwa dakika 30 ukilipa. Zisipolipwa kufikia hapo, oda inasitishwa.",
-    "pay": "Lipa {{total}}"
+    "pay": "Lipa {{total}}",
+    "continue": "Endelea kulipa"
   },
   "pay": {
     "title": "Lipa",
     "titleOrder": "Lipa · oda #{{number}}",
     "payWith": "Lipa kwa",
+    "billTitle": "Bili yako",
+    "billNumber": "Namba ya bili",
+    "billShop": "Duka",
+    "billDue": "Lipa kabla ya saa {{time}}. Isipolipwa kufikia hapo, oda inasitishwa na kikapu chako kinahifadhiwa.",
     "kind": {
       "PUSH": "Ombi la malipo kwenye simu yako",
       "CARD": "Visa au Mastercard, kwenye ukurasa salama wa kadi",

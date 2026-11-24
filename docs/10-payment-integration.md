@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1 (2026-11-23: built in the API against the fake provider and a gateway stand-in, tracker P2; §6 settings as built; §11) · 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
+| **Version** | 1.2 (2026-11-24: §11 the fake gives its test outcomes only to the test numbers …0000–…0003) · 1.1 (2026-11-23: built in the API against the fake provider and a gateway stand-in, tracker P2; §6 settings as built; §11) · 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
 | **Status** | Built in the API (tracker P2), tested against the ordering platform's PHP and a gateway stand-in. Not yet used against the real gateway: that waits for Kidili's own credentials and the answers to §10 (tracker P0.2–P0.4, P6.2). |
 | **Reads with** | [11 Payment, cart and delivery design](11-payment-design.md) · [12 Payment security](12-payment-security.md) · [Tracker K6 payments and delivery](backlog/k6-payments-delivery.md) |
 | **Source studied** | The Jamii ordering platform (`My-Tasks/projects/ordering`, release 1.13.5): `backend/app/Services/BillPaymentClient/*`, `Services/Payments/*`, `Services/Billing/OrderBillSubmitter.php`, `PaymentCallbackController`, `DataTransferObjects/CallbackData.php`, `config/services.php`, `backend/docs/PAYMENT_CALLBACK.md`, and the *Jamii Wezesha Integration API Guide v1.0* |
@@ -388,7 +388,7 @@ it like this (full design in design §8):
 | Interface method | Fake provider | Jamii provider |
 |---|---|---|
 | `issueBill(order)` | Returns a made-up gateway ref and QR | G1 |
-| `startPush(attempt)` | Accepts, then calls back after a few seconds with the outcome the test asks for (by the last digit of the number) | G2 or G3 |
+| `startPush(attempt)` | Accepts, then calls back after a few seconds with the outcome the test asks for (the test numbers …0000–…0003; any other number is paid) | G2 or G3 |
 | `startCard(attempt, returnUrl)` | Returns a local page that says paid or failed | G4 |
 | `queryStatus(bill)` | Returns what the fake recorded | G5 |
 | `openCallback(req)` | Accepts the fake's unsigned test body (only when the provider is `fake`) | §3.2 |
@@ -446,10 +446,11 @@ To be answered before the real adapter goes to UAT (tracker P0.4). Until then, t
 | A gateway stand-in that opens our packets with the gateway's test key and checks our signature and checksum | `backend/test/gateway-stand-in.ts`, used by `jamii-gateway.provider.spec.ts` and `test/payments-gateway.e2e-spec.ts` |
 
 **The fake** (local, tests, UAT until the credentials arrive): a bill is ready at once (one whose
-amount ends in 999 is refused, to test the retry). A push decides by the last digit of the number:
-0 refused at once ("Invalid MSISDN format"), 1 a FAILED callback, 2 no callback (it times out), 3 a
-success for the wrong amount (held for an admin), anything else a success, each after
-`FAKE_PAYMENT_DELAY_MS`. Card opens a test page on the API with Pay and Fail; card has no callback,
+amount ends in 999 is refused, to test the retry). A push to a test number ending **0000** is refused
+at once ("Invalid MSISDN format"), **0001** gets a FAILED callback, **0002** no callback (it times
+out), **0003** a success for the wrong amount (held for an admin); **every other number is paid**,
+each after `FAKE_PAYMENT_DELAY_MS`. (Until 2026-11-24 the last digit alone decided, so a tester's
+own phone ending in 3 was held on the first device run.) Card opens a test page on the API with Pay and Fail; card has no callback,
 so the result is found by G5 as with the real card host. The QR text carries the same page's
 address; Pay there sends a callback, as a scan would. `GET /payments/channels` says `testMode: true`.
 The callback route accepts the fake's plain body only from the machine itself.

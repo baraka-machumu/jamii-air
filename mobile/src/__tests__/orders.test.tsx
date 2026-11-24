@@ -1,6 +1,7 @@
 // Kidili K6 P3 against a stubbed API and a fake live connection: buying, paying and delivering in
 // Shops (App Flow §16.8, §16.9; design §4–§10). Add to cart and Buy now; the cart grouped by shop
-// with its flags; checkout (the exact request and its Idempotency-Key); paying by push followed
+// with its flags; checkout (the exact request and its Idempotency-Key); the bill shown before
+// anything is paid, then Pay; paying by push followed
 // live — paid, failed and tried again, timed out, a reconnect that catches up, the 5 s check —
 // by card (the card page, back to Kidili) and by QR; a bill not ready yet; the buyer's order with
 // the handover code and I received it; the seller's orders, assigning a delivery and pick-up; the
@@ -212,20 +213,38 @@ describe('Cart (§16.8 steps 2–3)', () => {
   });
 });
 
+/** The pay screen of order or1: the bill first, then the channel chosen (or the one ready) and Pay. */
+async function payFromBill(channel?: string) {
+  renderRouter(routes, { initialUrl: '/order/or1/pay' });
+  expect(await screen.findByTestId('pay-bill')).toBeTruthy();
+  if (channel) fireEvent.press(screen.getByTestId(`pay-channel-${channel}`));
+  fireEvent.press(screen.getByTestId('pay-start'));
+}
+
 describe('Checkout and Pay (§16.8 steps 4–5)', () => {
-  it('places the order, prompts the phone, and shows Paid when the live events say so', async () => {
+  it('places the order, shows the bill, prompts the phone on Pay, and shows Paid when the live events say so', async () => {
     state.lines = [line()];
     renderRouter(routes, { initialUrl: '/checkout/u9' });
     fireEvent.changeText(await screen.findByTestId('checkout-address'), 'Mtaa wa Uhuru 12, Kariakoo');
     fireEvent.changeText(screen.getByTestId('checkout-phone'), '0754 123 456');
-    expect(screen.getByText('Test payments: no real money moves.')).toBeTruthy();
-    expect(screen.getByText('Pay TSh 48,000')).toBeTruthy();
+    expect(screen.queryByTestId('pay-channel-MPESA')).toBeNull(); // how to pay is chosen on the bill
+    expect(screen.getByText('Continue to pay')).toBeTruthy();
     fireEvent.press(screen.getByTestId('checkout-pay'));
 
     await waitFor(() => expect(sent('POST', '/api/v1/checkout')).toHaveLength(1));
     const [placed] = sent('POST', '/api/v1/checkout');
     expect(placed!.body).toEqual({ sellerId: 'u9', fulfilment: 'DELIVERY', phone: '+255754123456', address: { text: 'Mtaa wa Uhuru 12, Kariakoo' } });
     expect(placed!.headers['idempotency-key']).toMatch(/^checkout-/);
+
+    // The bill, and nothing sent until Pay
+    expect(await screen.findByTestId('pay-bill')).toBeTruthy();
+    expect(screen.getByTestId('pay-bill-number').props.children).toBe('KDL-1001');
+    expect(screen.getByTestId('pay-bill-total').props.children).toBe('TSh 48,000');
+    expect(screen.getByText('Kitenge dress · S × 1')).toBeTruthy();
+    expect(screen.getByText('Test payments: no real money moves.')).toBeTruthy();
+    expect(screen.getByTestId('pay-msisdn').props.value).toBe('0754 123 456');
+    expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(0);
+    fireEvent.press(screen.getByTestId('pay-start'));
 
     await waitFor(() => expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(1));
     const [started] = sent('POST', '/api/v1/orders/or1/payments');
@@ -241,12 +260,11 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
     serverSends('order.updated', { orderId: 'or1', number: 1001, status: 'PAID', flags: [], seq: 6, at: AT });
     expect(await screen.findByText('Order placed')).toBeTruthy();
     expect(screen.getByText('Order #1001 · 1 item · TSh 48,000 · Paid')).toBeTruthy();
-    expect(useCheckoutMemory.getState().phone).toBe('0754 123 456');
+    expect(useCheckoutMemory.getState()).toMatchObject({ phone: '0754 123 456', channel: 'MPESA' });
   });
 
   it('a declined push: no money taken, cart saved, the gateway\'s words; Try again sends a new request', async () => {
-    setPayIntent('or1', { channel: 'MPESA', msisdn: '+255754123456' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill();
     expect(await screen.findByText('Check your phone')).toBeTruthy();
 
     state.payments = [payment({ status: 'FAILED', message: 'Insufficient balance' }), payment({ id: 'pa2' })];
@@ -263,8 +281,7 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
   });
 
   it('a push nobody answered: No answer in time, then Change payment method offers the channels', async () => {
-    setPayIntent('or1', { channel: 'MPESA', msisdn: '+255754123456' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill();
     expect(await screen.findByText('Check your phone')).toBeTruthy();
     state.payments = [payment({ status: 'EXPIRED' })];
     serverSends('payment.updated', { attemptId: 'pa1', orderId: 'or1', status: 'EXPIRED', message: null, seq: 5, at: AT });
@@ -275,8 +292,7 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
   });
 
   it('back online after missing the events: catches up from the last seq it had', async () => {
-    setPayIntent('or1', { channel: 'MPESA', msisdn: '+255754123456' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill();
     expect(await screen.findByText('Check your phone')).toBeTruthy();
 
     state.payments = [payment({ status: 'SUCCEEDED' })];
@@ -288,14 +304,13 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
   });
 
   it('with no live connection at all, the 5-second check still finds the result', async () => {
-    setPayIntent('or1', { channel: 'MPESA', msisdn: '+255754123456' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill();
     expect(await screen.findByText('Check your phone')).toBeTruthy();
     state.payments = [payment({ status: 'FAILED', message: null })];
     expect(await screen.findByText("Your payment didn't go through", {}, { timeout: 8000 })).toBeTruthy();
   });
 
-  it('waits for the bill, then starts the payment when the order says it is ready', async () => {
+  it('waits for the bill, shows it when the order says it is ready, and pays only on Pay', async () => {
     state.order = order({ bill: { status: 'PENDING', reference: 'KDL-1001', qrPayload: null, amountTzs: 48000 } });
     setPayIntent('or1', { channel: 'MPESA', msisdn: '+255754123456' });
     renderRouter(routes, { initialUrl: '/order/or1/pay' });
@@ -304,14 +319,16 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
 
     state.order = order({ lastSeq: 4 });
     serverSends('order.updated', { orderId: 'or1', number: 1001, status: 'AWAITING_PAYMENT', flags: [], seq: 4, at: AT });
+    expect(await screen.findByTestId('pay-bill')).toBeTruthy();
+    expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(0);
+    fireEvent.press(screen.getByTestId('pay-start'));
     expect(await screen.findByText('Check your phone')).toBeTruthy();
     expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(1);
   });
 
   it('card: opens the gateway\'s page; I\'ve paid asks the gateway; the way back lands on Paid', async () => {
     state.payments = [payment({ channel: 'CARD', msisdn: null, expiresAt: inMinutes(30), redirectUrl: 'https://gateway.test/card/abc' })];
-    setPayIntent('or1', { channel: 'CARD' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill('CARD');
     expect(await screen.findByText('Opening the card page…')).toBeTruthy();
     expect(Linking.openURL).toHaveBeenCalledWith('https://gateway.test/card/abc');
     fireEvent.press(screen.getByTestId('pay-check'));
@@ -328,8 +345,7 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
 
   it('QR: shows the code to scan and waits', async () => {
     state.payments = [payment({ channel: 'QR', msisdn: null, qrPayload: '00020101021226KDL1001' })];
-    setPayIntent('or1', { channel: 'QR' });
-    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    await payFromBill('QR');
     expect(await screen.findByLabelText('QR code to pay order #1001')).toBeTruthy();
     expect(screen.getByText('Waiting for your payment')).toBeTruthy();
     expect(sent('POST', '/api/v1/orders/or1/payments')[0]!.body).toEqual({ channel: 'QR' });

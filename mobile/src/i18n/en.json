@@ -1102,14 +1102,18 @@
     "phoneHelper": "The delivery agent calls this number.",
     "phoneHelperPickup": "The shop calls this number.",
     "note": "Note for the shop (optional)",
-    "channelError": "Choose how to pay.",
     "holdNote": "We keep these for you for 30 minutes while you pay. If it isn't paid by then, the order is cancelled.",
-    "pay": "Pay {{total}}"
+    "pay": "Pay {{total}}",
+    "continue": "Continue to pay"
   },
   "pay": {
     "title": "Pay",
     "titleOrder": "Pay · order #{{number}}",
     "payWith": "Pay with",
+    "billTitle": "Your bill",
+    "billNumber": "Bill number",
+    "billShop": "Shop",
+    "billDue": "Pay by {{time}}. If it isn't paid by then, the order is cancelled and your cart is saved.",
     "kind": {
       "PUSH": "A payment request on your phone",
       "CARD": "Visa or Mastercard, on a secure card page",

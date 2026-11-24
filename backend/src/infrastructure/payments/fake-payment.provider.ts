@@ -4,11 +4,12 @@
 //
 // What the fake does, so a tester can choose the outcome:
 //   bill (G1)   ready at once; a bill whose amount ends in 999 is refused as "gateway unavailable".
-//   push        by the last digit of the phone number:
-//                 0 → refused at once ("Invalid MSISDN format")
-//                 1 → prompt sent, then a FAILED callback ("Insufficient balance")
-//                 2 → prompt sent, no callback (the push times out)
-//                 3 → prompt sent, then a SUCCESS callback for the wrong amount (held for an admin)
+//   push        a success for every number, except the test numbers ending in 0000-0003, so a
+//               tester's own phone is always paid (a real number ending in 3 was held, 2026-11-24):
+//                 …0000 → refused at once ("Invalid MSISDN format")
+//                 …0001 → prompt sent, then a FAILED callback ("Insufficient balance")
+//                 …0002 → prompt sent, no callback (the push times out)
+//                 …0003 → prompt sent, then a SUCCESS callback for the wrong amount (held for an admin)
 //                 any other → prompt sent, then a SUCCESS callback
 //               after FAKE_PAYMENT_DELAY_MS.
 //   card        a page on this API with Pay and Fail; card has no callback, so the API and worker
@@ -67,7 +68,7 @@ export class FakePaymentProvider implements PaymentProvider {
   }
 
   async startPush(push: PushRequest): Promise<ProviderAccepted> {
-    const digit = push.msisdn.slice(-1);
+    const digit = fakeOutcome(push.msisdn);
     const log = { call: 'G3', provider: 'fake', reference: push.billReference, msisdn: `…${push.msisdn.slice(-3)}`, rule: digit };
     if (digit === '0') throw new ProviderRefused('Invalid MSISDN format', log);
     if (digit !== '2') {
@@ -137,6 +138,12 @@ export class FakePaymentProvider implements PaymentProvider {
     const raw = await this.redis.get(`fakepay:bill:${gatewayRef}`);
     return raw ? (JSON.parse(raw) as FakeBill) : null;
   }
+}
+
+/** The test outcome a number asks for: '0'…'3' for the test numbers (…0000-…0003), else 'paid'. */
+export function fakeOutcome(msisdn: string): '0' | '1' | '2' | '3' | 'paid' {
+  const m = /000([0-3])$/.exec(msisdn);
+  return m ? (m[1] as '0' | '1' | '2' | '3') : 'paid';
 }
 
 function newRef(): string {

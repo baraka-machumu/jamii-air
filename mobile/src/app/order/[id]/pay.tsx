@@ -3,7 +3,11 @@
 // and asks for the payment every 5 s as well.
 //
 // - *Getting your payment ready…* until the bill is issued (or **Try again** when it could not be).
-// - Then it starts the payment chosen at checkout, once:
+// - Then **the bill**: its number, the shop, the items, delivery, the total and the time to pay by;
+//   under it *Pay with* (the network and number, or card, or QR, starting from the last one used)
+//   and **Pay TSh …**. Nothing is sent until the buyer taps Pay (2026-11-24: it used to start the
+//   payment chosen at checkout by itself, so the buyer never saw the bill).
+// - The payment started:
 //   - **Push:** *Check your phone* with the number, the amount and the 3-minute countdown; **Send
 //     again** (a minute after the last one), **Use another number or network**.
 //   - **Card:** the gateway's page opens in the phone's browser; back in Kidili *Confirming your
@@ -14,7 +18,7 @@
 //   that did not match the order is *being checked by Kidili*. A cancelled order says so.
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { ApiError, errorMessage } from '@/api/errors';
@@ -33,8 +37,10 @@ import { Screen } from '@/components/Screen';
 import { Spinner } from '@/components/Spinner';
 import { Text } from '@/components/Text';
 import { formatTzs } from '@/i18n/format';
+import { formatTime } from '@/i18n/time';
 import { useLiveOrder } from '@/orders/live';
 import { setPayIntent, usePayIntent } from '@/orders/pay';
+import { useCheckoutMemory } from '@/stores/checkout';
 import { useHomeSection } from '@/stores/home';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -68,10 +74,11 @@ function Pay({ order }: { order: Order }) {
   const intent = usePayIntent((s) => s.byOrder[order.id]) ?? {};
   const channels = usePaymentChannels();
   const payment = usePayment(intent.attemptId);
+  const lastChannel = useCheckoutMemory((m) => m.channel);
+  const remember = useCheckoutMemory((m) => m.remember);
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const started = useRef(false);
   const billReady = order.bill?.status === 'ISSUED';
   const list = channels.data?.channels ?? [];
 
@@ -81,6 +88,7 @@ function Pay({ order }: { order: Order }) {
     try {
       const p = await startPayment(queryClient, order.id, channel, msisdn, newKey('pay'));
       setPayIntent(order.id, { channel, msisdn, attemptId: p.id, redirectUrl: p.redirectUrl });
+      remember({ channel });
       setChanging(false);
       if (p.redirectUrl) void Linking.openURL(p.redirectUrl).catch(() => undefined);
     } catch (e) {
@@ -93,19 +101,12 @@ function Pay({ order }: { order: Order }) {
     }
   };
 
-  // The payment chosen at checkout starts by itself, once, as soon as the bill is ready.
-  useEffect(() => {
-    if (!billReady || started.current || intent.attemptId || !intent.channel || order.status !== 'AWAITING_PAYMENT') return;
-    started.current = true;
-    void start(intent.channel, intent.msisdn);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the bill is ready
-  }, [billReady, intent.attemptId, intent.channel]);
-
   const p = payment.data;
   if (PAID_STATES.has(order.status) || p?.status === 'SUCCEEDED') return <Paid order={order} />;
   if (order.status !== 'AWAITING_PAYMENT') return <Closed order={order} />;
 
   if (!billReady) return <GettingReady order={order} />;
+  if (!channels.data && channels.isPending) return <Spinner style={styles.center} />;
 
   const card = channels.data?.channels.find((c) => c.code === (p?.channel ?? intent.channel));
   return (
@@ -120,8 +121,11 @@ function Pay({ order }: { order: Order }) {
           <Text muted>{t('pay.starting')}</Text>
         </View>
       ) : (
-        <Choose order={order} channels={list} initial={intent} busy={busy} onPay={(channel, msisdn) => void start(channel, msisdn)}
-          onBack={p ? () => setChanging(false) : undefined} />
+        <>
+          <BillCard order={order} />
+          <Choose order={order} channels={list} initial={{ channel: intent.channel ?? (lastChannel as ChannelCode | null) ?? undefined, msisdn: intent.msisdn }}
+            busy={busy} onPay={(channel, msisdn) => void start(channel, msisdn)} onBack={p ? () => setChanging(false) : undefined} />
+        </>
       )}
       <FormMessage text={error} />
     </ScrollView>
@@ -139,7 +143,8 @@ function Choose({ order, channels, initial, busy, onPay, onBack }: {
 }) {
   const { t } = useTranslation();
   const { space } = useTheme();
-  const [channel, setChannel] = useState<ChannelCode | null>(initial.channel ?? channels[0]?.code ?? null);
+  const [channel, setChannel] = useState<ChannelCode | null>(
+    () => channels.find((c) => c.code === initial.channel)?.code ?? channels[0]?.code ?? null);
   const [number, setNumber] = useState(initial.msisdn ? localPhone(initial.msisdn) : order.phone ? localPhone(order.phone) : '');
   const [tried, setTried] = useState(false);
   const chosen = channels.find((c) => c.code === channel);
@@ -160,6 +165,43 @@ function Choose({ order, channels, initial, busy, onPay, onBack }: {
       <Button label={t('checkout.pay', { total: formatTzs(order.totalTzs) })} onPress={pay} loading={busy} disabled={!chosen}
         testID="pay-start" />
       {onBack ? <Button kind="tertiary" label={t('common.back')} onPress={onBack} /> : null}
+    </View>
+  );
+}
+
+/** The bill the gateway issued for this order: what is being paid, before anything is sent. */
+function BillCard({ order }: { order: Order }) {
+  const { t, i18n } = useTranslation();
+  const { colors, space, radius } = useTheme();
+  const bill = order.bill!;
+  return (
+    <View style={[styles.bill, { gap: space.xs, backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md }]}
+      testID="pay-bill">
+      <Text variant="title" accessibilityRole="header">{t('pay.billTitle')}</Text>
+      <Line label={t('pay.billNumber')} value={bill.reference} strong testID="pay-bill-number" />
+      {order.shop ? <Line label={t('pay.billShop')} value={order.shop.shopName} /> : null}
+      <View style={[styles.rule, { backgroundColor: colors.border, marginVertical: space.xs }]} />
+      {order.items.map((item, i) => (
+        <Line key={`${item.optionId ?? item.name}-${i}`} value={formatTzs(item.priceTzs * item.quantity)}
+          label={`${item.name}${item.optionLabel ? ` · ${item.optionLabel}` : ''} × ${item.quantity}`} />
+      ))}
+      <Line label={order.fulfilment === 'PICKUP' ? t('checkout.pickup') : t('cart.delivery')}
+        value={order.fulfilment === 'PICKUP' ? '' : order.deliveryTzs > 0 ? formatTzs(order.deliveryTzs) : t('cart.free')} />
+      <View style={[styles.rule, { backgroundColor: colors.border, marginVertical: space.xs }]} />
+      <Line label={t('cart.total')} value={formatTzs(bill.amountTzs)} strong testID="pay-bill-total" />
+      {order.paymentDueAt ? (
+        <Text variant="caption" muted>{t('pay.billDue', { time: formatTime(order.paymentDueAt, i18n.language) })}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Line({ label, value, strong, testID }: { label: string; value: string; strong?: boolean; testID?: string }) {
+  const variant = strong ? 'bodyStrong' : 'body';
+  return (
+    <View style={styles.line}>
+      <Text variant={variant} style={styles.fill}>{label}</Text>
+      <Text variant={variant} selectable testID={testID}>{value}</Text>
     </View>
   );
 }
@@ -365,6 +407,10 @@ function Closed({ order }: { order: Order }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bill: { borderWidth: 1, padding: 14 },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  rule: { height: StyleSheet.hairlineWidth },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   textCenter: { textAlign: 'center' },
   result: { alignItems: 'center' },

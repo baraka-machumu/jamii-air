@@ -282,7 +282,13 @@ export async function waitFor<T>(check: () => Promise<T | null | undefined | fal
   }
 }
 
-/** A fresh Tanzanian mobile number (07…) ending in `last`: the fake provider's outcome, and the per-number push limit fresh each run. */
+/**
+ * A fresh Tanzanian mobile number (07…), so the per-number push limit is fresh each run. `last` 0-3
+ * makes the fake provider's test number for that outcome (…0000 refused, …0001 fails, …0002 no
+ * answer, …0003 wrong amount); anything else is an ordinary number, which the fake pays.
+ */
 export function phone(last: number | string = 6): string {
-  return `07${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, '0')}${last}`;
+  const outcome = /^[0-3]$/.test(String(last));
+  const digits = outcome ? 4 : 7;
+  return `07${String(randomBytes(4).readUInt32BE() % 10 ** digits).padStart(digits, '0')}${outcome ? '000' : ''}${last}`;
 }

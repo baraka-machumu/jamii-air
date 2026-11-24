@@ -190,12 +190,12 @@ describe('Cart, orders, payments and delivery (e2e, fake provider)', () => {
     const order = (await as(app, buyer).post('/api/v1/checkout').send({ sellerId: seller.id, fulfilment: 'PICKUP', phone: phone(1) }).expect(201)).body;
     expect(order).toMatchObject({ fulfilment: 'PICKUP', totalTzs: 15000, address: null });
 
-    // Number ending 1: the fake calls back FAILED; the cart is kept (BR-SH-09)
+    // Test number …0001: the fake calls back FAILED; the cart is kept (BR-SH-09)
     const failed = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'AIRTEL' }).expect(201)).body;
     expect((await settled(buyer, failed.id)).status).toBe('FAILED');
     expect((await as(app, buyer).get('/api/v1/cart').expect(200)).body.lineCount).toBe(1);
 
-    // Number ending 0: refused at once with the gateway's words
+    // Test number …0000: refused at once with the gateway's words
     const refused = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MPESA', msisdn: phone(0) }).expect(201)).body;
     expect(refused).toMatchObject({ status: 'FAILED', message: 'Invalid MSISDN format' });
     expect((await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MPESA', msisdn: '12' }).expect(400)).body.error.code)

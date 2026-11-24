@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.5 (2026-11-24: §13 the pay screen shows the bill and waits for **Pay**; Checkout no longer chooses the channel) · 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -546,8 +546,8 @@ They go through the existing notifications queue and Activity, like every other 
 |---|---|
 | Product | **Add to cart** and **Buy now** (adds and opens that shop's checkout) replace *Message the seller* as the main button |
 | Cart (new, from the Shops header) | Grouped by shop, steppers, flags, each shop's **Checkout** |
-| Checkout (new) | Deliver to / pick up, phone, note, *Pay with* (channels from the API), total, **Pay TSh …** |
-| Pay (new) | Push: *Check your phone* with the number, amount and a countdown, *Send again*, *Use another number or network*. Card: *Opening the card page…*, then *Confirming your payment*. QR: the code and *Waiting for your payment*. Then *Paid* or *Didn't go through. No money was taken and your cart is saved.* |
+| Checkout (new) | Deliver to / pick up, phone, note, total, **Continue to pay** |
+| Pay (new) | First the bill (number, shop, items, delivery, total, pay-by time), *Pay with* (channels from the API) and **Pay TSh …**. Then push: *Check your phone* with the number, amount and a countdown, *Send again*, *Use another number or network*. Card: *Opening the card page…*, then *Confirming your payment*. QR: the code and *Waiting for your payment*. Then *Paid* or *Didn't go through. No money was taken and your cart is saved.* |
 | My orders (Profile → Orders) and Order | State, timeline, the shop with Message, the agent (name, photo, Call, Message), *On the way — seen …*, Open in maps, the **handover code**, *I received it*, *Report a problem*, *Cancel* while unpaid |
 | My shop → Orders and Order | By state; *Ready for pick-up*, *Assign delivery*, *Mark as sent*, *Cancel order*, *Enter the buyer's code* at pick-up, *Refund owed* notice |
 | My shop → Delivery agents | Add by username, the list, remove |
@@ -563,9 +563,11 @@ order's `myRole`), `/orders`, `/shop-orders`, `/shop-agents`, `/deliveries`; App
 - **Checkout's Idempotency-Key** is kept for a retry of the same order and replaced when anything in
   it changes, since the API refuses a key reused for a different request (`IDEMPOTENCY_KEY_REUSED`).
   Each payment start has its own key.
-- **The pay screen starts the payment by itself** once the bill is ISSUED, with the channel and
-  number chosen at checkout (`src/orders/pay.ts` hands them over; the card page's way back uses the
-  same store to hand over the attempt). Back from the card page (the app coming to the foreground)
+- **The pay screen shows the bill and waits for Pay** (2026-11-24; at first it started the payment
+  chosen at checkout by itself, and the buyer never saw the bill). Checkout only places the order;
+  once the bill is ISSUED the screen shows its number, items, delivery, total and pay-by time, then
+  *Pay with* starting from the last channel used and the order's phone. `src/orders/pay.ts` keeps
+  the attempt on screen; the card page's way back uses it to hand over the attempt. Back from the card page (the app coming to the foreground)
   it calls `POST /payments/:id/check` at once.
 - **Live events** (`src/orders/live.ts`) ride the chat's socket (§7.1). The app keeps the last
   `seq` of each order it has read; older events are ignored, and on reconnect each order still on

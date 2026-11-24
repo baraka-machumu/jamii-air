@@ -13,8 +13,9 @@ account: D-23, D-24). It breaks Increment K's **K6c**, **K6d** and **K6e** into 
 API and worker on the fake provider and a gateway stand-in (2026-11-23, integration §11), and P3,
 the app (2026-11-23, App Flow 1.29, design §13 *As built*), and P4, the portal (2026-11-24, App Flow 1.30,
 design §14 *As built*). The owner confirmed D-23 and P-1…P-7 on
-2026-11-20. Nothing of K6 is on UAT yet: the app's P3 screens need the P2 API there first, so they go
-out together in P6.1.
+2026-11-20. **On UAT since 2026-11-24 with the fake provider (P6.1):** database, API, worker, portal and
+the app over EAS Update; the device checks below are next. The real gateway waits for Kidili's own
+credentials (P0.2–P0.4, P6.2).
 
 Columns as in [kidili.md](kidili.md#status): **To do → In progress → Review → Done**, plus
 **Blocked**. Phases go through the layers in order (docs → database → backend → mobile → admin →
@@ -110,7 +111,7 @@ read of the API log after the e2e run shows nothing SP-11 forbids.
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P6.1 | UAT with the **fake** provider: migrations over the tunnel, drift check, delta image, portal, EAS Update; device checks K6.c–K6.e and K6.h with fake payments | M | deploy | To do | P1–P4 | [Runbook](../../deploy/uat/README.md); shared host: delta image, no pruning |
+| P6.1 | UAT with the **fake** provider: migrations over the tunnel, drift check, delta image, portal, EAS Update; device checks K6.c–K6.e and K6.h with fake payments | M | deploy | In progress | P1–P4 | [Runbook](../../deploy/uat/README.md); shared host: delta image, no pruning. **Deployed 2026-11-24:** database dumped first, 5 migrations, drift check 249 functions, delta image (935 KB, rollback `uat-prev-20261124`), `PAYMENTS_PROVIDER=fake` in compose, portal, EAS Update [65324e02](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/65324e02-f873-4836-a35b-86870d37c0da). Left: device checks K6.c–K6.k with fake payments (last digit of the number: 0 refused, 1 fails, 2 no answer, 3 wrong amount, else paid) |
 | P6.2 | UAT with the **real** gateway: credentials and keys on the host, chrony checked, allowlist, the callback reaching the API; security checklist §6.1; one small real payment on the owner's phone, then each channel | M | deploy | Blocked | P0.2–P0.4, P6.1 | Security §6.1 |
 | P6.3 | Deploy README: key and secret rotation runbook (SP-10), what to do if a key leaks (security §7) | S | docs · deploy | To do | P6.2 | |
 | P6.4 | Security review of the built code, recorded like doc 09 | M | all | To do | P6.2 | Security §6.2 |

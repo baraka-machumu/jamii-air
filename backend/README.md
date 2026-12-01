@@ -88,6 +88,7 @@ Every variable is documented in [.env.example](.env.example), and `src/config/ap
 | Variable | Purpose |
 |---|---|
 | `ADMIN_JWT_SECRET`, `ADMIN_TOTP_KEY` | Admin token key; key that encrypts admin TOTP secrets. At least 32 characters each, all four secrets different |
+| `ADMIN_SET_PASSWORDS` | `true` lets a super-admin type a new password for a user or another admin (local and UAT; refused in production). Default `false`. |
 | `ADMIN_ORIGIN` | The admin portal's origin, the only one CORS allows |
 | `PUBLIC_WEB_URL` | Base of share links and landing pages (default: this API) |
 | `ANDROID_PACKAGE`, `ANDROID_CERT_SHA256`, `IOS_APP_ID`, `IOS_STORE_URL` | App Links / Universal Links and store links; the app-link files stay empty until set |

@@ -18,11 +18,13 @@ import { adminRevokeUserSessions } from '../../generated/prisma/sql/adminRevokeU
 import { adminSearchUsers } from '../../generated/prisma/sql/adminSearchUsers.js';
 import { adminRemoveMessage } from '../../generated/prisma/sql/adminRemoveMessage.js';
 import { adminRemoveStory } from '../../generated/prisma/sql/adminRemoveStory.js';
+import { adminSetAdminPassword } from '../../generated/prisma/sql/adminSetAdminPassword.js';
 import { adminSetCommentHidden } from '../../generated/prisma/sql/adminSetCommentHidden.js';
 import { adminSetPostHidden } from '../../generated/prisma/sql/adminSetPostHidden.js';
 import { adminSetRoomClosed } from '../../generated/prisma/sql/adminSetRoomClosed.js';
 import { adminSetRoomPostHidden } from '../../generated/prisma/sql/adminSetRoomPostHidden.js';
 import { adminSetRoomVerified } from '../../generated/prisma/sql/adminSetRoomVerified.js';
+import { adminSetUserPassword } from '../../generated/prisma/sql/adminSetUserPassword.js';
 import { adminSetUserVerified } from '../../generated/prisma/sql/adminSetUserVerified.js';
 import { adminSuspendUser } from '../../generated/prisma/sql/adminSuspendUser.js';
 import { adminUpdateAdmin } from '../../generated/prisma/sql/adminUpdateAdmin.js';
@@ -74,6 +76,10 @@ export class AdminProcedures {
 
   revokeUserSessions(adminId: string, userId: string, note: string) {
     return this.db.one('fn_admin_revoke_user_sessions', adminRevokeUserSessions(adminId, userId, note));
+  }
+
+  setUserPassword(adminId: string, userId: string, newPasswordHash: string, note: string) {
+    return this.db.one('fn_admin_set_user_password', adminSetUserPassword(adminId, userId, newPasswordHash, note));
   }
 
   getPost(adminId: string, postId: string) {
@@ -152,6 +158,10 @@ export class AdminProcedures {
 
   updateAdmin(adminId: string, targetId: string, role: string | null, status: string | null, note: string) {
     return this.db.one('fn_admin_update_admin', adminUpdateAdmin(adminId, targetId, role, status, note));
+  }
+
+  async setAdminPassword(adminId: string, targetId: string, newPasswordHash: string, note: string): Promise<void> {
+    await this.db.one('fn_admin_set_admin_password', adminSetAdminPassword(adminId, targetId, newPasswordHash, note));
   }
 
   async resetAdminTotp(adminId: string, targetId: string, note: string): Promise<void> {

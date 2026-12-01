@@ -12,6 +12,7 @@ export type AdminAccount = components['schemas']['AdminAccount'];
 export type CreateAdmin = components['schemas']['CreateAdminDto'];
 export type CreatedAdmin = components['schemas']['CreatedAdmin'];
 export type UpdateAdmin = components['schemas']['UpdateAdminDto'];
+export type SetPassword = components['schemas']['SetAdminPasswordDto'];
 export type AdminRole = AdminAccount['role'];
 
 export const adminsKey = ['admin', 'admins'] as const;
@@ -58,6 +59,17 @@ export function useResetTotp(id: string): UseMutationResult<unknown, unknown, { 
   const queries = useQueryClient();
   return useMutation({
     mutationFn: (body: { note: string }) => call(api.POST('/api/v1/admin/admins/{id}/reset-2fa', {
+      params: { path: { id } }, body,
+    })),
+    onSuccess: () => queries.invalidateQueries({ queryKey: adminKey }),
+  });
+}
+
+/** Type another admin's new password (I.11): ends their sessions and unlocks the account. */
+export function useSetAdminPassword(id: string): UseMutationResult<unknown, unknown, SetPassword> {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SetPassword) => call(api.POST('/api/v1/admin/admins/{id}/password', {
       params: { path: { id } }, body,
     })),
     onSuccess: () => queries.invalidateQueries({ queryKey: adminKey }),

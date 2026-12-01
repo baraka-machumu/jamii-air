@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import {
   type AdminAccount, type AdminRole, type CreatedAdmin, roleLabel,
-  useAdmins, useCreateAdmin, useResetTotp, useUpdateAdmin,
+  useAdmins, useCreateAdmin, useResetTotp, useSetAdminPassword, useUpdateAdmin,
 } from '@/api/admins';
 import { errorMessage } from '@/api/errors';
 import { CopyButton } from '@/components/CopyButton';
@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Field } from '@/components/Field';
 import { Modal } from '@/components/Modal';
 import { NoteDialog } from '@/components/NoteDialog';
+import { SetPasswordDialog } from '@/components/SetPasswordDialog';
 import { SkeletonRows } from '@/components/SkeletonRows';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ const COLUMNS = 6;
 type Pending =
   | { kind: 'role'; admin: AdminAccount; role: AdminRole }
   | { kind: 'status'; admin: AdminAccount; status: 'ACTIVE' | 'DISABLED' }
+  | { kind: 'password'; admin: AdminAccount }
   | { kind: 'totp'; admin: AdminAccount };
 
 export default function Admins() {
@@ -151,6 +153,18 @@ export default function Admins() {
                       onClick={() => setPending({ kind: 'status', admin, status: 'ACTIVE' })}
                     >
                       Unlock
+                    </Button>
+                  )}
+                  {/* Not for oneself: the server refuses it, as your own needs your current one. */}
+                  {me.canSetPasswords && (
+                    <Button
+                      className="ml-2"
+                      size="sm"
+                      variant="outline"
+                      disabled={isMe}
+                      onClick={() => setPending({ kind: 'password', admin })}
+                    >
+                      Set password
                     </Button>
                   )}
                   <Button
@@ -285,7 +299,22 @@ function ChangeDialog({ pending, onClose, onDone }: {
 }) {
   const update = useUpdateAdmin(pending.admin.adminId);
   const reset = useResetTotp(pending.admin.adminId);
+  const setPassword = useSetAdminPassword(pending.admin.adminId);
   const who = pending.admin.displayName;
+
+  if (pending.kind === 'password') {
+    return (
+      <SetPasswordDialog
+        who={who}
+        description="They are signed out of the portal and sign in with this password from now on. It also unlocks the account. Write it down first: it is not shown again."
+        minLength={12}
+        pending={setPassword.isPending}
+        error={setPassword.error}
+        onClose={onClose}
+        onConfirm={(input) => setPassword.mutate(input, { onSuccess: () => onDone(`New password set for ${who}`) })}
+      />
+    );
+  }
 
   if (pending.kind === 'totp') {
     return (

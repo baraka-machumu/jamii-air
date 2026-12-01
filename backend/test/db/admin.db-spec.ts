@@ -1,7 +1,7 @@
 // E6 Safety & moderation and the admin portal procedures (Plan task 1.10).
 import {
   ARGON, app, block, createAdmin, createPost, createUser, daysFromNow, expectJa, follow, hash, one,
-  owner, q, randomId, superuser, yearsAgo,
+  owner, q, randomId, setUserStatus, superuser, yearsAgo,
 } from './helpers.ts';
 
 const report = (viewer: string, type: string, target: string, reason = 'SPAM', details: string | null = null) =>
@@ -316,5 +316,51 @@ describe('admin management (SUPER_ADMIN)', () => {
     await one(`SELECT * FROM fn_admin_enable_totp($1, '\\x01'::bytea)`, [mod]);
     await one(`SELECT * FROM fn_admin_reset_admin_totp($1, $2, 'lost phone')`, [root, mod]);
     expect(await one('SELECT totp_enabled FROM fn_admin_get_login_candidate($1)', [email])).toEqual({ totp_enabled: false });
+  });
+
+  it('sets a user’s password: signs them out, spends reset codes, keeps the status, logs the reason', async () => {
+    const [root, user] = [await createAdmin('SUPER_ADMIN'), await createUser()];
+    await owner.query(
+      `INSERT INTO password_reset_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '10 minutes')`, [user.id, hash()]);
+    await setUserStatus(user.id, 'SUSPENDED');
+
+    const set = (by: string, whom: string, note: string | null) =>
+      app.query('SELECT * FROM fn_admin_set_user_password($1, $2, $3, $4)', [by, whom, `${ARGON}new`, note]);
+    await expectJa(set(await createAdmin('MODERATOR'), user.id, 'forgot it'), 'JA403', 'ADMIN_FORBIDDEN');
+    await expectJa(set(root, user.id, ' x '), 'JA422', 'NOTE_REQUIRED');
+    await expectJa(set(root, randomId(), 'who is this'), 'JA404', 'USER_NOT_FOUND');
+    expect((await set(root, user.id, ' forgot it ')).rows).toEqual([{ revoked_sessions: 1 }]);
+
+    expect(await one(
+      `SELECT u.password_hash, u.status, u.password_changed_at IS NOT NULL AS changed,
+              (SELECT count(*)::int FROM refresh_tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL) AS live,
+              (SELECT count(*)::int FROM password_reset_codes c WHERE c.user_id = u.id AND c.used_at IS NULL) AS codes
+       FROM users u WHERE u.id = $1`, [user.id], owner))
+      .toEqual({ password_hash: `${ARGON}new`, status: 'SUSPENDED', changed: true, live: 0, codes: 0 });
+    expect(await q(`SELECT action, note FROM moderation_actions WHERE target_user_id = $1`, [user.id], owner))
+      .toEqual([{ action: 'SET_USER_PASSWORD', note: 'forgot it' }]);
+  });
+
+  it('sets another admin’s password: ends their sessions and unlocks them, never one’s own', async () => {
+    const [root, mod] = [await createAdmin('SUPER_ADMIN'), await createAdmin('MODERATOR')];
+    await owner.query(`UPDATE admin_users SET locked_at = now(), failed_login_count = 10 WHERE id = $1`, [mod]);
+    await owner.query(
+      `INSERT INTO admin_sessions (admin_id, family_id, token_hash, idle_expires_at, absolute_expires_at)
+       VALUES ($1, $2, $3, now() + interval '1 hour', now() + interval '12 hours')`, [mod, randomId(), hash()]);
+
+    const set = (by: string, whom: string, note = 'forgot it') =>
+      app.query('SELECT * FROM fn_admin_set_admin_password($1, $2, $3, $4)', [by, whom, `${ARGON}new`, note]);
+    await expectJa(set(root, root), 'JA409', 'INVALID_STATE');
+    await expectJa(set(root, randomId()), 'JA404', 'ADMIN_NOT_FOUND');
+    await expectJa(set(root, mod, ''), 'JA422', 'NOTE_REQUIRED');
+    await set(root, mod);
+
+    expect(await one(
+      `SELECT a.password_hash, a.locked_at, a.failed_login_count,
+              (SELECT count(*)::int FROM admin_sessions s WHERE s.admin_id = a.id AND s.revoked_at IS NULL) AS live
+       FROM admin_users a WHERE a.id = $1`, [mod], owner))
+      .toEqual({ password_hash: `${ARGON}new`, locked_at: null, failed_login_count: 0, live: 0 });
+    expect(await q(`SELECT action, details FROM admin_audit_log WHERE target_id = $1 AND admin_id = $2`, [mod, root], owner))
+      .toEqual([{ action: 'PASSWORD_SET', details: { note: 'forgot it' } }]);
   });
 });

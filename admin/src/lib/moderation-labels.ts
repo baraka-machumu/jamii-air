@@ -4,7 +4,7 @@
 /** Moderation actions (`moderation_action_type`), as the history and the audit log read them. */
 export const MODERATION_ACTIONS = [
   'HIDE_POST', 'UNHIDE_POST', 'HIDE_COMMENT', 'UNHIDE_COMMENT',
-  'SUSPEND_USER', 'REINSTATE_USER', 'REVOKE_USER_SESSIONS',
+  'SUSPEND_USER', 'REINSTATE_USER', 'REVOKE_USER_SESSIONS', 'SET_USER_PASSWORD',
   'RESOLVE_REPORT', 'DISMISS_REPORT', 'REMOVE_STORY', 'REMOVE_MESSAGE',
   'HIDE_ROOM_POST', 'UNHIDE_ROOM_POST', 'CLOSE_ROOM', 'REOPEN_ROOM', 'VERIFY_ROOM', 'UNVERIFY_ROOM', 'VERIFY_USER', 'UNVERIFY_USER',
   'APPROVE_SELLER', 'REJECT_SELLER', 'SUSPEND_SELLER', 'REINSTATE_SELLER', 'HIDE_PRODUCT', 'UNHIDE_PRODUCT',
@@ -15,7 +15,7 @@ export const MODERATION_ACTIONS = [
 export const ADMIN_ACTIONS = [
   'ADMIN_BOOTSTRAPPED', 'ADMIN_CREATED', 'ADMIN_UPDATED',
   'INVITE_CREATED', 'INVITE_REVOKED',
-  'PASSWORD_CHANGED', 'TOTP_ENABLED', 'TOTP_RESET',
+  'PASSWORD_CHANGED', 'PASSWORD_SET', 'TOTP_ENABLED', 'TOTP_RESET',
   'SELLER_ID_VIEWED', 'ORDER_LOCATIONS_VIEWED',
 ] as const;
 
@@ -27,6 +27,7 @@ const ACTIONS: Record<string, string> = {
   SUSPEND_USER: 'Suspended the account',
   REINSTATE_USER: 'Reinstated the account',
   REVOKE_USER_SESSIONS: 'Signed the account out everywhere',
+  SET_USER_PASSWORD: 'Set a new password for the account',
   RESOLVE_REPORT: 'Resolved a report',
   DISMISS_REPORT: 'Dismissed a report',
   REMOVE_STORY: 'Removed a story',
@@ -57,6 +58,7 @@ const ACTIONS: Record<string, string> = {
   ADMIN_CREATED: 'Added an admin',
   ADMIN_UPDATED: 'Changed an admin',
   PASSWORD_CHANGED: 'Changed their own password',
+  PASSWORD_SET: 'Set another admin’s password',
   TOTP_ENABLED: 'Set up their own 2FA',
   TOTP_RESET: 'Reset an admin’s 2FA',
 };

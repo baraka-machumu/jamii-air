@@ -6,7 +6,7 @@ import { AdminAuth, type AuthAdmin, CurrentAdmin } from '../../common/admin-auth
 import { PageQuery } from '../users/users.dto.js';
 import {
   AuditQuery, CreateAdminDto, CreatedAdmin, CreateInviteDto, DashboardQuery, ModerationDto, NoteDto, ReportsQuery,
-  ProductsQuery, RevokeInviteDto, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UpdateReportDto, UsersQuery,
+  ProductsQuery, RevokeInviteDto, RoomsQuery, SellerApplicationsQuery, SetAdminPasswordDto, SetUserPasswordDto, UpdateAdminDto, UpdateReportDto, UsersQuery,
 } from './admin.dto.js';
 import {
   AdminAccountList, AdminAccountState, AdminDashboard, AdminPost, AdminReportDetail, AdminReportPage, AdminUserDetail, AdminUserPage,
@@ -88,6 +88,15 @@ export class AdminController {
   @ApiResponse({ status: 200, type: RevokedSessions })
   revokeSessions(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: NoteDto) {
     return this.admin.revokeSessions(a.id, id, dto.note);
+  }
+
+  @Post('users/:id/password')
+  @AdminAuth('SUPER_ADMIN')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Super admin only: set a user’s password and sign them out everywhere (only with ADMIN_SET_PASSWORDS=true, never in production)' })
+  @ApiResponse({ status: 200, type: RevokedSessions })
+  setUserPassword(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SetUserPasswordDto) {
+    return this.admin.setUserPassword(a.id, id, dto);
   }
 
   @Get('posts/:id')
@@ -357,6 +366,14 @@ export class AdminController {
   @ApiResponse({ status: 200, type: AdminAccountState })
   updateAdmin(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAdminDto) {
     return this.admin.updateAdmin(a.id, id, dto);
+  }
+
+  @Post('admins/:id/password')
+  @AdminAuth('SUPER_ADMIN')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Super admin only: set another admin’s password; ends their sessions and unlocks the account (only with ADMIN_SET_PASSWORDS=true, never in production)' })
+  setAdminPassword(@CurrentAdmin() a: AuthAdmin, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SetAdminPasswordDto): Promise<void> {
+    return this.admin.setAdminPassword(a.id, id, dto);
   }
 
   @Post('admins/:id/reset-2fa')

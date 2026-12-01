@@ -134,6 +134,12 @@ export interface AdminConfig {
    * for by the owner (2026-11-20). Refused in production: there the portal always asks for the code.
    */
   totpRequired: boolean;
+  /**
+   * ADMIN_SET_PASSWORDS (default false). True lets a super-admin type a new password for an app user
+   * or another admin - for local and UAT, where no reset email reaches the testers (owner,
+   * 2026-12-01). Refused in production: there nobody but the person sets their password.
+   */
+  setPasswords: boolean;
 }
 
 export interface LipaConfig {
@@ -287,9 +293,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     totpKey: env.ADMIN_TOTP_KEY ?? '',
     origin: (env.ADMIN_ORIGIN || 'http://localhost:5173').replace(/\/+$/, ''),
     totpRequired: parseBoolean(env.ADMIN_TOTP_REQUIRED ?? 'true') ?? true,
+    setPasswords: parseBoolean(env.ADMIN_SET_PASSWORDS ?? 'false') ?? false,
   };
   if (parseBoolean(env.ADMIN_TOTP_REQUIRED ?? 'true') === undefined) problems.push('ADMIN_TOTP_REQUIRED must be true or false');
   if (nodeEnv === 'production' && !admin.totpRequired) problems.push('ADMIN_TOTP_REQUIRED cannot be false in production');
+  if (parseBoolean(env.ADMIN_SET_PASSWORDS ?? 'false') === undefined) problems.push('ADMIN_SET_PASSWORDS must be true or false');
+  if (nodeEnv === 'production' && admin.setPasswords) problems.push('ADMIN_SET_PASSWORDS cannot be true in production');
   if (admin.jwtSecret.length < 32) problems.push('ADMIN_JWT_SECRET must be at least 32 characters');
   if (admin.totpKey.length < 32) problems.push('ADMIN_TOTP_KEY must be at least 32 characters');
   const secrets = [jwtAccessSecret, authCodeSecret, admin.jwtSecret, admin.totpKey].filter(Boolean);

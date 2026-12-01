@@ -32,6 +32,7 @@ const NOT_VIEWER_CHECKED = new Set(['fn_ping']); // the harness sample: JA404 fo
 const NOT_ADMIN_ACTOR = new Set(['fn_admin_record_login']); // p_admin_id is the login subject, not the actor
 const SUPER_ADMIN_ONLY = new Set([
   'fn_admin_list_admins', 'fn_admin_create_admin', 'fn_admin_update_admin', 'fn_admin_reset_admin_totp',
+  'fn_admin_set_user_password', 'fn_admin_set_admin_password',
 ]);
 
 describe('user procedures reject viewers who may not act', () => {

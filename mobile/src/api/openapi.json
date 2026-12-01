@@ -6230,6 +6230,52 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/password": {
+      "post": {
+        "operationId": "AdminController_setUserPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedSessions"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Super admin only: set a user’s password and sign them out everywhere (only with ADMIN_SET_PASSWORDS=true, never in production)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/posts/{id}": {
       "get": {
         "operationId": "AdminController_post",
@@ -7858,6 +7904,45 @@
           }
         ],
         "summary": "Super admin only: change role and / or status (you cannot demote or disable yourself)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/password": {
+      "post": {
+        "operationId": "AdminController_setAdminPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAdminPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Super admin only: set another admin’s password; ends their sessions and unlocks the account (only with ADMIN_SET_PASSWORDS=true, never in production)",
         "tags": [
           "admin"
         ]
@@ -14327,6 +14412,10 @@
               "SUPER_ADMIN",
               "MODERATOR"
             ]
+          },
+          "canSetPasswords": {
+            "type": "boolean",
+            "description": "True for a super-admin where ADMIN_SET_PASSWORDS is on (never in production): the portal offers Set password"
           }
         },
         "required": [
@@ -15299,6 +15388,26 @@
         },
         "required": [
           "revokedSessions"
+        ]
+      },
+      "SetUserPasswordDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Why (audit log)"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "note",
+          "newPassword"
         ]
       },
       "AdminPostMedia": {
@@ -16839,6 +16948,26 @@
           "role",
           "status",
           "locked"
+        ]
+      },
+      "SetAdminPasswordDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Why (audit log)"
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "note",
+          "newPassword"
         ]
       },
       "AdminOrderItem": {

@@ -30,6 +30,8 @@ x-app-env: &app-env
   ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
   # Admin 2FA (TRD AP-04). false in the host .env skips the code for admins who have set it up (I.9).
   ADMIN_TOTP_REQUIRED: ${ADMIN_TOTP_REQUIRED:-true}
+  # A super-admin types a new password for a user or another admin (I.11). Never in production.
+  ADMIN_SET_PASSWORDS: ${ADMIN_SET_PASSWORDS:-true}
   S3_ENDPOINT: http://minio:9000
   S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?}
   MEDIA_BASE_URL: ${MEDIA_BASE_URL:?}

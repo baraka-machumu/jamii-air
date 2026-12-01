@@ -40,6 +40,8 @@ export class AdminIdentity {
   @ApiProperty() email!: string;
   @ApiProperty({ description: 'For the top bar' }) displayName!: string;
   @ApiProperty({ enum: ADMIN_ROLES }) role!: string;
+  @ApiPropertyOptional({ description: 'True for a super-admin where ADMIN_SET_PASSWORDS is on (never in production): the portal offers Set password' })
+  canSetPasswords?: boolean;
 }
 
 export class AdminSessionResponse {
@@ -63,6 +65,14 @@ export class AdminLoginStep {
 
 export class NoteDto {
   @ApiProperty({ minLength: 3, maxLength: 500, description: 'Why (audit log)' }) @IsString() @MaxLength(500) note!: string;
+}
+
+export class SetUserPasswordDto extends NoteDto {
+  @ApiProperty({ minLength: 8, maxLength: 128 }) @IsString() @Length(8, 128) newPassword!: string;
+}
+
+export class SetAdminPasswordDto extends NoteDto {
+  @ApiProperty({ minLength: 12, maxLength: 128 }) @IsString() @Length(1, 128) newPassword!: string;
 }
 
 export class ModerationDto extends NoteDto {

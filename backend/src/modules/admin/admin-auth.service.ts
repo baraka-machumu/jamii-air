@@ -43,7 +43,7 @@ export interface AdminSession {
   accessToken: string;
   expiresIn: number;
   refreshToken: string;
-  admin: { id: string; email: string; displayName: string; role: AdminRole };
+  admin: { id: string; email: string; displayName: string; role: AdminRole; canSetPasswords: boolean };
 }
 
 export type LoginStep =
@@ -56,6 +56,7 @@ export type LoginStep =
 export class AdminAuthService {
   private readonly box: SecretBox;
   private readonly totpRequired: boolean;
+  private readonly setPasswords: boolean;
 
   constructor(
     private readonly procedures: AdminAuthProcedures,
@@ -66,6 +67,7 @@ export class AdminAuthService {
   ) {
     this.box = new SecretBox(config.admin.totpKey);
     this.totpRequired = config.admin.totpRequired;
+    this.setPasswords = config.admin.setPasswords;
   }
 
   async login(email: string, password: string, userAgent: string | null): Promise<LoginStep> {
@@ -170,7 +172,7 @@ export class AdminAuthService {
     });
     return {
       accessToken, expiresIn: ADMIN_ACCESS_TTL_SECONDS, refreshToken: refreshCookie(refreshToken, email),
-      admin: { id: adminId, email, displayName, role },
+      admin: { id: adminId, email, displayName, role, canSetPasswords: this.setPasswords && role === 'SUPER_ADMIN' },
     };
   }
 

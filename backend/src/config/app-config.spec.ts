@@ -102,6 +102,14 @@ describe('loadConfig', () => {
       .toContain('ADMIN_TOTP_REQUIRED cannot be false in production');
   });
 
+  it('lets super-admins set passwords only when told to, and never in production', () => {
+    expect(loadConfig(valid).admin.setPasswords).toBe(false);
+    expect(loadConfig({ ...valid, NODE_ENV: 'uat', ADMIN_SET_PASSWORDS: 'true' }).admin.setPasswords).toBe(true);
+    expect(problems({ ...valid, ADMIN_SET_PASSWORDS: 'yes please' })).toEqual(['ADMIN_SET_PASSWORDS must be true or false']);
+    expect(problems({ ...valid, NODE_ENV: 'production', ADMIN_SET_PASSWORDS: 'true' }))
+      .toContain('ADMIN_SET_PASSWORDS cannot be true in production');
+  });
+
   it('builds share links on the API by default and validates app-link identities (SH-01)', () => {
     expect(loadConfig(valid).links).toEqual({
       webBaseUrl: 'http://localhost:3000', androidPackage: null, androidCertSha256: [], iosAppId: null, iosStoreUrl: null,

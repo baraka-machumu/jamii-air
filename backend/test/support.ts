@@ -14,6 +14,7 @@ process.env.LOG_LEVEL = process.env.E2E_LOG_LEVEL ?? 'silent'; // E2E_LOG_LEVEL=
 process.env.REQUIRE_INVITE = 'false';
 // The admin tests sign in with 2FA, whatever the local .env says (it may switch it off, I.9).
 process.env.ADMIN_TOTP_REQUIRED = 'true';
+process.env.ADMIN_SET_PASSWORDS = 'true'; // as on UAT (I.11)
 
 // ── A stand-in for the Lipa merchant login (Kidili K6a.2), shaped like the real answer ──
 // Any Lipa code signs in with LIPA_PASSPHRASE; the owner's NIDA number is 19980623 + the code,

@@ -177,6 +177,7 @@ describe('API responses match the OpenAPI spec (e2e)', () => {
     ok('UserState', (await a('post', `/api/v1/admin/users/${author.id}/suspend`).send({ note: 'Spam' }).expect(200)).body);
     ok('UserState', (await a('post', `/api/v1/admin/users/${author.id}/reinstate`).send({ note: 'Appeal' }).expect(200)).body);
     ok('RevokedSessions', (await a('post', `/api/v1/admin/users/${reporter.id}/revoke-sessions`).send({ note: 'Takeover' }).expect(200)).body);
+    ok('RevokedSessions', (await a('post', `/api/v1/admin/users/${reporter.id}/password`).send({ newPassword: 'fresh-mango-2026', note: 'Forgot it' }).expect(200)).body);
     ok('AdminUserPage', (await a('get', `/api/v1/admin/users?q=${author.username}`).expect(200)).body);
     ok('AdminUserDetail', (await a('get', `/api/v1/admin/users/${author.id}`).expect(200)).body);
     ok('UserVerifiedState', (await a('post', `/api/v1/admin/users/${author.id}/verify`).send({ note: 'Known' }).expect(200)).body);

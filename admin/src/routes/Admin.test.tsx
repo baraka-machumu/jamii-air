@@ -353,6 +353,41 @@ describe('admin accounts', () => {
     });
   });
 
+  it('sets another admin’s password, at least 12 characters, with a reason (I.11)', async () => {
+    const user = userEvent.setup();
+    useSession.setState({ admin: { ...superAdmin, canSetPasswords: true } });
+    server((path, method) => {
+      if (path === '/api/v1/admin/admins/a2/password' && method === 'POST') return new Response(null, { status: 204 });
+      return admins([adminAccount({ adminId: 'a1', displayName: 'Zawadi', role: 'SUPER_ADMIN' }), adminAccount()])(path);
+    });
+    renderAt(<App />, '/admins');
+
+    // Not for oneself: that needs the current password.
+    const [mine, theirs] = await screen.findAllByRole('button', { name: 'Set password' });
+    expect(mine).toBeDisabled();
+    await user.click(theirs!);
+    const dialog = within(screen.getByRole('dialog'));
+    const save = dialog.getByRole('button', { name: 'Set the password' });
+    await user.type(dialog.getByLabelText('Reason'), 'Forgot it');
+    await user.type(dialog.getByLabelText('New password'), 'mango-chai-');
+    expect(save).toBeDisabled();
+    await user.type(dialog.getByLabelText('New password'), '26');
+    await user.click(save);
+
+    await waitFor(() => expect(sent).toContainEqual({
+      method: 'POST', path: '/api/v1/admin/admins/a2/password', body: { newPassword: 'mango-chai-26', note: 'Forgot it' },
+    }));
+    expect(await screen.findByText('New password set for Moda')).toBeInTheDocument();
+  });
+
+  it('does not offer Set password where the server has it switched off', async () => {
+    server(admins([adminAccount()]));
+    renderAt(<App />, '/admins');
+
+    await screen.findByRole('button', { name: 'Reset 2FA' });
+    expect(screen.queryByRole('button', { name: 'Set password' })).not.toBeInTheDocument();
+  });
+
   it('cannot reset 2FA for an admin who has not set it up yet', async () => {
     server(admins([adminAccount({ totpEnabled: false })]));
     renderAt(<App />, '/admins');

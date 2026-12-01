@@ -9,11 +9,12 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { type ModerationActionName, useModerationAction } from '@/api/moderation';
 import { reasonLabel } from '@/api/reports';
-import { useUser } from '@/api/users';
+import { useSetUserPassword, useUser } from '@/api/users';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { Avatar } from '@/components/Avatar';
 import { ModerationList } from '@/components/ModerationList';
 import { NoteDialog } from '@/components/NoteDialog';
+import { SetPasswordDialog } from '@/components/SetPasswordDialog';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,6 +22,7 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { ageSince, count } from '@/lib/format';
 import { when } from '@/lib/moderation-labels';
 import { showToast } from '@/lib/toast';
+import { useSession } from '@/stores/session';
 import { BackLink } from '@/components/BackLink';
 import { BadgeCheck } from 'lucide-react';
 
@@ -37,7 +39,10 @@ interface Pending {
 export default function User() {
   const { id = '' } = useParams();
   const user = useUser(id);
+  // Super-admins only, and only where the server allows it (I.11, never in production).
+  const canSetPasswords = useSession((s) => s.admin?.canSetPasswords === true);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [settingPassword, setSettingPassword] = useState(false);
   const data = user.data;
 
   if (user.isPending) return <p className="text-muted-foreground">Loading the account…</p>;
@@ -200,6 +205,10 @@ export default function User() {
                 <p className="text-muted-foreground">They are not signed in anywhere.</p>
               )}
 
+              {canSetPasswords && (
+                <Button variant="outline" onClick={() => setSettingPassword(true)}>Set a new password</Button>
+              )}
+
               <Button
                 variant="outline"
                 onClick={() => setPending(data.isVerified ? {
@@ -232,6 +241,15 @@ export default function User() {
           onDone={() => { setPending(null); showToast(pending.done); }}
         />
       )}
+
+      {settingPassword && (
+        <UserPasswordDialog
+          userId={id}
+          who={who}
+          onClose={() => setSettingPassword(false)}
+          onDone={() => { setSettingPassword(false); showToast(`New password set for ${who}`); }}
+        />
+      )}
     </section>
   );
 }
@@ -253,6 +271,26 @@ function ActionDialog({ pending, userId, onClose, onDone }: {
       error={action.error}
       onClose={onClose}
       onConfirm={({ note }) => action.mutate({ note }, { onSuccess: onDone })}
+    />
+  );
+}
+
+function UserPasswordDialog({ userId, who, onClose, onDone }: {
+  userId: string;
+  who: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const setPassword = useSetUserPassword(userId);
+  return (
+    <SetPasswordDialog
+      who={who}
+      description="They are signed out on every device and sign in to the app with this password from now on. Write it down first: it is not shown again."
+      minLength={8}
+      pending={setPassword.isPending}
+      error={setPassword.error}
+      onClose={onClose}
+      onConfirm={(input) => setPassword.mutate(input, { onSuccess: onDone })}
     />
   );
 }

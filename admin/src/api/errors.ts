@@ -39,6 +39,7 @@ const MESSAGES: Record<string, string> = {
   // Permissions and lookups
   ADMIN_FORBIDDEN: 'Your role does not allow this action.',
   ADMIN_NOT_FOUND: 'That admin no longer exists.',
+  USER_NOT_FOUND: 'That account no longer exists.',
   FORBIDDEN: 'You are not allowed to do that.',
   NOT_FOUND: 'That is no longer there.',
   INVALID_STATE: 'That has changed since you opened it. Reload the page.',

@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import { UserStatusCache } from '../../common/auth/user-status.cache.js';
 import { ApiError } from '../../common/errors/api-error.js';
 import { clampLimit, type Cursor, decodeCursor, toPage } from '../../common/pagination/cursor.js';
+import { AppConfig } from '../../config/app-config.js';
 import { PasswordHasher } from '../../infrastructure/crypto/password-hasher.js';
 import { newOpaqueToken } from '../../infrastructure/crypto/tokens.js';
 import { AdminProcedures } from '../../infrastructure/db-procedures/admin.procedures.js';
@@ -13,8 +14,11 @@ import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
 import { SellersProcedures } from '../../infrastructure/db-procedures/sellers.procedures.js';
 import { ShopsProcedures } from '../../infrastructure/db-procedures/shops.procedures.js';
 import { NotificationJobs } from '../../infrastructure/queue/queue.module.js';
+import { isCommonPassword } from '../auth/common-passwords.js';
+import { assertAdminPassword } from './admin-auth.service.js';
 import type {
-  AuditQuery, CreateAdminDto, CreateInviteDto, ProductsQuery, ReportsQuery, RoomsQuery, SellerApplicationsQuery, UpdateAdminDto, UsersQuery,
+  AuditQuery, CreateAdminDto, CreateInviteDto, ProductsQuery, ReportsQuery, RoomsQuery, SellerApplicationsQuery, SetAdminPasswordDto,
+  SetUserPasswordDto, UpdateAdminDto, UsersQuery,
 } from './admin.dto.js';
 
 const DAY_MS = 24 * 3_600_000;
@@ -33,6 +37,7 @@ export class AdminService {
     private readonly sellers: SellersProcedures,
     private readonly shops: ShopsProcedures,
     private readonly notifications: NotificationJobs,
+    private readonly config: AppConfig,
   ) {}
 
   async dashboard(adminId: string, from?: string, to?: string) {
@@ -88,6 +93,13 @@ export class AdminService {
 
   async revokeSessions(adminId: string, userId: string, note: string) {
     return this.toPortal(await this.procedures.revokeUserSessions(adminId, userId, note));
+  }
+
+  /** A super-admin types the new password (I.11); the app's own rules apply to it (AU-01). */
+  async setUserPassword(adminId: string, userId: string, dto: SetUserPasswordDto) {
+    this.assertMaySetPasswords();
+    if (isCommonPassword(dto.newPassword)) throw new ApiError(400, 'PASSWORD_TOO_COMMON', 'Choose a less common password.');
+    return this.toPortal(await this.procedures.setUserPassword(adminId, userId, await this.hasher.hash(dto.newPassword), dto.note));
   }
 
   async post(adminId: string, postId: string) {
@@ -221,8 +233,19 @@ export class AdminService {
     return this.toPortal(await this.procedures.updateAdmin(adminId, targetId, dto.role ?? null, dto.status ?? null, dto.note));
   }
 
+  async setAdminPassword(adminId: string, targetId: string, dto: SetAdminPasswordDto): Promise<void> {
+    this.assertMaySetPasswords();
+    assertAdminPassword(dto.newPassword);
+    await this.procedures.setAdminPassword(adminId, targetId, await this.hasher.hash(dto.newPassword), dto.note);
+  }
+
   async resetAdminTotp(adminId: string, targetId: string, note: string): Promise<void> {
     await this.procedures.resetAdminTotp(adminId, targetId, note);
+  }
+
+  /** Off unless ADMIN_SET_PASSWORDS=true, which production refuses. */
+  private assertMaySetPasswords(): void {
+    if (!this.config.admin.setPasswords) throw new ApiError(403, 'FORBIDDEN', 'Setting passwords is switched off here.');
   }
 
   private page<Row extends object>(rows: Row[], size: number, keyOf: (row: Row) => Cursor) {

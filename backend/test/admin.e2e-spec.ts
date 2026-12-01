@@ -261,6 +261,56 @@ describe('admin (e2e)', () => {
     await http().post('/api/v1/admin/auth/login').send({ email: admin.email, password: 'a-much-longer-passphrase' }).expect(200);
   });
 
+  it('lets a super-admin set a user’s and another admin’s password, and nobody where it is switched off (I.11)', async () => {
+    const root = await arrangeAdmin('SUPER_ADMIN');
+    const { accessToken, body: session } = await signIn(root);
+    const mod = await arrangeAdmin('MODERATOR');
+    const modSession = await signIn(mod);
+    expect(session.admin.canSetPasswords).toBe(true);
+    expect(modSession.body.admin.canSetPasswords).toBe(false);
+
+    const user = await registerUser(app);
+    const userUrl = `/api/v1/admin/users/${user.id}/password`;
+    const setUser = (token: string, newPassword: string, note = 'Forgot it') => asAdmin(token).post(userUrl).send({ newPassword, note });
+    const signInUser = (password: string) => http().post('/api/v1/auth/login').send({ identifier: user.username, password });
+
+    expect((await setUser(modSession.accessToken, 'fresh-mango-2026').expect(403)).body.error.code).toBe('ADMIN_FORBIDDEN');
+    await setUser(accessToken, 'short').expect(400);
+    expect((await setUser(accessToken, 'password123').expect(400)).body.error.code).toBe('PASSWORD_TOO_COMMON');
+    expect((await setUser(accessToken, 'fresh-mango-2026', '  ').expect(422)).body.error.code).toBe('NOTE_REQUIRED');
+    expect((await setUser(accessToken, 'fresh-mango-2026').expect(200)).body).toEqual({ revokedSessions: 1 });
+    await http().post('/api/v1/auth/refresh').send({ refreshToken: user.refreshToken }).expect(401);
+    await signInUser(user.password).expect(401);
+    await signInUser('fresh-mango-2026').expect(200);
+
+    const setAdmin = (id: string, newPassword: string) =>
+      asAdmin(accessToken).post(`/api/v1/admin/admins/${id}/password`).send({ newPassword, note: 'Forgot it' });
+    expect((await setAdmin(mod.id, 'too-short').expect(400)).body.error.code).toBe('PASSWORD_TOO_SHORT');
+    expect((await setAdmin(root.id, 'a-much-longer-passphrase').expect(409)).body.error.code).toBe('INVALID_STATE');
+    await setAdmin(mod.id, 'a-much-longer-passphrase').expect(204);
+    await http().post('/api/v1/admin/auth/refresh').set('Cookie', cookieValue(modSession.cookie)).set('X-Admin-Client', '1').expect(401);
+    await http().post('/api/v1/admin/auth/login').send({ email: mod.email, password: 'a-much-longer-passphrase' }).expect(200);
+
+    // The passwords themselves are in no log.
+    const log = JSON.stringify((await asAdmin(accessToken).get(`/api/v1/admin/audit-log?adminId=${root.id}`).expect(200)).body.items);
+    expect(log).toContain('SET_USER_PASSWORD');
+    expect(log).toContain('PASSWORD_SET');
+    expect(log).not.toContain('mango-2026');
+    expect(log).not.toContain('longer-passphrase');
+
+    process.env.ADMIN_SET_PASSWORDS = 'false';
+    const off = await createApp();
+    try {
+      const post = (url: string) => request(off.getHttpServer()).post(url).set('Authorization', `Bearer ${accessToken}`)
+        .send({ newPassword: 'another-mango-2026', note: 'Forgot it' });
+      expect((await post(userUrl).expect(403)).body.error.code).toBe('FORBIDDEN');
+      expect((await post(`/api/v1/admin/admins/${mod.id}/password`).expect(403)).body.error.code).toBe('FORBIDDEN');
+    } finally {
+      process.env.ADMIN_SET_PASSWORDS = 'true';
+      await off.close();
+    }
+  });
+
   it('allows CORS for the admin origin on admin routes only', async () => {
     const origin = 'http://localhost:5173';
     const preflight = await http().options('/api/v1/admin/auth/login').set('Origin', origin).set('Access-Control-Request-Method', 'POST').expect(204);

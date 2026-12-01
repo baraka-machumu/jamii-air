@@ -97,6 +97,69 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('setting a password (I.11)', () => {
+  const asSuperAdmin = (canSetPasswords: boolean) => useSession.setState({
+    admin: { id: 'a9', email: 'boss@jamiiair.test', displayName: 'Zawadi', role: 'SUPER_ADMIN', canSetPasswords },
+  });
+
+  it('sends the typed password with a reason, and only once both are long enough', async () => {
+    const user = userEvent.setup();
+    asSuperAdmin(true);
+    server(listAnd([]));
+    renderAt(<App />, '/users/u1');
+
+    await user.click(await screen.findByRole('button', { name: 'Set a new password' }));
+    const dialog = within(screen.getByRole('dialog'));
+    const field = dialog.getByLabelText('New password');
+    const save = dialog.getByRole('button', { name: 'Set the password' });
+    expect(field).toHaveAttribute('type', 'password');
+    await user.click(dialog.getByLabelText('Show the password'));
+    expect(field).toHaveAttribute('type', 'text');
+
+    await user.type(field, 'mango-7');
+    await user.type(dialog.getByLabelText('Reason'), 'Forgot it');
+    expect(save).toBeDisabled();
+    await user.type(field, '7');
+    await user.click(save);
+
+    await waitFor(() => expect(sent).toContainEqual({
+      method: 'POST', path: '/api/v1/admin/users/u1/password', body: { newPassword: 'mango-77', note: 'Forgot it' },
+    }));
+    expect(await screen.findByText('New password set for @juma')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the dialog open and says why when the server refuses the password', async () => {
+    const user = userEvent.setup();
+    asSuperAdmin(true);
+    server((path, method) => (path.endsWith('/password')
+      ? json(400, { error: { code: 'PASSWORD_TOO_COMMON', message: 'x' } })
+      : listAnd([])(path, method)));
+    renderAt(<App />, '/users/u1');
+
+    await user.click(await screen.findByRole('button', { name: 'Set a new password' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByLabelText('New password'), 'password123');
+    await user.type(dialog.getByLabelText('Reason'), 'Forgot it');
+    await user.click(dialog.getByRole('button', { name: 'Set the password' }));
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent('too easy to guess');
+  });
+
+  it('is not offered to a moderator, nor where the server has it switched off', async () => {
+    server(listAnd([]));
+    const { unmount } = renderAt(<App />, '/users/u1');
+    await screen.findByRole('button', { name: 'Revoke all sessions' });
+    expect(screen.queryByRole('button', { name: 'Set a new password' })).not.toBeInTheDocument();
+    unmount();
+
+    asSuperAdmin(false);
+    renderAt(<App />, '/users/u1');
+    await screen.findByRole('button', { name: 'Revoke all sessions' });
+    expect(screen.queryByRole('button', { name: 'Set a new password' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the list', () => {
   it('shows each account with the count that decides whether it needs attention', async () => {
     server(listAnd([userItem()]));

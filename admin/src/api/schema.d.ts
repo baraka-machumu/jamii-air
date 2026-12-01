@@ -2246,6 +2246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Super admin only: set a user’s password and sign them out everywhere (only with ADMIN_SET_PASSWORDS=true, never in production) */
+        post: operations["AdminController_setUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/posts/{id}": {
         parameters: {
             query?: never;
@@ -2807,6 +2824,23 @@ export interface paths {
         head?: never;
         /** Super admin only: change role and / or status (you cannot demote or disable yourself) */
         patch: operations["AdminController_updateAdmin"];
+        trace?: never;
+    };
+    "/api/v1/admin/admins/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Super admin only: set another admin’s password; ends their sessions and unlocks the account (only with ADMIN_SET_PASSWORDS=true, never in production) */
+        post: operations["AdminController_setAdminPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/admins/{id}/reset-2fa": {
@@ -4584,6 +4618,8 @@ export interface components {
             displayName: string;
             /** @enum {string} */
             role: "SUPER_ADMIN" | "MODERATOR";
+            /** @description True for a super-admin where ADMIN_SET_PASSWORDS is on (never in production): the portal offers Set password */
+            canSetPasswords?: boolean;
         };
         AdminSessionResponse: {
             /** @description Keep in memory only; the refresh token is an HttpOnly cookie */
@@ -4842,6 +4878,11 @@ export interface components {
         };
         RevokedSessions: {
             revokedSessions: number;
+        };
+        SetUserPasswordDto: {
+            /** @description Why (audit log) */
+            note: string;
+            newPassword: string;
         };
         AdminPostMedia: {
             id: string;
@@ -5241,6 +5282,11 @@ export interface components {
             role: string;
             status: string;
             locked: boolean;
+        };
+        SetAdminPasswordDto: {
+            /** @description Why (audit log) */
+            note: string;
+            newPassword: string;
         };
         AdminOrderItem: {
             orderId: string;
@@ -8938,6 +8984,31 @@ export interface operations {
             };
         };
     };
+    AdminController_setUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetUserPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedSessions"];
+                };
+            };
+        };
+    };
     AdminController_post: {
         parameters: {
             query?: never;
@@ -9787,6 +9858,29 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminAccountState"];
                 };
+            };
+        };
+    };
+    AdminController_setAdminPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAdminPasswordDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

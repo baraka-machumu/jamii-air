@@ -4,15 +4,18 @@
 // username should not send one request per keystroke, and the API's search is a trigram match that
 // costs more than a key lookup.
 import {
-  useInfiniteQuery, useQuery, type UseInfiniteQueryResult, type UseQueryResult,
+  useInfiniteQuery, useMutation, useQuery, useQueryClient,
+  type UseInfiniteQueryResult, type UseMutationResult, type UseQueryResult,
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, call } from '@/api/client';
+import { adminKey } from '@/api/moderation';
 import type { components } from '@/api/schema';
 
 export type UserItem = components['schemas']['AdminUserItem'];
 export type UserPage = components['schemas']['AdminUserPage'];
 export type UserDetail = components['schemas']['AdminUserDetail'];
+export type SetUserPassword = components['schemas']['SetUserPasswordDto'];
 export type UserStatus = UserItem['status'];
 
 export const PAGE_SIZE = 25;
@@ -74,5 +77,16 @@ export function useUser(id: string): UseQueryResult<UserDetail> {
   return useQuery({
     queryKey: userKey(id),
     queryFn: () => call(api.GET('/api/v1/admin/users/{id}', { params: { path: { id } } })),
+  });
+}
+
+/** Type a user's new password (I.11, super-admin): signs them out on every device. */
+export function useSetUserPassword(id: string): UseMutationResult<unknown, unknown, SetUserPassword> {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SetUserPassword) => call(api.POST('/api/v1/admin/users/{id}/password', {
+      params: { path: { id } }, body,
+    })),
+    onSuccess: () => queries.invalidateQueries({ queryKey: adminKey }),
   });
 }

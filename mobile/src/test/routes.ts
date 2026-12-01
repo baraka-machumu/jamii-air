@@ -51,6 +51,8 @@ import OrderScreen from '@/app/order/[id]/index';
 import PayScreen from '@/app/order/[id]/pay';
 import PaymentReturn from '@/app/pay/[id]';
 import MyOrders from '@/app/orders';
+import Payments from '@/app/payments';
+import ShopPayments from '@/app/shop-payments';
 import ShopOrders from '@/app/shop-orders';
 import ShopAgents from '@/app/shop-agents';
 import Deliveries from '@/app/deliveries';
@@ -108,6 +110,8 @@ export const routes = {
   'order/[id]/pay': PayScreen,
   'pay/[id]': PaymentReturn,
   orders: MyOrders,
+  payments: Payments,
+  'shop-payments': ShopPayments,
   'shop-orders': ShopOrders,
   'shop-agents': ShopAgents,
   deliveries: Deliveries,

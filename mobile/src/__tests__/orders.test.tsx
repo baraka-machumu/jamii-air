@@ -86,8 +86,14 @@ const payment = (extra: object = {}) => ({
 });
 const channels = {
   channels: [{ code: 'MPESA', name: 'M-Pesa', kind: 'PUSH' }, { code: 'CARD', name: 'Visa / Mastercard', kind: 'CARD' }, { code: 'QR', name: 'Scan to pay', kind: 'QR' }],
-  testMode: true,
+  testMode: false,
 };
+const paymentCard = (extra: object = {}) => ({
+  id: 'pa1', orderId: 'or1', orderNumber: 1001, orderStatus: 'AWAITING_PAYMENT', flags: [] as string[], channel: 'MIXX', channelName: 'Mixx by Yas',
+  kind: 'PUSH', status: 'SENT', msisdn: '255714123456', amountTzs: 48000, message: null, billReference: 'KDL-1001', receipt: null as string | null,
+  shop: { sellerId: 'u9', shopName: 'Neema Fashions' }, buyer: null as typeof juma | null, createdAt: AT, sentAt: AT, expiresAt: inMinutes(3), settledAt: null,
+  ...extra,
+});
 const event = (seq: number, kind: string, status: string, extra: object = {}) =>
   ({ seq, kind, status, actor: 'SYSTEM', note: null, data: null, at: AT, ...extra });
 
@@ -101,6 +107,8 @@ let state: {
   seller: object;
   handover: (code: string) => object;
   agentShops: object[];
+  history: ReturnType<typeof paymentCard>[];
+  testMode: boolean;
 };
 
 function api() {
@@ -122,7 +130,8 @@ function api() {
       return json(200, { optionId: item[1], quantity, lineCount: state.lines.length });
     }
     if (p === '/api/v1/products/pr1') return json(200, product);
-    if (p === '/api/v1/payments/channels') return json(200, channels);
+    if (p === '/api/v1/payments/channels') return json(200, { ...channels, testMode: state.testMode });
+    if (p === '/api/v1/payments') return json(200, { items: state.history, nextCursor: null });
     if (p === '/api/v1/checkout') return json(201, state.order);
     if (p === '/api/v1/orders' && req.method === 'GET') {
       return json(200, { items: [{ id: 'or1', number: 1001, status: state.order.status, fulfilment: state.order.fulfilment, flags: state.order.flags,
@@ -161,6 +170,7 @@ beforeEach(async () => {
   state = {
     lines: [], order: order(), payments: [payment()], events: [event(1, 'ORDER', 'AWAITING_PAYMENT', { actor: 'BUYER' })],
     seller: { isSeller: false, shop: null, application: null }, handover: () => ({ result: 'DELIVERED', triesLeft: null }), agentShops: [],
+    history: [], testMode: false,
   };
   api();
   await tokenStore.set('refresh-0-xxxxxxxxxxxxxxxx');
@@ -180,6 +190,46 @@ beforeEach(async () => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+describe('Payments (§16.13)', () => {
+  it('lists what you paid, filters it, shows the receipt, and updates live', async () => {
+    state.history = [paymentCard({ status: 'SUCCEEDED', receipt: 'PAY-77XK', orderStatus: 'PAID', settledAt: AT }),
+      paymentCard({ id: 'pa0', status: 'FAILED', channel: 'AIRTEL', channelName: 'Airtel Money', message: 'Insufficient balance' })];
+    renderRouter(routes, { initialUrl: '/payments' });
+    expect(await screen.findByTestId('payment-pa1')).toBeTruthy();
+    expect(screen.getByText('Mixx by Yas · #1001 · Neema Fashions')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('payment-pa1'));
+    expect(await screen.findByText('PAY-77XK')).toBeTruthy();
+    expect(screen.getByText('KDL-1001')).toBeTruthy();
+    expect(screen.queryByTestId('payment-continue')).toBeNull();
+    await act(async () => closeSheet());
+
+    fireEvent.press(screen.getByTestId('payments-notPaid'));
+    await waitFor(() => expect(sent('GET', '/api/v1/payments').at(-1)!.url).toContain('status=FAILED%2CEXPIRED%2CSUPERSEDED'));
+
+    const before = sent('GET', '/api/v1/payments').length;
+    serverSends('payment.updated', { attemptId: 'pa9', orderId: 'or9', status: 'SUCCEEDED', message: null, seq: 5, at: AT });
+    await waitFor(() => expect(sent('GET', '/api/v1/payments').length).toBeGreaterThan(before));
+  });
+
+  it('an unpaid one leads back to paying; an order opens only its payments', async () => {
+    state.history = [paymentCard({ status: 'EXPIRED' })];
+    renderRouter(routes, { initialUrl: '/payments?orderId=or1' });
+    fireEvent.press(await screen.findByTestId('payment-pa1'));
+    expect(sent('GET', '/api/v1/payments')[0]!.url).toContain('orderId=or1');
+    fireEvent.press(await screen.findByTestId('payment-continue'));
+    expect(await screen.findByTestId('pay-bill')).toBeTruthy();
+  });
+
+  it('My shop → Payments received: who paid and the receipt', async () => {
+    state.seller = approved;
+    state.history = [paymentCard({ status: 'SUCCEEDED', receipt: 'PAY-77XK', msisdn: null, buyer: juma })];
+    renderRouter(routes, { initialUrl: '/my-shop' });
+    fireEvent.press(await screen.findByTestId('shop-payments'));
+    expect(await screen.findByText('Mixx by Yas · #1001 · @juma')).toBeTruthy();
+    expect(sent('GET', '/api/v1/payments')[0]!.url).toContain('role=seller');
+  });
+});
 
 describe('Cart (§16.8 steps 2–3)', () => {
   it('Add to cart puts the chosen option in; Buy now opens that shop\'s checkout without adding it twice', async () => {
@@ -241,7 +291,7 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
     expect(screen.getByTestId('pay-bill-number').props.children).toBe('KDL-1001');
     expect(screen.getByTestId('pay-bill-total').props.children).toBe('TSh 48,000');
     expect(screen.getByText('Kitenge dress · S × 1')).toBeTruthy();
-    expect(screen.getByText('Test payments: no real money moves.')).toBeTruthy();
+    expect(screen.queryByText(/Test mode/)).toBeNull();
     expect(screen.getByTestId('pay-msisdn').props.value).toBe('0754 123 456');
     expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(0);
     fireEvent.press(screen.getByTestId('pay-start'));
@@ -286,9 +336,43 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
     state.payments = [payment({ status: 'EXPIRED' })];
     serverSends('payment.updated', { attemptId: 'pa1', orderId: 'or1', status: 'EXPIRED', message: null, seq: 5, at: AT });
     expect(await screen.findByText('No answer in time')).toBeTruthy();
+    expect(screen.queryByText(/No money was taken/)).toBeNull(); // nobody knows that yet
+    fireEvent.press(screen.getByTestId('pay-check'));
+    await waitFor(() => expect(sent('POST', '/api/v1/payments/pa1/check')).toHaveLength(1));
     fireEvent.press(screen.getByTestId('pay-change'));
     expect(await screen.findByTestId('pay-channel-CARD')).toBeTruthy();
     expect(screen.getByTestId('pay-msisdn').props.value).toBe('0754 123 456');
+  });
+
+  it('the app was closed while the prompt waited: Pay carries on with that payment, and offers no second one', async () => {
+    state.history = [paymentCard()];
+    state.payments = [payment({ channel: 'MIXX' })];
+    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    expect(await screen.findByText('Check your phone')).toBeTruthy();
+    expect(screen.queryByTestId('pay-start')).toBeNull();
+    expect(sent('POST', '/api/v1/orders/or1/payments')).toHaveLength(0);
+  });
+
+  it('a payment Kidili is checking is shown as that when Pay is opened again; a failed one lets you pay', async () => {
+    state.history = [paymentCard({ status: 'HELD' })];
+    state.payments = [payment({ status: 'HELD' })];
+    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    expect(await screen.findByText('Kidili is checking this payment')).toBeTruthy();
+    expect(screen.queryByTestId('pay-start')).toBeNull();
+  });
+
+  it('a failed payment from before: Pay shows the bill', async () => {
+    state.history = [paymentCard({ status: 'FAILED' })];
+    renderRouter(routes, { initialUrl: '/order/or1/pay' });
+    expect(await screen.findByTestId('pay-start')).toBeTruthy();
+  });
+
+  it('test mode says plainly that nothing reaches the phone', async () => {
+    state.testMode = true;
+    await payFromBill();
+    expect(await screen.findByText('Test payment')).toBeTruthy();
+    expect(screen.getByText(/no payment request is sent to any phone/)).toBeTruthy();
+    expect(screen.queryByText('Check your phone')).toBeNull();
   });
 
   it('back online after missing the events: catches up from the last seq it had', async () => {

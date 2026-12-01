@@ -45,7 +45,7 @@ describe('JamiiGatewayProvider against the gateway stand-in', () => {
     expect(call).toMatchObject({ path: '/bills/create-or-update', signatureOk: true, checksumOk: true });
     expect(call.body).toMatchObject({
       jamiiSrvBillRef: 'KDL-2051', requestRefNo: 'KDL-2051', requestBillAmount: 21000, merchantCode: '55667788', billCurrency: 'TZS',
-      keyword: 'INSERT_BILL', isGvtService: false, requestChannelID: '7', requestDescription: 'Kidili order 2051',
+      keyword: 'INSERT_BILL', isGvtService: false, requestChannelID: 7, requestDescription: 'Kidili order 2051',
       requestBillExpiryDate: '2026-11-20 15:10:00', callback_url: 'https://api.kidili.test/api/v1/payments/callback', client_id: STAND_IN.clientId,
     });
     expect(Number.isInteger(call.body.requestBillAmount)).toBe(true);
@@ -85,7 +85,10 @@ describe('JamiiGatewayProvider against the gateway stand-in', () => {
     const card = await provider.startCard({ attemptId: 'a1', gatewayRef, returnUrl: 'https://api.kidili.test/api/v1/pay/return?a=a1' });
     expect(card.redirectUrl).toBe(`https://card.example.test/pay/${gatewayRef}`);
     const tokens = gw.received.filter((r) => r.path === '/ecom/auth/generate_token').length;
+    const noG7 = () => gw.queue('/bills/status', { status: 404, body: { Status: 1, Error: true, Message: 'Not found' } }); // the card host is the fallback
+    noG7();
     expect((await provider.queryStatus(gatewayRef)).paid).toBe(false);
+    noG7();
     expect(gw.received.filter((r) => r.path === '/ecom/auth/generate_token')).toHaveLength(tokens); // reused
 
     const ref = gw.pay(gatewayRef);
@@ -106,6 +109,49 @@ describe('JamiiGatewayProvider against the gateway stand-in', () => {
     expect(gw.received).toHaveLength(before); // not even tried
     now += 61_000;
     await expect(p.issueBill(bill)).resolves.toMatchObject({ gatewayRef: expect.stringMatching(/^JL/) });
+  });
+
+  it('G7: asks the bill gateway about a bill paid any way, sealed when it wants the packet; no card settings needed', async () => {
+    const p = new JamiiGatewayProvider({ ...configFor(gw.url), card: null }, memoryRedis());
+    const { gatewayRef } = await p.issueBill(bill);
+    expect(await p.queryStatus(gatewayRef)).toMatchObject({ paid: false, amountTzs: 21000 });
+    expect(gw.received.at(-2)!.body).toEqual({ jamiiSrvBillRef: gatewayRef, client_id: STAND_IN.clientId, timestamp: expect.any(Number) });
+    expect(gw.received.at(-1)).toMatchObject({ path: '/bills/status', signatureOk: true, checksumOk: true, body: { jamiiSrvBillRef: gatewayRef } });
+    const ref = gw.pay(gatewayRef);
+    const status = await p.queryStatus(gatewayRef);
+    expect(status).toMatchObject({ paid: true, paymentRef: ref, channel: '505', amountTzs: 21000 });
+    expect(JSON.stringify(status)).not.toContain('Payer'); // the payer's name and account are not kept (SP-11)
+    // A gateway that takes plain JSON answers at once; another bill's answer, or none, is refused.
+    const plain = (Data: object) => ({ status: 200, body: { Status: 0, Error: false, Message: 'OK', Data } });
+    gw.queue('/bills/status', plain({ JamiiSrvBillRef: gatewayRef, IsPaid: false, RequestBillAmount: 21000 }));
+    expect((await p.queryStatus(gatewayRef)).paid).toBe(false);
+    gw.queue('/bills/status', plain({ JamiiSrvBillRef: 'JL99OTHER', IsPaid: true }));
+    await expect(p.queryStatus(gatewayRef)).rejects.toMatchObject({ gatewayMessage: 'The gateway answered about another bill' });
+    gw.queue('/bills/status', plain({}));
+    await expect(p.queryStatus(gatewayRef)).rejects.toBeInstanceOf(ProviderRefused);
+  });
+
+  it('one host down does not pause the other: the card host failing leaves bills and pushes working', async () => {
+    const card = await startGatewayStandIn();
+    const config = configFor(gw.url);
+    const p = new JamiiGatewayProvider({ ...config, card: { ...config.card!, baseUrl: card.url } }, memoryRedis());
+    for (let i = 0; i < 5; i++) card.queue('/ecom/auth/generate_token', { status: 503, body: 'down' });
+    // (G7 refuses an unknown bill, so each asks the card host.)
+    for (let i = 0; i < 5; i++) await expect(p.queryStatus('JL01')).rejects.toBeInstanceOf(ProviderUnavailable);
+    await expect(p.queryStatus('JL01')).rejects.toMatchObject({ reason: 'circuit open' });
+    await expect(p.issueBill(bill)).resolves.toMatchObject({ gatewayRef: expect.stringMatching(/^JL/) });
+    await card.close();
+  });
+
+  it('says whether an unanswered push may be on the phone: a 5xx may, a refused connection or an open circuit may not', async () => {
+    const { gatewayRef } = await provider.issueBill(bill);
+    const push = { attemptId: 'a1', channel: 'MIXX' as const, msisdn: '255714123456', amountTzs: 21000, billReference: 'KDL-2051', gatewayRef, merchantCode: '55667788' };
+    gw.queue('/bills/push-request-other-fsp', { status: 504, body: 'Gateway timeout' });
+    await expect(provider.startPush(push)).rejects.toMatchObject({ name: 'ProviderUnavailable', mayHaveActed: true });
+    const closed = await startGatewayStandIn();
+    await closed.close();
+    const nowhere = new JamiiGatewayProvider(configFor(closed.url), memoryRedis());
+    await expect(nowhere.startPush(push)).rejects.toMatchObject({ name: 'ProviderUnavailable', mayHaveActed: false });
   });
 
   describe('opening a callback (G6)', () => {

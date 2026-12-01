@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 1.2 (2026-11-24: §11 the fake gives its test outcomes only to the test numbers …0000–…0003) · 1.1 (2026-11-23: built in the API against the fake provider and a gateway stand-in, tracker P2; §6 settings as built; §11) · 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
-| **Status** | Built in the API (tracker P2), tested against the ordering platform's PHP and a gateway stand-in. Not yet used against the real gateway: that waits for Kidili's own credentials and the answers to §10 (tracker P0.2–P0.4, P6.2). |
+| **Version** | 1.3 (2026-12-01: §6 the base URLs default to production's; card needs the merchant code and key only; an unanswered push is waited for; see 13 Payment review) · 1.2 (2026-11-24: §11 the fake gives its test outcomes only to the test numbers …0000–…0003) · 1.1 (2026-11-23: built in the API against the fake provider and a gateway stand-in, tracker P2; §6 settings as built; §11) · 1.0 (2026-11-20: first version, from a study of the Jamii ordering platform's working integration; nothing built yet) |
+| **Status** | Built in the API (tracker P2), tested against the ordering platform's PHP and a gateway stand-in. Read-only calls to the production gateway work (2026-12-02, 13 §4.2); no bill or push has been sent. Credentials: the ordering platform's for now (D-25). |
 | **Reads with** | [11 Payment, cart and delivery design](11-payment-design.md) · [12 Payment security](12-payment-security.md) · [Tracker K6 payments and delivery](backlog/k6-payments-delivery.md) |
 | **Source studied** | The Jamii ordering platform (`My-Tasks/projects/ordering`, release 1.13.5): `backend/app/Services/BillPaymentClient/*`, `Services/Payments/*`, `Services/Billing/OrderBillSubmitter.php`, `PaymentCallbackController`, `DataTransferObjects/CallbackData.php`, `config/services.php`, `backend/docs/PAYMENT_CALLBACK.md`, and the *Jamii Wezesha Integration API Guide v1.0* |
 
@@ -28,7 +28,7 @@ What this means for the integration:
 |---|---|
 | The money goes to the seller's Lipa account | Every bill carries the seller's **Lipa code** (`sellers.lipa_code`, kept since K6a.2) as `merchantCode`, and every Jamii Wallet / T-Pesa push carries it as `utility_code` and `beneficiary_account`. Kidili never holds the money, so there are **no payouts** and no holding account. |
 | One bill pays one merchant | A bill has one `merchantCode`, so **one shop order = one bill**. A cart with two shops is two bills and two approvals (design §4.3). |
-| Kidili is one "external system" on the gateway | Kidili gets its **own** client id, secret, key id, key pair and callback credentials from the gateway team. It never reuses the ordering platform's. |
+| Kidili is one "external system" on the gateway | Kidili gets its **own** client id, secret, key id, key pair and callback credentials from the gateway team. Until it has them it uses the ordering platform's (D-25, 2026-12-02). |
 | Same gateway host as the Lipa merchant login | The UAT API host already reaches the gateway at `10.26.203.99:8444` (checked by the owner, 2026-11-18, for K6a.2). |
 
 ## 2. The gateway's endpoints
@@ -43,6 +43,7 @@ sends them.
 | G3 | Push (other networks) | `POST {GW_BASE}/bills/push-request-other-fsp` | Encrypted envelope + `signature` | M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, Azam Pesa |
 | G4 | Card checkout | `POST {CARD_BASE}/ecom/auth/generate_token`, then `POST {CARD_BASE}/ecom/payments/card_network` | Merchant code + API key → short-lived token in `Authorization` | Visa / Mastercard |
 | G5 | Payment status | `POST {CARD_BASE}/ecom/payments/confirmation` | Same token as G4 | Card settlement (card has no callback); also the re-query for any bill (**To confirm**, Q-G4) |
+| G7 | Bill status | `POST {GW_BASE}/bills/status` | Plain JSON, or the envelope when the gateway asks for it | Is a bill paid, whatever way it was paid (§4.5a) |
 | G6 | Payment callback (inbound) | `POST {KIDILI_API}/api/v1/payments/callback` | Encrypted to **our** key + `signature` header with the **callback** secret | Push and bill payments (any channel the gateway settles) |
 
 `GW_BASE` and `GW_PUSH_BASE` are the same host in the ordering platform's production
@@ -148,7 +149,7 @@ same `requestRefNo` updates the bill (used to retry a failed bill).
 | Field | Ordering platform sends | Kidili sends |
 |---|---|---|
 | `jamiiSrvBillRef` | The order number | `KDL-<order number>` (the gateway answers with its own reference; §4.2) |
-| `requestChannelID` | `BILL_GENERATOR_CHANNEL_ID` (1) | Kidili's channel id from the gateway team |
+| `requestChannelID` | `BILL_GENERATOR_CHANNEL_ID` (1), a **number** | Kidili's channel id from the gateway team, a number |
 | `requestRefNo` | `request_ref_no` or the order number | `KDL-<order number>` |
 | `requestBillNo` | The order number | `KDL-<order number>` |
 | `requestBillAmount` | `(float) order.total` | `orders.total_tzs` as an **integer** (items + the shop's delivery fee) |
@@ -266,6 +267,19 @@ bill and returns `PaidChannel`, it very likely answers for a bill paid any way. 
 confirms (Q-G4), Kidili uses it as the **status re-query** for every channel: before marking a push
 as timed out, and in the reconciliation job (design §7.4).
 
+### 4.5a G7 — Bill status
+
+Found 2026-12-01 in the ordering platform's unreleased work (`BillRequestService::billStatus`,
+`BillStatusChecker`). `POST {GW_BASE}/bills/status` with plain
+`{ "jamiiSrvBillRef", "client_id", "timestamp" }`. A gateway that answers *Missing required fields: kid,
+payload* gets the same request again, sealed and signed (§3.1). Answer:
+`{ "Status": 0, "Error": false, "Data": { "JamiiSrvBillRef", "RequestBillAmount", "IsPaid", "PaidDate",
+"PaymentRefNo", "PaidChannel", "PayerName", "PayerAccnt", … } }`.
+
+Kidili asks G7 first and the card host (G5) only when G7 gives no answer and card is set up. The answer
+must name the same bill, and `RequestBillAmount` must be ours or the payment is held (SP-05). The payer's
+name and account are not kept.
+
 ### 4.6 G6 — The payment callback (inbound)
 
 The gateway POSTs the encrypted packet (§3.2) to `callback_url` with a `signature` header
@@ -294,8 +308,8 @@ How Kidili reads it (as `CallbackData` does, with the gaps closed):
 | Kidili field | Read from (first present) |
 |---|---|
 | Callback reference (idempotency key) | `callback_ref_no`, `paymentRefNno` / `paymentRefNo` / `payment_ref_no`, `sales_ref_no`, `transactionId` |
-| Bill reference | `requestRefNo` / `request_ref_no`, `requestBillNo` / `request_bill_no`, `jamiiSrvBillRef` |
-| Outcome | An explicit text status (`SUCCESS`, `FAILED`, `PENDING`, …) wins; otherwise `Error true` → failed; `resultCode` / `Status` `0` → success, other → failed |
+| Bill reference | `requestRefNo` / `request_ref_no`, `requestBillNo` / `request_bill_no`, `boq_ref_no`, `order_number`, `jamiiSrvBillRef` |
+| Outcome | An explicit text `status` or `result_status` (`SUCCESS`, `FAILED`, `PENDING`, …) wins; otherwise `Error true` → failed; `resultCode` / `Status` `0` → success, other → failed |
 | Amount | `amount` (whole shillings) |
 | Merchant | `merchantCode` / `merchant_code` |
 | Provider transaction | `transactionId` / `transaction_id` |
@@ -349,9 +363,9 @@ start on a bad value). Files hold keys; the variables hold paths.
 | `FAKE_PAYMENT_DELAY_MS` | `3000` | How long the fake waits before it calls back (§11) |
 | `PAYMENT_CHANNELS` | all | What `GET /payments/channels` offers (§5); CARD only when the card settings are set |
 | `JAMII_STATUS_QUERY_ALL_CHANNELS` | `false` | Ask G5 about push and QR payments too, and reconcile hourly; only once Q-G4 is answered yes |
-| `JAMII_GW_BASE_URL` | `http://10.26.203.99:8444` | G1, G3 |
+| `JAMII_GW_BASE_URL` | `http://10.26.203.99:8444` (the default: production) | G1, G3 |
 | `JAMII_GW_PUSH_BASE_URL` | same | G2 |
-| `JAMII_GW_CLIENT_ID`, `JAMII_GW_CLIENT_SECRET`, `JAMII_GW_KID` | from the gateway team | Kidili's own; secret ≥ 32 characters |
+| `JAMII_GW_CLIENT_ID`, `JAMII_GW_CLIENT_SECRET`, `JAMII_GW_KID` | from the gateway team | Kidili's own in the end (the ordering platform's for now, D-25); secret ≥ 32 characters |
 | `JAMII_GW_PUBLIC_KEY_FILE` | `/run/secrets/jamii_gw_public.pem` | The gateway's public key |
 | `JAMII_GW_CHANNEL_ID`, `JAMII_GW_EXT_SYSTEM_CODE`, `JAMII_GW_REQUESTED_BY_CODE` | from the gateway team | Bill fields |
 | `JAMII_GW_FSP_CODE` | `501` | G2 |
@@ -361,7 +375,7 @@ start on a bad value). Files hold keys; the variables hold paths.
 | `JAMII_CALLBACK_PREVIOUS_KID`, `JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE` | empty | Only during a key rotation (security doc SP-10): the old key stays loaded until the gateway has switched |
 | `JAMII_CALLBACK_ALLOWED_IPS` | the gateway's address(es) | **Required** when the provider is `jamii` (security doc SP-03) |
 | `JAMII_CALLBACK_REPLAY_WINDOW_S` | `300` | Not switchable off |
-| `CARD_GW_BASE_URL` | `https://selfcare.kimtandao.co.tz/` | G4, G5; https required in production. The three card settings are all set or none (then no card, and no G5) |
+| `CARD_GW_BASE_URL` | `https://selfcare.kimtandao.co.tz` (the default) | G4, G5; https required in production. The merchant code and API key are both set or neither (then no card, and no G5) |
 | `CARD_GW_MERCHANT_CODE`, `CARD_GW_API_KEY` | from the gateway team | Kidili's own merchant code (**To confirm**, Q-G6) |
 | `PAYMENT_RETURN_BASE_URL` | `PUBLIC_WEB_URL` + `/api/v1/pay/return` | The card page sends the buyer here (design §5.3); under `/api/v1` so it reaches the API through the same nginx location |
 
@@ -421,7 +435,7 @@ To be answered before the real adapter goes to UAT (tracker P0.4). Until then, t
 
 | # | Question | Why it matters | Default if no answer |
 |---|---|---|---|
-| Q-G1 | Can the gateway reach Kidili's callback URL (UAT API on the public address, port 4011; later production behind nginx on 443)? From which source addresses? | No callback, no confirmed payment | Use G5 polling only (slower, still correct) |
+| Q-G1 | Can the gateway reach Kidili's callback URL (UAT API on the public address, port 4011; later production behind nginx on 443)? The ordering platform's installer gives the production gateway a public HTTPS address and the UAT gateway an internal one (13 §4.1). From which source addresses? | No callback, no confirmed payment | Use G5 polling only (slower, still correct) |
 | Q-G2 | How does the gateway compute the checksum: from the decrypted text as received, or re-serialised? How does it write numbers? | A mismatch refuses every call | Send integers only; test on UAT first |
 | Q-G3 | Which time zone is `requestBillExpiryDate` read in? Does the gateway refuse payment after it? | Stock is reserved only until the deadline | East Africa Time |
 | Q-G4 | Does `ecom/payments/confirmation` answer for a bill paid by push or QR, not only card? | It would be the status re-query for every channel | Use it for card only |
@@ -440,7 +454,7 @@ To be answered before the real adapter goes to UAT (tracker P0.4). Until then, t
 | Envelope, signature, canonical JSON, checksum (§3) | `backend/src/infrastructure/payments/jamii-envelope.ts` |
 | Reading a callback, both shapes and every outcome word (§4.6); MSISDN normalising | `…/payments/callback-fields.ts` |
 | The provider interface, typed errors (`ProviderRefused`, `ProviderUnavailable`, `CallbackRefused`) | `…/payments/payment-provider.ts` |
-| G1–G5 and opening G6 (15 s timeouts, one card token in Redis renewed once on 401, a circuit breaker of 5 failures / 60 s, masked logs) | `…/payments/jamii-gateway.provider.ts` |
+| G1–G5 and opening G6 (15 s timeouts, one card token in Redis renewed once on 401, a circuit breaker of 5 failures / 60 s per host, masked logs) | `…/payments/jamii-gateway.provider.ts` |
 | The fake | `…/payments/fake-payment.provider.ts` |
 | The callback, the card return page and the fake's test page | `backend/src/modules/payments/payment-callback.controller.ts` |
 | A gateway stand-in that opens our packets with the gateway's test key and checks our signature and checksum | `backend/test/gateway-stand-in.ts`, used by `jamii-gateway.provider.spec.ts` and `test/payments-gateway.e2e-spec.ts` |

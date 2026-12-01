@@ -347,6 +347,13 @@ function loadPayments(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, webBaseUrl: stri
   return { provider, channels, returnBaseUrl, statusQueryAllChannels: statusQueryAllChannels ?? false, fakeDelayMs, jamii };
 }
 
+/**
+ * The gateway's production addresses (integration §2; owner 2026-12-01: external APIs use the production
+ * base URL). The variables override them. 10.26.203.99 is private: the host must be on that network.
+ */
+export const JAMII_PRODUCTION_BASE_URL = 'http://10.26.203.99:8444';
+export const CARD_PRODUCTION_BASE_URL = 'https://selfcare.kimtandao.co.tz';
+
 function loadJamii(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, problems: string[]): JamiiConfig | null {
   const required = (name: string): string => {
     const v = env[name]?.trim() ?? '';
@@ -364,8 +371,8 @@ function loadJamii(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, problems: string[])
     return v;
   };
 
-  const baseUrl = url('JAMII_GW_BASE_URL');
-  const pushBaseUrl = url('JAMII_GW_PUSH_BASE_URL', env.JAMII_GW_BASE_URL);
+  const baseUrl = url('JAMII_GW_BASE_URL', JAMII_PRODUCTION_BASE_URL);
+  const pushBaseUrl = url('JAMII_GW_PUSH_BASE_URL', baseUrl);
   const clientId = required('JAMII_GW_CLIENT_ID');
   const clientSecret = secret('JAMII_GW_CLIENT_SECRET');
   const kid = required('JAMII_GW_KID');
@@ -399,14 +406,14 @@ function loadJamii(env: NodeJS.ProcessEnv, nodeEnv: NodeEnv, problems: string[])
     problems.push('JAMII_CALLBACK_REPLAY_WINDOW_S must be 30–900 (it cannot be switched off)');
   }
 
-  // Card (G4, G5) is optional: all three, or none.
-  const cardSet = ['CARD_GW_BASE_URL', 'CARD_GW_MERCHANT_CODE', 'CARD_GW_API_KEY'].filter((n) => env[n]?.trim());
+  // Card (G4, G5) is optional: the merchant code and API key together, or neither.
+  const cardSet = ['CARD_GW_MERCHANT_CODE', 'CARD_GW_API_KEY'].filter((n) => env[n]?.trim());
   let card: JamiiConfig['card'] = null;
-  if (cardSet.length === 3) {
-    card = { baseUrl: url('CARD_GW_BASE_URL'), merchantCode: env.CARD_GW_MERCHANT_CODE!.trim(), apiKey: env.CARD_GW_API_KEY!.trim() };
+  if (cardSet.length === 2) {
+    card = { baseUrl: url('CARD_GW_BASE_URL', CARD_PRODUCTION_BASE_URL), merchantCode: env.CARD_GW_MERCHANT_CODE!.trim(), apiKey: env.CARD_GW_API_KEY!.trim() };
     if (nodeEnv === 'production' && !card.baseUrl.startsWith('https://')) problems.push('CARD_GW_BASE_URL must be https in production (SP-12)');
   } else if (cardSet.length > 0) {
-    problems.push('CARD_GW_BASE_URL, CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or none');
+    problems.push('CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or neither');
   }
 
   if (!gatewayPublicKey || callbackKeys.size === 0) return null;

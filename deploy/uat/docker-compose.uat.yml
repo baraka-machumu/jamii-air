@@ -60,6 +60,36 @@ x-app-env: &app-env
   PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-fake}
   FAKE_PAYMENT_DELAY_MS: ${FAKE_PAYMENT_DELAY_MS:-3000}
   PAYMENT_CHANNELS: ${PAYMENT_CHANNELS:-}
+  # The real gateway (PAYMENTS_PROVIDER=jamii: REAL MONEY, the production gateway). The base URLs are
+  # production's (owner, 2026-12-01); everything else is in the host .env (the ordering platform's for
+  # now, D-25), and the API refuses to start while one is missing. Keys are files in /home/jamii-air/secrets
+  # (readable by uid 1000 only). Leave all of it empty while the provider is fake.
+  JAMII_GW_BASE_URL: ${JAMII_GW_BASE_URL:-http://10.26.203.99:8444}
+  JAMII_GW_PUSH_BASE_URL: ${JAMII_GW_PUSH_BASE_URL:-}
+  JAMII_GW_CLIENT_ID: ${JAMII_GW_CLIENT_ID:-}
+  JAMII_GW_CLIENT_SECRET: ${JAMII_GW_CLIENT_SECRET:-}
+  JAMII_GW_KID: ${JAMII_GW_KID:-}
+  JAMII_GW_PUBLIC_KEY_FILE: ${JAMII_GW_PUBLIC_KEY_FILE:-/run/secrets/kidili/jamii_gw_public.pem}
+  JAMII_GW_CHANNEL_ID: ${JAMII_GW_CHANNEL_ID:-}
+  JAMII_GW_EXT_SYSTEM_CODE: ${JAMII_GW_EXT_SYSTEM_CODE:-}
+  JAMII_GW_REQUESTED_BY_CODE: ${JAMII_GW_REQUESTED_BY_CODE:-}
+  JAMII_GW_FSP_CODE: ${JAMII_GW_FSP_CODE:-501}
+  # Where the gateway calls back: an address IT can reach (Q-G1), path /api/v1/payments/callback.
+  JAMII_CALLBACK_URL: ${JAMII_CALLBACK_URL:-}
+  JAMII_CALLBACK_CLIENT_ID: ${JAMII_CALLBACK_CLIENT_ID:-}
+  JAMII_CALLBACK_CLIENT_SECRET: ${JAMII_CALLBACK_CLIENT_SECRET:-}
+  JAMII_CALLBACK_KID: ${JAMII_CALLBACK_KID:-}
+  JAMII_CALLBACK_PRIVATE_KEY_FILE: ${JAMII_CALLBACK_PRIVATE_KEY_FILE:-/run/secrets/kidili/jamii_callback_private.pem}
+  JAMII_CALLBACK_PREVIOUS_KID: ${JAMII_CALLBACK_PREVIOUS_KID:-}
+  JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE: ${JAMII_CALLBACK_PREVIOUS_PRIVATE_KEY_FILE:-}
+  # The address(es) the gateway's callbacks come from, as the API sees them (Q-G1).
+  JAMII_CALLBACK_ALLOWED_IPS: ${JAMII_CALLBACK_ALLOWED_IPS:-}
+  # true: ask the gateway about push and QR payments too, so a lost callback is still found (Q-G4).
+  JAMII_STATUS_QUERY_ALL_CHANNELS: ${JAMII_STATUS_QUERY_ALL_CHANNELS:-false}
+  # Card and status queries (G4, G5): the merchant code and API key together, or neither.
+  CARD_GW_BASE_URL: ${CARD_GW_BASE_URL:-https://selfcare.kimtandao.co.tz}
+  CARD_GW_MERCHANT_CODE: ${CARD_GW_MERCHANT_CODE:-}
+  CARD_GW_API_KEY: ${CARD_GW_API_KEY:-}
   # Rate limits count the client, not the portal's nginx (Plan 5.4, docs/09 F2). Only this stack's
   # Docker network is trusted: the API is published by DNAT (checked 2026-10-22), so a client on
   # :4011 arrives with its own public address and cannot claim another. If the network is ever
@@ -187,6 +217,8 @@ services:
     security_opt: [seccomp=unconfined]
     init: true
     environment: *app-env
+    volumes:
+      - /home/jamii-air/secrets:/run/secrets/kidili:ro
     ports:
       - "0.0.0.0:4011:3000"
     depends_on:
@@ -205,6 +237,8 @@ services:
     command: ["node", "dist/worker.js"]
     init: true
     environment: *app-env
+    volumes:
+      - /home/jamii-air/secrets:/run/secrets/kidili:ro
     healthcheck:
       disable: true
     depends_on:

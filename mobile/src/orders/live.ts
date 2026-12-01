@@ -12,7 +12,8 @@ import type { Socket } from 'socket.io-client';
 import { create } from 'zustand';
 import { agentShopsKey } from '@/api/deliveries';
 import {
-  cartKey, type DeliveryLocation, locationKey, OPEN_ATTEMPT, orderEventsAfter, orderKey, type Payment, paymentKey, refreshOrder, useOrder,
+  cartKey, type DeliveryLocation, locationKey, OPEN_ATTEMPT, orderEventsAfter, orderKey, type Payment, paymentKey, paymentListKey, refreshOrder,
+  useOrder,
 } from '@/api/orders';
 
 export interface OrderUpdated { orderId: string; number: number | null; status: string | null; flags: string[]; seq: number | null; at: string }
@@ -58,6 +59,7 @@ export function handleOrderEvents(queryClient: QueryClient, s: Socket): void {
   });
   s.on('payment.updated', (e: PaymentUpdated) => {
     patchPayment(queryClient, e);
+    void queryClient.invalidateQueries({ queryKey: paymentListKey });
     if (!isNew(e.orderId, e.seq)) return;
     noteSeq(e.orderId, e.seq);
     refreshOrder(queryClient, e.orderId);

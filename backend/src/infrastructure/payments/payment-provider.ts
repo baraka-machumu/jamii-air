@@ -53,12 +53,14 @@ export interface CardStarted {
   log: CallLog;
 }
 
-/** G5: a read of the bill; never changes it. */
+/** G7 / G5: a read of the bill; never changes it. */
 export interface ProviderStatus {
   paid: boolean;
   /** The gateway's payment reference: the idempotency key when a paid answer is applied (SP-04). */
   paymentRef: string | null;
   channel: string | null;
+  /** G7: what the gateway's bill asks for; must be ours (SP-05). Null when it does not say. */
+  amountTzs: number | null;
   message: string | null;
   log: CallLog;
 }
@@ -88,9 +90,14 @@ export class ProviderRefused extends Error {
   }
 }
 
-/** No usable answer: network, timeout, 5xx, not JSON, or the circuit breaker is open (SP-20). */
+/**
+ * No usable answer: network, timeout, 5xx, not JSON, or the circuit breaker is open (SP-20).
+ * `mayHaveActed`: the request may have reached the gateway (a timeout, a cut connection, a 5xx), so a
+ * push may be on the buyer's phone although we got no answer. It must not be treated as "not sent":
+ * offering another prompt at once is how a buyer pays twice.
+ */
 export class ProviderUnavailable extends Error {
-  constructor(readonly reason: string, readonly log: CallLog = {}) {
+  constructor(readonly reason: string, readonly log: CallLog = {}, readonly mayHaveActed = false) {
     super(`gateway unavailable: ${reason}`);
     this.name = 'ProviderUnavailable';
   }

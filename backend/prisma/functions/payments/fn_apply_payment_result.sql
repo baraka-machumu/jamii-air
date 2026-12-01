@@ -13,7 +13,8 @@
 --      can try again); SUCCESS whose amount is not the bill's or whose merchant is not the seller's
 --      Lipa code — or a callback missing either — is HELD for an admin (SP-05), otherwise it settles
 --      (fn__settle_success). A status answer (G5) carries no merchant and may carry no amount: it is
---      Kidili's own question about Kidili's bill.
+--      Kidili's own question about Kidili's bill — so it never settles an order that has a HELD
+--      payment ("paid" would be that same payment, going round the admin's check).
 -- Returns what the HTTP answer and the real-time events need.
 CREATE OR REPLACE FUNCTION fn_apply_payment_result(
   p_source          payment_result_source,
@@ -48,6 +49,7 @@ DECLARE
   v_reason text;
   v_notes  uuid[] := '{}';
   v_seq    bigint;
+  v_held   boolean;
   v_ref    text := btrim(p_reference);
 BEGIN
   IF length(v_ref) IS NULL OR length(v_ref) NOT BETWEEN 1 AND 100 OR p_outcome IS NULL OR p_source IS NULL THEN
@@ -107,8 +109,9 @@ BEGIN
       ORDER BY x.created_at DESC LIMIT 1 FOR UPDATE;
     END IF;
   END IF;
+  v_held := fn__payment_held(o.id);
   -- A success with no attempt to settle, or for one already marked failed: money moved all the same.
-  IF p_outcome = 'SUCCESS' AND (a.id IS NULL OR a.status = 'FAILED') THEN
+  IF p_outcome = 'SUCCESS' AND (a.id IS NULL OR a.status = 'FAILED') AND NOT (p_source = 'STATUS_QUERY' AND v_held) THEN
     INSERT INTO payment_attempts (bill_id, order_id, buyer_id, channel, status, sent_at)
     VALUES (b.id, o.id, o.buyer_id, 'QR', 'SENT', now())
     RETURNING * INTO a;
@@ -135,6 +138,8 @@ BEGIN
     END IF;
   ELSIF a.status IN ('SUCCEEDED', 'HELD') THEN
     v_reason := 'ATTEMPT_' || a.status;
+  ELSIF p_source = 'STATUS_QUERY' AND v_held THEN
+    v_reason := 'PAYMENT_HELD';
   ELSE
     v_reason := CASE
       WHEN p_amount_tzs IS NULL AND p_source = 'CALLBACK' THEN 'AMOUNT_MISSING'

@@ -1683,6 +1683,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment history, newest first: my payments (role=buyer), or the money my shop received (role=seller) */
+        get: operations["PaymentsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/channels": {
         parameters: {
             query?: never;
@@ -4431,6 +4448,43 @@ export interface components {
         ProblemDto: {
             details: string;
         };
+        PaymentCard: {
+            id: string;
+            orderId: string;
+            orderNumber: number;
+            /** @enum {string} */
+            orderStatus: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED";
+            flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+            /** @enum {string} */
+            channel: "MPESA" | "MIXX" | "AIRTEL" | "HALOPESA" | "AZAMPESA" | "TPESA" | "JAMII_WALLET" | "CARD" | "QR";
+            /** @example Mixx by Yas */
+            channelName: string;
+            /** @enum {string} */
+            kind: "PUSH" | "CARD" | "QR";
+            /** @enum {string} */
+            status: "CREATED" | "SENT" | "PENDING_CONFIRMATION" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "SUPERSEDED" | "HELD";
+            /** @description The number prompted; the buyer only */
+            msisdn: string | null;
+            /** @description What the gateway reported, else the bill’s amount */
+            amountTzs: number;
+            /** @description The gateway’s words; the buyer only */
+            message: string | null;
+            /** @example KDL-1001 */
+            billReference: string;
+            /** @description The gateway’s payment reference, once paid */
+            receipt: string | null;
+            shop: components["schemas"]["OrderShop"] | null;
+            /** @description The seller’s list only */
+            buyer: components["schemas"]["OrderPerson"] | null;
+            createdAt: string;
+            sentAt: string | null;
+            expiresAt: string | null;
+            settledAt: string | null;
+        };
+        PaymentPage: {
+            items: components["schemas"]["PaymentCard"][];
+            nextCursor: string | null;
+        };
         PaymentChannel: {
             /** @enum {string} */
             code: "MPESA" | "MIXX" | "AIRTEL" | "HALOPESA" | "AZAMPESA" | "TPESA" | "JAMII_WALLET" | "CARD" | "QR";
@@ -5452,7 +5506,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED" | "AGENT_IS_YOU" | "AGENT_NOT_FOUND" | "AGENTS_FULL" | "ALREADY_AGENT" | "ALREADY_PAID" | "BILL_INVALID" | "BILL_NOT_FOUND" | "CART_CHANGED" | "CART_EMPTY" | "CART_FULL" | "CART_QUANTITY_INVALID" | "CHECKOUT_INVALID" | "HANDOVER_CODE_NOT_AVAILABLE" | "HANDOVER_CODE_REQUIRED" | "LOCATIONS_INVALID" | "LOCATIONS_NOT_AVAILABLE" | "MSISDN_INVALID" | "NOT_ENOUGH_STOCK" | "ORDER_NOT_AWAITING_PAYMENT" | "ORDER_NOT_FOUND" | "OWN_PRODUCT" | "OWN_SHOP" | "PAYMENT_CHANNEL_INVALID" | "PAYMENT_IN_PROGRESS" | "PAYMENT_NOT_FOUND" | "PAYMENT_NOT_READY" | "PICKUP_NOT_AVAILABLE" | "PROBLEM_ALREADY_RAISED" | "PROBLEM_INVALID" | "REASON_REQUIRED" | "SHOP_CANNOT_TAKE_PAYMENT" | "SHOP_SUSPENDED" | "TOO_MANY_PAYMENT_REQUESTS";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED" | "AGENT_IS_YOU" | "AGENT_NOT_FOUND" | "AGENTS_FULL" | "ALREADY_AGENT" | "ALREADY_PAID" | "BILL_INVALID" | "BILL_NOT_FOUND" | "CART_CHANGED" | "CART_EMPTY" | "CART_FULL" | "CART_QUANTITY_INVALID" | "CHECKOUT_INVALID" | "HANDOVER_CODE_NOT_AVAILABLE" | "HANDOVER_CODE_REQUIRED" | "LOCATIONS_INVALID" | "LOCATIONS_NOT_AVAILABLE" | "MSISDN_INVALID" | "NOT_ENOUGH_STOCK" | "ORDER_NOT_AWAITING_PAYMENT" | "ORDER_NOT_FOUND" | "OWN_PRODUCT" | "OWN_SHOP" | "PAYMENT_CHANNEL_INVALID" | "PAYMENT_BEING_CHECKED" | "PAYMENT_IN_PROGRESS" | "PAYMENT_NOT_FOUND" | "PAYMENT_NOT_READY" | "PICKUP_NOT_AVAILABLE" | "PROBLEM_ALREADY_RAISED" | "PROBLEM_INVALID" | "REASON_REQUIRED" | "SHOP_CANNOT_TAKE_PAYMENT" | "SHOP_SUSPENDED" | "TOO_MANY_PAYMENT_REQUESTS";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -8190,6 +8244,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    PaymentsController_list: {
+        parameters: {
+            query: {
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description My payments, or the money my shop received */
+                role: "buyer" | "seller";
+                /** @description Comma-separated: CREATED, SENT, PENDING_CONFIRMATION, SUCCEEDED, FAILED, EXPIRED, SUPERSEDED, HELD */
+                status?: string;
+                /** @description Only this order’s payments */
+                orderId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPage"];
                 };
             };
         };

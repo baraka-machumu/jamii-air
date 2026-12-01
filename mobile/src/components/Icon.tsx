@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName = 'home' | 'search' | 'create' | 'heart' | 'comment' | 'share' | 'more' | 'back'
   | 'close' | 'send' | 'camera' | 'check' | 'checks' | 'settings' | 'play' | 'video' | 'sound' | 'muted' | 'carousel' | 'reply' | 'lock'
   | 'bell' | 'udaku' | 'ocean' | 'bag' | 'story' | 'tag' | 'image' | 'plus' | 'bookmark' | 'menu' | 'crop' | 'poll' | 'eye'
-  | 'cart' | 'minus' | 'trash' | 'phone' | 'pin' | 'truck' | 'box';
+  | 'cart' | 'minus' | 'trash' | 'phone' | 'pin' | 'truck' | 'box' | 'receipt';
 
 export function Icon({ name, size = 24, color, filled = false, fillColor, strokeWidth = 2, testID }: {
   name: IconName;
@@ -51,6 +51,7 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
       {name === 'story' && (<><Circle cx={12} cy={12} r={10} strokeDasharray="3 3" {...common} /><Path d="M12 8v8M8 12h8" {...common} /></>)}
       {name === 'tag' && (<><Path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" {...common} /><Path d="M7 7h.01" {...common} /></>)}
       {name === 'image' && (<><Rect x={3} y={3} width={18} height={18} rx={2} {...common} /><Circle cx={9} cy={9} r={2} {...common} /><Path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" {...common} /></>)}
+      {name === 'receipt' && (<><Path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5Z" {...common} /><Path d="M8 8h8M8 12h8M8 16h5" {...common} /></>)}
       {name === 'plus' && <Path d="M5 12h14M12 5v14" {...common} />}
       {name === 'bookmark' && <Path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill={fill} {...common} />}
       {name === 'crop' && <Path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2" {...common} />}

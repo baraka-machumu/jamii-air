@@ -88,7 +88,7 @@ export class FakePaymentProvider implements PaymentProvider {
   async queryStatus(gatewayRef: string): Promise<ProviderStatus> {
     const bill = await this.load(gatewayRef);
     const log = { call: 'G5', provider: 'fake', gatewayRef, paid: Boolean(bill?.paidRef) };
-    return { paid: Boolean(bill?.paidRef), paymentRef: bill?.paidRef ?? null, channel: bill?.paidRef ? 'FAKE' : null, message: null, log };
+    return { paid: Boolean(bill?.paidRef), paymentRef: bill?.paidRef ?? null, channel: bill?.paidRef ? 'FAKE' : null, amountTzs: null, message: null, log };
   }
 
   openCallback(body: unknown, _headers: IncomingHttpHeaders, sourceIp: string): OpenedCallback {

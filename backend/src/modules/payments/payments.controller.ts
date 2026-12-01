@@ -1,11 +1,11 @@
 // /api/v1/payments and /orders/:id/payments (design §5.3, §7.3; integration §5; security doc SP-07,
 // SP-17). User token required. The callback and the card return page are in payment-callback.controller.ts.
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { type AuthUser, CurrentUser } from '../../common/auth/auth.decorators.js';
 import { IdempotencyKey } from '../../common/http/request-headers.js';
-import { Payment, PaymentChannels, StartPaymentDto } from './payments.dto.js';
+import { Payment, PaymentChannels, PaymentPage, PaymentsQuery, StartPaymentDto } from './payments.dto.js';
 import { PaymentsService } from './payments.service.js';
 
 const MINUTE = 60_000;
@@ -16,6 +16,13 @@ const HOUR = 3_600_000;
 @Controller()
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
+
+  @Get('payments')
+  @ApiOperation({ summary: 'Payment history, newest first: my payments (role=buyer), or the money my shop received (role=seller)' })
+  @ApiResponse({ status: 200, type: PaymentPage })
+  list(@CurrentUser() user: AuthUser, @Query() q: PaymentsQuery): Promise<PaymentPage> {
+    return this.payments.list(user.id, q);
+  }
 
   @Get('payments/channels')
   @ApiOperation({ summary: 'The ways to pay offered now (integration §5); switched on and off on the server' })

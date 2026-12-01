@@ -1,14 +1,16 @@
 // The Jamii billing gateway (integration §2–§4; design §8.2; security doc SP-01…05, SP-09, SP-11,
-// SP-20). G1 bill, G2 / G3 push, G4 card checkout, G5 status: outbound calls. G6 callback: opened
+// SP-20). G1 bill, G2 / G3 push, G4 card checkout, G5 card status, G7 bill status: outbound calls. G6 callback: opened
 // and checked here, applied by the payments module. Every call has a 15 s timeout; five unusable
-// answers in a row open a circuit breaker for a minute. Logs carry which call, our reference, the
+// answers in a row from a host open that host's circuit breaker for a minute (the bill gateway and the
+// card host are different systems: one being down must not stop the other).
+// A call that may have reached the gateway without an answer says so (mayHaveActed). Logs carry which call, our reference, the
 // HTTP status, the gateway's Status / ErrorCode / Message and the time taken — never a secret, the
 // card token, the envelope's key or hmac, a whole phone number or a decrypted callback.
 import type { IncomingHttpHeaders } from 'node:http';
 import { Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { JamiiConfig } from '../../config/app-config.js';
-import { readCallback } from './callback-fields.js';
+import { amount as wholeShillings, readCallback } from './callback-fields.js';
 import { payloadOf } from './fake-payment.provider.js';
 import { checksum, openPacket, PacketError, safeEqual, sealPacket, signature, withChecksum } from './jamii-envelope.js';
 import {
@@ -36,8 +38,7 @@ interface GatewayAnswer {
 export class JamiiGatewayProvider implements PaymentProvider {
   readonly name = 'jamii';
   private readonly logger = new Logger('Payments');
-  private failures = 0;
-  private openUntil = 0;
+  private readonly breakers = new Map<string, { failures: number; openUntil: number }>();
 
   constructor(
     private readonly gw: JamiiConfig,
@@ -49,7 +50,7 @@ export class JamiiGatewayProvider implements PaymentProvider {
   async issueBill(bill: BillRequest): Promise<BillIssued> {
     const business = {
       jamiiSrvBillRef: bill.reference,
-      requestChannelID: this.gw.channelId,
+      requestChannelID: /^\d{1,9}$/.test(this.gw.channelId) ? Number(this.gw.channelId) : this.gw.channelId, // a number, as the ordering platform sends
       requestRefNo: bill.reference,
       requestBillNo: bill.reference,
       requestBillAmount: bill.amountTzs,
@@ -110,13 +111,52 @@ export class JamiiGatewayProvider implements PaymentProvider {
     return { redirectUrl, log };
   }
 
-  // ── G5 ──
+  // ── G7, then G5 ──
+
+  /**
+   * Is the bill paid? The bill gateway answers for a bill paid any way (G7, integration §4.5a); the card
+   * host's own answer (G5) is the fallback when G7 gives none and card is set up.
+   */
   async queryStatus(gatewayRef: string): Promise<ProviderStatus> {
+    try {
+      return await this.billStatus(gatewayRef);
+    } catch (error) {
+      if (!this.gw.card || !(error instanceof ProviderRefused || error instanceof ProviderUnavailable)) throw error;
+      return this.cardStatus(gatewayRef);
+    }
+  }
+
+  private async billStatus(gatewayRef: string): Promise<ProviderStatus> {
+    const url = `${this.gw.baseUrl}/bills/status`;
+    const timestamp = Math.floor(this.now() / 1000);
+    let result: { answer: GatewayAnswer; log: CallLog };
+    try {
+      // Plain JSON as documented; a gateway that wants the sealed packet says so, and did nothing. A read, so safe twice.
+      result = await this.post('G7', url, { 'Content-Type': 'application/json', Accept: 'application/json' },
+        { jamiiSrvBillRef: gatewayRef, client_id: this.gw.clientId, timestamp }, gatewayRef);
+      if (WANTS_PACKET.test(str(result.answer.Message) ?? '')) result = await this.sealed('G7', url, { jamiiSrvBillRef: gatewayRef }, gatewayRef);
+    } catch (error) {
+      if (!(error instanceof ProviderRefused) || !WANTS_PACKET.test(error.gatewayMessage)) throw error;
+      result = await this.sealed('G7', url, { jamiiSrvBillRef: gatewayRef }, gatewayRef);
+    }
+    const { answer, log } = result;
+    const data = isObject(answer.Data) ? answer.Data : {};
+    if (Number(answer.Status) !== 0 || answer.Error !== false || !('IsPaid' in data)) {
+      throw new ProviderRefused(str(answer.Message) ?? 'The gateway gave no bill status', log);
+    }
+    const about = str(data.JamiiSrvBillRef) ?? str(data.jamiiSrvBillRef);
+    if (about !== null && about !== gatewayRef) throw new ProviderRefused('The gateway answered about another bill', log);
+    const paid = data.IsPaid === true || data.IsPaid === 1 || ['true', '1'].includes(String(data.IsPaid).toLowerCase());
+    return { paid, paymentRef: str(data.PaymentRefNo), channel: str(data.PaidChannel), amountTzs: wholeShillings(data.RequestBillAmount),
+      message: str(answer.Message), log: { ...log, paid } };
+  }
+
+  private async cardStatus(gatewayRef: string): Promise<ProviderStatus> {
     const c = this.cardConfig();
     const { answer, log } = await this.withCardToken('G5', `${c.baseUrl}/ecom/payments/confirmation`, { jamii_srv_bill_ref: gatewayRef }, gatewayRef);
     const data = isObject(answer.Data) ? answer.Data : {};
     const paid = answer.Status === 0 && answer.Error === false && data.IsPaid === true;
-    return { paid, paymentRef: str(data.PaymentRefNo), channel: str(data.PaidChannel), message: str(answer.Message), log: { ...log, paid } };
+    return { paid, paymentRef: str(data.PaymentRefNo), channel: str(data.PaidChannel), amountTzs: null, message: str(answer.Message), log: { ...log, paid } };
   }
 
   // ── G6 (integration §3.2, §4.6; SP-01…03) ──
@@ -208,16 +248,17 @@ export class JamiiGatewayProvider implements PaymentProvider {
    */
   private async post(call: string, url: string, headers: Record<string, string>, body: unknown, reference: string, extra: CallLog = {},
     allow401 = false): Promise<{ answer: GatewayAnswer; log: CallLog; status: number }> {
-    const path = new URL(url).pathname;
-    if (this.now() < this.openUntil) throw new ProviderUnavailable('circuit open', { call, path, reference, breaker: 'open' });
+    const { pathname: path, host } = new URL(url);
+    if (this.now() < this.breaker(host).openUntil) throw new ProviderUnavailable('circuit open', { call, path, reference, breaker: 'open' });
     const started = this.now();
     let res: Response;
     try {
       res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch (error) {
-      const log = { call, path, reference, ...extra, error: error instanceof Error ? error.name : 'error', ms: this.now() - started };
-      this.failed(log);
-      throw new ProviderUnavailable(error instanceof Error ? error.message : String(error), log);
+      const code = connectionCode(error);
+      const log = { call, path, reference, ...extra, error: code ?? (error instanceof Error ? error.name : 'error'), ms: this.now() - started };
+      this.failed(host, log);
+      throw new ProviderUnavailable(error instanceof Error ? error.message : String(error), log, !NEVER_CONNECTED.has(code ?? ''));
     }
     let answer: GatewayAnswer | null = null;
     try {
@@ -232,21 +273,28 @@ export class JamiiGatewayProvider implements PaymentProvider {
     };
     if (res.status === 401 && allow401) return { answer: answer ?? {}, log, status: 401 };
     if (res.status >= 500 || !answer) {
-      this.failed(log);
-      throw new ProviderUnavailable(`HTTP ${res.status}${answer ? '' : ', not JSON'}`, log);
+      this.failed(host, log);
+      throw new ProviderUnavailable(`HTTP ${res.status}${answer ? '' : ', not JSON'}`, log, res.status >= 500 || res.ok);
     }
-    this.failures = 0;
+    this.breaker(host).failures = 0;
     this.logger.log(log, 'gateway call');
     if (res.status >= 400) throw new ProviderRefused(str(answer.Message) ?? `HTTP ${res.status}`, log);
     return { answer, log, status: res.status };
   }
 
-  private failed(log: CallLog): void {
-    this.failures += 1;
-    if (this.failures >= BREAKER_FAILURES) {
-      this.openUntil = this.now() + BREAKER_OPEN_MS;
-      this.failures = 0;
-      this.logger.warn({ ...log, breaker: 'opened' }, 'gateway unavailable; payments paused for a minute');
+  private breaker(host: string): { failures: number; openUntil: number } {
+    let b = this.breakers.get(host);
+    if (!b) this.breakers.set(host, b = { failures: 0, openUntil: 0 });
+    return b;
+  }
+
+  private failed(host: string, log: CallLog): void {
+    const b = this.breaker(host);
+    b.failures += 1;
+    if (b.failures >= BREAKER_FAILURES) {
+      b.openUntil = this.now() + BREAKER_OPEN_MS;
+      b.failures = 0;
+      this.logger.warn({ ...log, host, breaker: 'opened' }, 'gateway host unavailable; its calls are paused for a minute');
     } else {
       this.logger.warn(log, 'gateway unavailable');
     }
@@ -258,6 +306,19 @@ export class JamiiGatewayProvider implements PaymentProvider {
   }
 }
 
+/** How a gateway that takes only the sealed packet refuses plain JSON (GEN-4000). */
+const WANTS_PACKET = /missing required fields?:.*\bkid\b.*\bpayload\b/i;
+
+/** Failures where no connection was ever made: the gateway cannot have acted on the request. */
+const NEVER_CONNECTED = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+
+/** fetch() wraps the socket's error: its code is on the cause. */
+function connectionCode(error: unknown): string | null {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code = isObject(cause) || cause instanceof Error ? (cause as { code?: unknown }).code : undefined;
+  return typeof code === 'string' ? code : null;
+}
+
 /** YYYY-MM-DD HH:mm:ss in East Africa Time (UTC+3, no daylight saving) — Q-G3's default. */
 export function eatDateTime(at: Date): string {
   return new Date(at.getTime() + 3 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
@@ -265,7 +326,8 @@ export function eatDateTime(at: Date): string {
 
 /** The timestamp exactly as the sender wrote it (top level or under Data): the signature is over its text. */
 function rawTimestamp(data: Record<string, unknown>): string {
-  const v = data.timestamp ?? (isObject(data.Data) ? data.Data.timestamp : undefined);
+  const inner = isObject(data.Data) ? data.Data : isObject(data.data) ? data.data : {};
+  const v = data.timestamp ?? inner.timestamp;
   return String(v);
 }
 

@@ -25,7 +25,7 @@ const SUCCESS_WORDS = new Set(['SUCCESS', 'SUCCESSFUL', 'COMPLETED', 'PAID']);
 const FAILURE_WORDS = new Set(['FAILED', 'FAILURE', 'CANCELLED', 'REJECTED', 'EXPIRED']);
 
 export function readCallback(body: Record<string, unknown>): CallbackFields {
-  const data = isObject(body.Data) ? body.Data : {};
+  const data = isObject(body.Data) ? body.Data : isObject(body.data) ? body.data : {};
   // Data first (the gateway's own fields), then the top level (the flat shape, and the envelope's Status).
   const pick = (...names: string[]): unknown => {
     for (const source of [data, body]) {
@@ -37,14 +37,14 @@ export function readCallback(body: Record<string, unknown>): CallbackFields {
     return undefined;
   };
   return {
-    reference: text(pick('callback_ref_no', 'paymentRefNno', 'paymentRefNo', 'payment_ref_no', 'sales_ref_no', 'transactionId', 'transaction_id')),
-    billReference: text(pick('requestRefNo', 'request_ref_no', 'requestBillNo', 'request_bill_no', 'jamiiSrvBillRef', 'JamiiSrvBillRef')),
+    reference: text(pick('callback_ref_no', 'paymentRefNno', 'paymentRefNo', 'payment_ref_no', 'sales_ref_no', 'salesRefNo', 'transactionId', 'transaction_id')),
+    billReference: text(pick('requestRefNo', 'request_ref_no', 'requestBillNo', 'request_bill_no', 'boq_ref_no', 'order_number', 'jamiiSrvBillRef', 'JamiiSrvBillRef')),
     outcome: outcomeOf(body, data),
     amountTzs: amount(pick('amount', 'Amount')),
     merchantCode: text(pick('merchantCode', 'merchant_code')),
     transactionRef: text(pick('transactionId', 'transaction_id')),
     resultCode: text(pick('resultCode', 'result_code')),
-    resultMessage: text(pick('resultMessage', 'result_message', 'Message', 'message')),
+    resultMessage: text(pick('resultMessage', 'result_message', 'result_desc', 'Message', 'message')),
     clientId: text(pick('client_id')),
     timestamp: integer(pick('timestamp')),
     checksum: text(body.checksum) ?? text(data.checksum),
@@ -56,7 +56,8 @@ export function readCallback(body: Record<string, unknown>): CallbackFields {
  * success, another value → failed. A word that is neither (PENDING, PROCESSING…) is not final.
  */
 function outcomeOf(body: Record<string, unknown>, data: Record<string, unknown>): Outcome {
-  for (const v of [data.status, data.paymentStatus, data.payment_status, body.status, body.paymentStatus, body.payment_status]) {
+  for (const v of [data.status, data.result_status, data.paymentStatus, data.payment_status, body.status, body.result_status, body.paymentStatus,
+    body.payment_status]) {
     if (typeof v !== 'string' || v.trim() === '' || /^-?\d+$/.test(v.trim())) continue;
     const word = v.trim().toUpperCase();
     if (SUCCESS_WORDS.has(word)) return 'SUCCESS';
@@ -83,7 +84,7 @@ function text(v: unknown): string | null {
 }
 
 /** Whole shillings: 21000, "21000" and "21000.00" are 21000; anything with a fraction, negative or huge is null. */
-function amount(v: unknown): number | null {
+export function amount(v: unknown): number | null {
   const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : '';
   if (!/^\d{1,12}(\.0+)?$/.test(s)) return null;
   return Number(s.split('.')[0]);

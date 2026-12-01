@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.5 (2026-11-24: §13 the pay screen shows the bill and waits for **Pay**; Checkout no longer chooses the channel) · 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.6 (2026-12-01: §5.3, §5.5, §7.4, §8.3 from 13 Payment review) · 1.5 (2026-11-24: §13 the pay screen shows the bill and waits for **Pay**; Checkout no longer chooses the channel) · 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -169,8 +169,9 @@ Then the API calls the gateway:
 | Card (G4) | Token, then checkout session | `SENT`; the API answers with `redirectUrl`; the app opens it in the phone's browser |
 | QR | No call | The app shows the QR from the bill and *Waiting for your payment*; any callback for the bill settles it |
 
-A refused call (`Status ≠ 0`, network error) marks the attempt FAILED with the gateway's message,
-which the app shows (for example "Invalid MSISDN format").
+A refused call (`Status ≠ 0`, no connection) marks the attempt FAILED with the gateway's message,
+which the app shows (for example "Invalid MSISDN format"). A push the gateway did not answer (a timeout, a
+5xx) is **not** failed: the prompt may be on the phone, so it is SENT and waited for.
 
 **Card return.** The `eco_returnUrl` is Kidili's own page, `GET /api/v1/pay/return?a=<attemptId>`: a
 small HTML page (no data in it) that says *Back to Kidili* and opens `jamiiair://pay/<attemptId>`.
@@ -201,6 +202,9 @@ once.
   **DOUBLE_PAID**, flagged on the order and in the portal, and the seller is told to refund the
   second payment (§10). The order is not paid twice.
 - The same callback twice is a no-op (`duplicate`).
+- While a payment is HELD the order is not paid again, cancelled, replaced or timed out
+  (`PAYMENT_BEING_CHECKED`), and a G5 answer does not settle it: the admin decides.
+- An unpaid order is not cancelled by the buyer while a prompt is on the phone.
 
 ## 6. States
 
@@ -346,8 +350,10 @@ needs more. `seq` is the `order_events.id` (a bigserial), increasing per order.
 **As built (P2.9).** The first four are one task, `payments-sweep`, every 20 seconds: it lists what
 is due from the database (`fn_list_payment_work`: BILLS, ATTEMPTS, ORDERS) and acts on it, so
 nothing depends on a queued job surviving a restart. A bill's backoff is a Redis key. Push timeouts
-therefore land within 20 s of `expires_at`. The other three are `payments-reconcile` (:05 every hour,
-list RECENT; does nothing until `JAMII_STATUS_QUERY_ALL_CHANNELS` is on), `orders-auto-complete` (:20
+therefore land within 20 s of `expires_at`. The sweep also asks
+about card attempts superseded or expired in the last hour, and about an order's card page before
+cancelling it (2026-12-01). The other three are `payments-reconcile` (:05 every hour,
+list RECENT; bills a card page was opened for, the others once `JAMII_STATUS_QUERY_ALL_CHANNELS` is on), `orders-auto-complete` (:20
 every hour) and `delivery-locations-purge` (03:45 daily), all East Africa Time
 (`workers/payments/payments.worker.ts`). The checkout also asks for the bill at once, so the sweep only
 retries.
@@ -386,7 +392,7 @@ Every call has a 15 s timeout.
 
 As built (P2). Buyer: `GET /cart`, `PUT` / `DELETE /cart/items/:optionId`, `DELETE /cart?sellerId=`, `POST /checkout`,
 `GET /orders?role=buyer`, `GET /orders/:id`, `GET /orders/:id/events?after=`,
-`POST /orders/:id/bill/retry`, `GET /payments/channels`, `POST /orders/:id/payments`,
+`POST /orders/:id/bill/retry`, `GET /payments?role=buyer|seller` (history), `GET /payments/channels`, `POST /orders/:id/payments`,
 `GET /payments/:id`, `POST /payments/:id/check`, `POST /orders/:id/cancel`,
 `GET /orders/:id/handover-code`, `POST /orders/:id/received`, `POST /orders/:id/problem`,
 `GET /orders/:id/location`.

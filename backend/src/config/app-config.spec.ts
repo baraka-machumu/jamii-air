@@ -197,7 +197,12 @@ describe('loadConfig', () => {
       expect(problems({ ...jamii, JAMII_CALLBACK_PRIVATE_KEY_FILE: join(keys, 'missing.pem') }).join()).toMatch(/JAMII_CALLBACK_PRIVATE_KEY_FILE cannot be read/);
       expect(problems({ ...jamii, JAMII_GW_PUBLIC_KEY_FILE: join(keys, 'callback-test-private.pem') })).toEqual([]); // a private key file holds the public key too
       expect(problems({ ...jamii, JAMII_CALLBACK_REPLAY_WINDOW_S: '0' })).toContain('JAMII_CALLBACK_REPLAY_WINDOW_S must be 30–900 (it cannot be switched off)');
-      expect(problems({ ...jamii, CARD_GW_API_KEY: 'k' })).toContain('CARD_GW_BASE_URL, CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or none');
+      expect(problems({ ...jamii, CARD_GW_API_KEY: 'k' })).toContain('CARD_GW_MERCHANT_CODE and CARD_GW_API_KEY must be set together, or neither');
+      // The production addresses are the defaults (owner, 2026-12-01); a variable overrides them.
+      const { JAMII_GW_BASE_URL: _base, ...defaults } = jamii;
+      expect(loadConfig({ ...defaults, CARD_GW_MERCHANT_CODE: 'M1', CARD_GW_API_KEY: 'k' }).payments.jamii).toMatchObject({
+        baseUrl: 'http://10.26.203.99:8444', pushBaseUrl: 'http://10.26.203.99:8444', card: { baseUrl: 'https://selfcare.kimtandao.co.tz' },
+      });
       expect(problems({ ...valid, PAYMENTS_PROVIDER: 'jamii' }).length).toBeGreaterThan(10);
     });
 

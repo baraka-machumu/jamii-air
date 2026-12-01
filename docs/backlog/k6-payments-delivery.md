@@ -27,7 +27,7 @@ phases P1–P4 do not wait for the gateway's credentials; only P6.2 does.
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
 | P0.1 | Owner confirms **D-23** (paid straight to the seller; no payouts) knowing the trade in design §2, and **P-1…P-7** (per-shop checkout, QR, agents as accounts, handover code, foreground location without a map, 30-minute stock hold, completion 3 days after delivery) | S | owner | Done | — | Design §2. Confirmed by the owner 2026-11-20, unchanged |
-| P0.2 | Ask the gateway team for **Kidili's own** credentials: client id, secret, key id, channel id, ext system code, requested-by code, the gateway's public key; callback client id, secret, key id; card merchant code and API key | S | owner · ops | To do | P0.1 | Integration §6. Never the ordering platform's |
+| P0.2 | Ask the gateway team for **Kidili's own** credentials: client id, secret, key id, channel id, ext system code, requested-by code, the gateway's public key; callback client id, secret, key id; card merchant code and API key | S | owner · ops | To do | P0.1 | Integration §6. Needed before production; until then D-25 |
 | P0.3 | Make Kidili's **callback key pair** (RSA 3072) on the UAT host; give the gateway team the public key and its key id | S | ops | To do | P0.2 | SP-09, SP-10. Private key 0400, never in git. The tool is ready: `npm run payments:callback-key -- <dir> <kid>` (P2.4) |
 | P0.4 | Gateway team answers **Q-G1…Q-G11**; record the answers in integration §10 | S | owner · ops | To do | P0.2 | Q-G1 (callback reachability) and Q-G2 (checksum) matter most |
 | P0.5 | Rewrite BRS §8.14 (BR-SH-08, 12, 13, 14; new BR-SH-17 agents, 18 handover code, 19 live delivery tracking), TRD §19.4 and §19.2, Schema §20, App Flow §16.8, §16.9, §16.11 from the design | M | docs | Done | P0.1 | BRS 1.7, TRD 1.24, App Flow 1.28 (also §16.12), Schema §20; with P1 |
@@ -117,6 +117,22 @@ read of the API log after the e2e run shows nothing SP-11 forbids.
 | P6.4 | Security review of the built code, recorded like doc 09 | M | all | To do | P6.2 | Security §6.2 |
 | P6.5 | Reconciliation: one full day of UAT payments against the gateway's statement, no unexplained difference | S | ops | To do | P6.2 | Production gate |
 
+## P7 — Payment review (2026-12-01)
+
+The owner ordered on UAT with Mixx by Yas and got no prompt, and could not see any payment list. Review:
+[13 Payment review](../13-payment-review.md).
+
+| # | Task | Size | Layer | State | Depends | Notes |
+|---|---|---|---|---|---|---|
+| P7.1 | Review payments end to end; record the faults, the blockers and the go-live steps | M | docs | Done | — | 2026-12-01. Doc 13: 15 faults (7 high), all fixed below |
+| P7.2 | HELD guards, cancel guard, stuck attempts, abandoned card pages; `fn_get_payments` | M | db | Review | — | Migration `k_payments_review` (functions only), local only. db 260, drift 254 |
+| P7.3 | Unanswered pushes are waited for, a breaker per host, callback limit, `GET /payments`, production base URLs as defaults | M | api | Review | P7.2 | Unit 117, e2e 137; Mixx callback → WebSocket proved through the real adapter |
+| P7.4 | Payments and Payments received; the pay screen resumes; *I've paid* on push; honest test mode | M | mobile | Review | P7.3 | `/payments`, `/shop-payments`; app 435. Swahili is a draft (E8). Needs P7.3 on UAT before the EAS Update |
+| P7.5 | Compose passes every gateway setting and mounts `/home/jamii-air/secrets`; `.env.example` | S | deploy | Review | — | Not deployed. Harmless with the fake |
+| P7.8 | From the ordering project (owner, 2026-12-01): `/bills/status` (G7), the callback fields it also reads, a numeric channel id | M | api | Review | — | Integration §4.5a, doc 13 F13–F15 and §4.1. Credentials: P7.7, D-25 |
+| P7.6 | Deploy P7 to UAT (still the fake), then device checks K6.l–K6.n | S | deploy | To do | P7.2–P7.5 | Waits for the owner's go |
+| P7.7 | Real prompts on UAT with the ordering platform's credentials (D-25): put them on the host, `PAYMENTS_PROVIDER=jamii`, cancel unpaid fake orders, one small real payment (P6.2) | M | owner · ops | To do | P7.6 | Doc 13 §4.2. Credentials staged and accepted by the gateway (read only, 2026-12-02); not on the host. Real money: waits for the owner's go |
+
 **Exit P6 (and K6):** device checks below done on UAT; production still waits for the owner (D-13).
 
 ## Device checks
@@ -131,4 +147,7 @@ These replace K6.c–K6.f in [kidili.md](kidili.md#device-checks).
 - [ ] K6.h Pick-up: *Ready for pick-up*, the seller enters the buyer's code at the shop
 - [ ] K6.i Seller cancels a paid order → *Refund owed* for the buyer, seller and portal; the admin records the refund; audit-logged
 - [ ] K6.j A problem raised; the admin decides; audit-logged
+- [ ] K6.l ☰ → Payments lists every payment, filters, shows the receipt; My shop → Payments received shows the buyer's payment without refreshing
+- [ ] K6.m Close the app while a payment waits, open the order, **Pay**: it carries on with that payment
+- [ ] K6.n Test mode says nothing is sent to the phone
 - [ ] K6.k An unpaid order is cancelled after 30 minutes and its stock comes back

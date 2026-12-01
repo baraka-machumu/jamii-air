@@ -97,6 +97,7 @@ function Shop({ shop }: { shop: MyShop }) {
 
         <View style={{ gap: space.xs }}>
           <ShopLink icon="box" label={t('shopOrders.title')} body={<OrdersToDo />} href="/shop-orders" testID="shop-orders" />
+          <ShopLink icon="receipt" label={t('payments.receivedTitle')} body={t('payments.receivedMenuBody')} href="/shop-payments" testID="shop-payments" />
           <ShopLink icon="truck" label={t('agents.title')} body={t('agents.menuBody')} href="/shop-agents" testID="shop-agents" />
         </View>
 

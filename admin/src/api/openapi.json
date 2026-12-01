@@ -4842,6 +4842,85 @@
         ]
       }
     },
+    "/api/v1/payments": {
+      "get": {
+        "operationId": "PaymentsController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "role",
+            "required": true,
+            "in": "query",
+            "description": "My payments, or the money my shop received",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "buyer",
+                "seller"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated: CREATED, SENT, PENDING_CONFIRMATION, SUCCEEDED, FAILED, EXPIRED, SUPERSEDED, HELD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": false,
+            "in": "query",
+            "description": "Only this order’s payments",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Payment history, newest first: my payments (role=buyer), or the money my shop received (role=seller)",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
     "/api/v1/payments/channels": {
       "get": {
         "operationId": "PaymentsController_channels",
@@ -13707,6 +13786,182 @@
           "details"
         ]
       },
+      "PaymentCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "number"
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "READY_FOR_PICKUP",
+              "SENT",
+              "DELIVERED",
+              "COMPLETED",
+              "CANCELLED",
+              "PROBLEM_RAISED",
+              "REFUNDED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REFUND_OWED",
+                "DOUBLE_PAID",
+                "HANDOVER_LOCKED"
+              ]
+            }
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "MPESA",
+              "MIXX",
+              "AIRTEL",
+              "HALOPESA",
+              "AZAMPESA",
+              "TPESA",
+              "JAMII_WALLET",
+              "CARD",
+              "QR"
+            ]
+          },
+          "channelName": {
+            "type": "string",
+            "example": "Mixx by Yas"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PUSH",
+              "CARD",
+              "QR"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SENT",
+              "PENDING_CONFIRMATION",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "SUPERSEDED",
+              "HELD"
+            ]
+          },
+          "msisdn": {
+            "type": "string",
+            "nullable": true,
+            "description": "The number prompted; the buyer only"
+          },
+          "amountTzs": {
+            "type": "number",
+            "description": "What the gateway reported, else the bill’s amount"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "The gateway’s words; the buyer only"
+          },
+          "billReference": {
+            "type": "string",
+            "example": "KDL-1001"
+          },
+          "receipt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The gateway’s payment reference, once paid"
+          },
+          "shop": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderShop"
+              }
+            ]
+          },
+          "buyer": {
+            "nullable": true,
+            "description": "The seller’s list only",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderPerson"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "settledAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "orderStatus",
+          "flags",
+          "channel",
+          "channelName",
+          "kind",
+          "status",
+          "msisdn",
+          "amountTzs",
+          "message",
+          "billReference",
+          "receipt",
+          "shop",
+          "buyer",
+          "createdAt",
+          "sentAt",
+          "expiresAt",
+          "settledAt"
+        ]
+      },
+      "PaymentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentCard"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "PaymentChannel": {
         "type": "object",
         "properties": {
@@ -17822,6 +18077,7 @@
               "OWN_PRODUCT",
               "OWN_SHOP",
               "PAYMENT_CHANNEL_INVALID",
+              "PAYMENT_BEING_CHECKED",
               "PAYMENT_IN_PROGRESS",
               "PAYMENT_NOT_FOUND",
               "PAYMENT_NOT_READY",

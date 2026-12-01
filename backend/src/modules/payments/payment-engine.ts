@@ -28,6 +28,11 @@ const BILL_BACKOFF_S = (tries: number) => Math.min(10 * 2 ** Math.max(tries - 1,
 /** A refused bill (the gateway said no) is not worth more than a few tries. */
 const BILL_REFUSED_TRIES = 3;
 export const BUSY_MESSAGE = 'Payments are busy. Try again shortly.';
+/** The gateway did not answer, but the prompt may be on the phone: wait for it, as for any other push. */
+export const NO_ANSWER_MESSAGE = 'The network is slow. If a PIN prompt comes, you can still approve it.';
+
+/** Attempts money may still arrive for: worth asking the gateway about when the buyer says they paid. */
+const CHECKABLE: ReadonlySet<string> = new Set(['SENT', 'PENDING_CONFIRMATION', 'EXPIRED', 'SUPERSEDED']);
 
 export interface PaymentView extends PaymentAttemptRow {
   redirectUrl?: string | null;
@@ -60,10 +65,10 @@ export class PaymentEngine implements OnModuleInit {
     if (this.provider.name === 'off') throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'Paying in Shops is not open yet.');
   }
 
-  /** Can G5 answer for this channel? Card always (when card is set up); other channels only once Q-G4 is confirmed. */
+  /** Do we ask the gateway (G7, G5) about this channel? Card always (it has no callback); the others once Q-G4 is confirmed. */
   canQuery(channel: string | null | undefined): boolean {
     if (this.provider.name === 'fake') return true;
-    if (this.provider.name === 'off' || !this.config.payments.jamii?.card) return false;
+    if (this.provider.name === 'off') return false;
     return channel === 'CARD' || this.config.payments.statusQueryAllChannels;
   }
 
@@ -140,7 +145,10 @@ export class PaymentEngine implements OnModuleInit {
       }
     } catch (error) {
       if (error instanceof ProviderRefused) await this.recordFailed(attemptId, error.gatewayMessage, error.log);
-      else if (error instanceof ProviderUnavailable) await this.recordFailed(attemptId, BUSY_MESSAGE, error.log);
+      else if (error instanceof ProviderUnavailable && error.mayHaveActed && isPushChannel(channel)) {
+        // Unknown, not failed: failing it would offer a second prompt while the first may still be approved.
+        await this.recordSent(attemptId, null, NO_ANSWER_MESSAGE, error.log, PAYMENT_SETTINGS.pushExpiresSeconds);
+      } else if (error instanceof ProviderUnavailable) await this.recordFailed(attemptId, BUSY_MESSAGE, error.log);
       else throw error;
     }
     this.logger.log({ attemptId, channel, msisdn: maskMsisdn(a.msisdn) }, 'payment started');
@@ -186,11 +194,11 @@ export class PaymentEngine implements OnModuleInit {
     const status = await this.provider.queryStatus(gatewayRef);
     if (!status.paid) return false;
     const r = await this.apply({
-      source: 'STATUS_QUERY', reference: status.paymentRef ?? `G5-${gatewayRef}`, billReference, outcome: 'SUCCESS', amountTzs: null,
+      source: 'STATUS_QUERY', reference: status.paymentRef ?? `G5-${gatewayRef}`, billReference, outcome: 'SUCCESS', amountTzs: status.amountTzs,
       merchantCode: null, transactionRef: status.paymentRef, resultCode: '0', resultMessage: status.message, sourceIp: null,
       payload: { paid: true, channel: status.channel, paymentRef: status.paymentRef }, attemptId,
     });
-    return r.result === 'processed' || r.result === 'duplicate';
+    return r.order_status !== null && r.order_status !== 'AWAITING_PAYMENT';
   }
 
   read(viewerId: string, attemptId: string): Promise<PaymentView> {
@@ -203,7 +211,7 @@ export class PaymentEngine implements OnModuleInit {
    */
   async check(viewerId: string, attemptId: string): Promise<PaymentView> {
     const a = await this.procedures.attempt(viewerId, attemptId);
-    if ((a.status === 'SENT' || a.status === 'PENDING_CONFIRMATION') && this.canQuery(a.channel)) {
+    if (CHECKABLE.has(a.status ?? '') && a.order_status === 'AWAITING_PAYMENT' && this.canQuery(a.channel)) {
       const ctx = await this.procedures.context(attemptId);
       if (ctx.gateway_ref) {
         try {
@@ -261,13 +269,13 @@ export class PaymentEngine implements OnModuleInit {
   async sweepOrders(limit = 100): Promise<number> {
     let n = 0;
     for (const w of await this.procedures.work('ORDERS', limit)) {
-      if (w.gateway_ref && this.config.payments.statusQueryAllChannels && this.canQuery(null)) {
+      if (w.gateway_ref && this.canQuery(w.channel)) {
         try {
           const status = await this.provider.queryStatus(w.gateway_ref);
           if (status.paid) {
             await this.apply({
               source: 'STATUS_QUERY', reference: status.paymentRef ?? `G5-${w.gateway_ref}`, billReference: w.gateway_ref, outcome: 'SUCCESS',
-              amountTzs: null, merchantCode: null, transactionRef: status.paymentRef, resultCode: '0', resultMessage: status.message, sourceIp: null,
+              amountTzs: status.amountTzs, merchantCode: null, transactionRef: status.paymentRef, resultCode: '0', resultMessage: status.message, sourceIp: null,
               payload: { paid: true, channel: status.channel, paymentRef: status.paymentRef }, attemptId: null,
             });
             n += 1;
@@ -286,19 +294,20 @@ export class PaymentEngine implements OnModuleInit {
 
   /**
    * payments.reconcile (hourly): bills issued in the last 48 hours and not paid — ask the gateway, in
-   * case a payment came without a callback (Q-G5). Only once G5 answers for every channel (Q-G4).
+   * case a payment came without a callback (Q-G5). Bills a card page was opened for always (card has no
+   * callback); the others only once G5 answers for every channel (Q-G4).
    * A paid answer goes through the same procedure, so a late payment is settled or flagged as usual.
    */
   async reconcile(limit = 200): Promise<number> {
-    if (!this.config.payments.statusQueryAllChannels || !this.canQuery(null)) return 0;
     let found = 0;
     for (const w of await this.procedures.work('RECENT', limit)) {
+      if (!this.canQuery(w.channel)) continue;
       try {
         const status = await this.provider.queryStatus(w.gateway_ref!);
         if (!status.paid) continue;
         const r = await this.apply({
           source: 'STATUS_QUERY', reference: status.paymentRef ?? `G5-${w.gateway_ref}`, billReference: w.gateway_ref!, outcome: 'SUCCESS',
-          amountTzs: null, merchantCode: null, transactionRef: status.paymentRef, resultCode: '0', resultMessage: status.message, sourceIp: null,
+          amountTzs: status.amountTzs, merchantCode: null, transactionRef: status.paymentRef, resultCode: '0', resultMessage: status.message, sourceIp: null,
           payload: { paid: true, channel: status.channel, paymentRef: status.paymentRef, reconcile: true }, attemptId: null,
         });
         if (r.result === 'processed') {

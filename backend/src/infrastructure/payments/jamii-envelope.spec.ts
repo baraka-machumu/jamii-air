@@ -97,6 +97,13 @@ describe('reading a callback', () => {
     })).toMatchObject({ reference: 'R1', billReference: 'KDL-9', outcome: 'SUCCESS', amountTzs: 21000, merchantCode: 'M1', timestamp: 1794563372 });
   });
 
+  it('reads what the ordering platform also accepts: result_status, boq_ref_no, result_desc, salesRefNo, data', () => {
+    expect(readCallback({ callback_ref_no: 'CB-1', result_status: 'FAILED', boq_ref_no: 'KDL-9', result_desc: 'No balance', result_code: '0' }))
+      .toMatchObject({ reference: 'CB-1', outcome: 'FAILED', billReference: 'KDL-9', resultMessage: 'No balance' });
+    expect(readCallback({ result_status: 'SUCCESS', data: { salesRefNo: 'S1', requestRefNo: 'KDL-9', amount: 5000 } }))
+      .toMatchObject({ reference: 'S1', outcome: 'SUCCESS', billReference: 'KDL-9', amountTzs: 5000 });
+  });
+
   it('decides the outcome: words first, then Error, then the result code', () => {
     const o = (b: Record<string, unknown>) => readCallback(b).outcome;
     for (const w of ['SUCCESS', 'successful', 'COMPLETED', 'PAID']) expect(o({ status: w })).toBe('SUCCESS');

@@ -73,6 +73,12 @@ export async function startGatewayStandIn(): Promise<StandIn> {
 
       // ── The envelope calls (G1, G2, G3) ──
       if (path.startsWith('/bills/')) {
+        // G7 in production takes only the sealed packet, and says so.
+        if (path === '/bills/status' && !('payload' in parsed)) {
+          received.push({ path, body: parsed, signatureOk: null, checksumOk: null, authorization: null });
+          if (next) return send(next.status, next.body);
+          return send(400, { Status: 1, Error: true, ErrorCode: 'GEN-4000', Message: 'Missing required fields: kid, payload', Data: [] });
+        }
         let data: Record<string, unknown>;
         try {
           data = openPacket(parsed, new Map([['gateway', gatewayPrivate]])).data;
@@ -103,6 +109,14 @@ export async function startGatewayStandIn(): Promise<StandIn> {
           if (String(data.msisdn).endsWith('0')) return send(200, { Status: 1, Error: true, Message: 'Invalid MSISDN format' });
           if (!bills.has(String(data.jamii_srv_bill_ref))) return send(200, { Status: 1, Error: true, Message: 'Bill not found' });
           return send(200, { Status: 0, Error: false, Message: 'Push request sent', Data: { transaction_id: `TX${randomBytes(3).toString('hex')}` } });
+        }
+        if (path === '/bills/status') {
+          const ref = String(data.jamiiSrvBillRef);
+          const bill = bills.get(ref);
+          if (!bill) return send(200, { Status: 1, Error: true, Message: 'Bill not found', Data: [] });
+          return send(200, { Status: 0, Error: false, Message: 'Bill retrieved successfully', Data: { JamiiSrvBillRef: ref, RequestBillNo: bill.reference,
+            RequestBillAmount: bill.amount, IsPaid: Boolean(bill.paidRef), PaymentRefNo: bill.paidRef, PaidChannel: bill.paidRef ? '505' : null,
+            PayerName: 'Test Payer', PayerAccnt: '0000000000' } });
         }
         return send(404, { Status: 1, Error: true, Message: 'Not found' });
       }

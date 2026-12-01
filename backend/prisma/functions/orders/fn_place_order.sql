@@ -8,7 +8,7 @@
 --      address text of 5–300 (region ≤ 40, landmark ≤ 200, lat / lng in range when given);
 --      JA400 PICKUP_NOT_AVAILABLE when the shop or a product does not allow pick-up;
 --   3. an earlier unpaid order of the same shop is cancelled first (REPLACED) unless a payment for it
---      is in progress (JA409 PAYMENT_IN_PROGRESS);
+--      is in progress (JA409 PAYMENT_IN_PROGRESS) or HELD for an admin (JA409 PAYMENT_BEING_CHECKED);
 --   4. the cart lines (locked): none → JA409 CART_EMPTY; any flag (fn__cart_lines) → JA409
 --      CART_CHANGED, so the app shows the change first;
 --   5. the stock is reserved (product_options.reserved), the order written AWAITING_PAYMENT with
@@ -106,6 +106,9 @@ BEGIN
     WHERE o.buyer_id = p_viewer_id AND o.seller_id = p_seller_id AND o.status = 'AWAITING_PAYMENT'
   LOOP
     PERFORM fn__lock_order(v_prev);
+    IF fn__payment_held(v_prev) THEN
+      RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'PAYMENT_BEING_CHECKED';
+    END IF;
     IF EXISTS (SELECT 1 FROM payment_attempts a
                WHERE a.order_id = v_prev AND a.channel <> 'QR'
                  AND a.status IN ('CREATED', 'SENT', 'PENDING_CONFIRMATION')

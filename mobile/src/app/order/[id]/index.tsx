@@ -10,7 +10,7 @@
 //
 // The page follows the order live (src/orders/live.ts); pull to refresh reads it again.
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ApiError, errorMessage } from '@/api/errors';
@@ -60,6 +60,7 @@ export default function OrderScreen() {
 
 function OrderPage({ order, refreshing }: { order: Order; refreshing: boolean }) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, space } = useTheme();
   const events = useOrderEvents(order.id);
@@ -101,6 +102,10 @@ function OrderPage({ order, refreshing }: { order: Order; refreshing: boolean })
 
       {buyer ? null : <Address order={order} />}
       <Items order={order} />
+      {buyer ? (
+        <Button kind="tertiary" label={t('payments.forOrder')} testID="order-payments"
+          onPress={() => router.push({ pathname: '/payments', params: { orderId: order.id } } as unknown as Href)} />
+      ) : null}
 
       {events.data && events.data.length ? (
         <View style={{ gap: space.sm }}>

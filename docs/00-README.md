@@ -28,6 +28,7 @@ Read in this order. Every later document builds on the decisions in the earlier 
 | 10 | [Payment gateway integration](10-payment-integration.md) | What does the Jamii billing gateway expect on the wire (bills, push, card, callback), as the ordering platform uses it, and how does Kidili call it? | Engineering, the gateway team |
 | 11 | [Cart, payment and delivery design](11-payment-design.md) | How do the cart, checkout, payment states, live payment tracking and delivery agents work? (D-23, D-24) | Engineering, owner |
 | 12 | [Payment security](12-payment-security.md) | What must the payment, callback and delivery-tracking code protect, against what, and how? | Engineering, owner |
+| 13 | [Payment review](13-payment-review.md) | Why UAT sends no prompt, what was wrong in payments, what is fixed and what is still needed? (2026-12-01) | Engineering, owner |
 | — | [Backlog trackers](backlog/) — the to-do lists, one per phase or increment; **current: [Increment K — Kidili](backlog/kidili.md)** | What is being built now, in what priority, and what state each task is in | Whole team |
 | — | [User design](user_design/) and the [Kidili design canvas](https://claude.ai/artifact/9X3qXrP46Z5piDjwbFzr9p) | What the owner's designer submitted, and the screens drawn from it (Design Brief §15) | Product, engineering |
 
@@ -84,6 +85,7 @@ Read in this order. Every later document builds on the decisions in the earlier 
 |---|---|---|
 | D-23 | **Buyers pay straight into the seller's Lipa merchant account**; Kidili holds no money and makes no payouts. Replaces D-20. | [11](11-payment-design.md) §2, §10; payouts and the ledger dropped from Schema §20's draft; the buyer-protection trade confirmed by the owner 2026-11-20 ([tracker](backlog/k6-payments-delivery.md) P0.1); BRS BR-SH-12/13/14 rewritten in P0.5. |
 | D-24 | **Payments through the Jamii billing gateway** (the one the ordering platform uses): **push payment** and **Visa / Mastercard** for now. Answers D-21; widens D-16 beyond the three mobile-money networks. | [10](10-payment-integration.md); K6d no longer blocked; [08](08-release-readiness-tracker.md) C5 and D6 answered. |
+| D-25 | **For now Kidili uses the ordering platform's production gateway credentials** (bills, callback, card). Owner, 2026-12-02. Kidili's own set stays a gate before production. | [13](13-payment-review.md) §4.2; [10](10-payment-integration.md) §1; [12](12-payment-security.md) §6.1 |
 
 ## 4. Review of the source guidelines
 

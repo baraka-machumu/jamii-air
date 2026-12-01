@@ -1,4 +1,4 @@
-// The menu behind ☰ on My profile (App Flow §16.10): Saved, My orders (K6 P3.4), Start selling — or
+// The menu behind ☰ on My profile (App Flow §16.10): Saved, My orders (K6 P3.4), Payments, Start selling — or
 // My shop once Kidili approved you (K6a) — Deliveries for anyone a shop has added as a delivery
 // agent, or invited to be one (P3.6), and Settings.
 import { type Href, useRouter } from 'expo-router';
@@ -28,6 +28,7 @@ function ProfileMenu() {
     <View accessibilityViewIsModal style={{ paddingBottom: space.xs }}>
       <Row icon="bookmark" label={t('saved.title')} body={t('saved.menuBody')} href="/saved" testID="menu-saved" />
       <Row icon="box" label={t('orders.mine')} body={t('orders.menuBody')} href="/orders" testID="menu-orders" />
+      <Row icon="receipt" label={t('payments.title')} body={t('payments.menuBody')} href={'/payments' as Href} testID="menu-payments" />
       {seller?.shop ? (
         <Row icon="bag" label={t('sellers.myShop')} body={seller.shop.shopName} href="/my-shop" testID="menu-shop" />
       ) : (

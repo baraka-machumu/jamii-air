@@ -13,6 +13,9 @@
 //   - **Card:** the gateway's page opens in the phone's browser; back in Kidili *Confirming your
 //     payment*, which asks the gateway at once (and the server asks every 20 s anyway).
 //   - **QR:** the code to scan with any banking or wallet app, and *Waiting for your payment*.
+// - Opened again after the app was closed, it carries on with the payment still waiting (or being
+//   checked by Kidili), rather than offering to pay twice.
+// - In test mode (the fake provider) it says plainly that no request reaches any phone.
 // - **Paid** → *Order placed* with **See my order** and **Keep shopping**. **Didn't go through** →
 //   no money was taken and the cart is saved; **Try again** / **Change payment method**. A payment
 //   that did not match the order is *being checked by Kidili*. A cancelled order says so.
@@ -24,7 +27,7 @@ import { AppState, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { ApiError, errorMessage } from '@/api/errors';
 import {
   type ChannelCode, checkPayment, newKey, OPEN_ATTEMPT, type Order, PAID_STATES, type Payment, type PaymentChannel, PUSH_RESEND_AFTER_MS, refreshOrder, retryBill, startPayment,
-  usePayment, usePaymentChannels,
+  useLatestPayment, usePayment, usePaymentChannels,
 } from '@/api/orders';
 import { localPhone, toMsisdn } from '@/api/sellers';
 import { Button } from '@/components/Button';
@@ -74,6 +77,13 @@ function Pay({ order }: { order: Order }) {
   const intent = usePayIntent((s) => s.byOrder[order.id]) ?? {};
   const channels = usePaymentChannels();
   const payment = usePayment(intent.attemptId);
+  // Nothing started on this screen yet: is a payment for this order still on its way?
+  const unpaid = order.status === 'AWAITING_PAYMENT';
+  const latest = useLatestPayment(order.id, unpaid && !intent.attemptId);
+  const resume = !intent.attemptId && latest.data && (OPEN_ATTEMPT.has(latest.data.status) || latest.data.status === 'HELD') ? latest.data : null;
+  useEffect(() => {
+    if (resume) setPayIntent(order.id, { attemptId: resume.id, channel: resume.channel, msisdn: resume.msisdn ?? undefined });
+  }, [resume, order.id]);
   const lastChannel = useCheckoutMemory((m) => m.channel);
   const remember = useCheckoutMemory((m) => m.remember);
   const [changing, setChanging] = useState(false);
@@ -106,7 +116,8 @@ function Pay({ order }: { order: Order }) {
   if (order.status !== 'AWAITING_PAYMENT') return <Closed order={order} />;
 
   if (!billReady) return <GettingReady order={order} />;
-  if (!channels.data && channels.isPending) return <Spinner style={styles.center} />;
+  if ((!channels.data && channels.isPending) || (!intent.attemptId && latest.isPending && latest.fetchStatus !== 'idle') || resume
+    || (intent.attemptId && payment.isPending)) return <Spinner style={styles.center} />;
 
   const card = channels.data?.channels.find((c) => c.code === (p?.channel ?? intent.channel));
   return (
@@ -114,7 +125,7 @@ function Pay({ order }: { order: Order }) {
       {channels.data?.testMode ? <FormMessage tone="info" text={t('pay.testMode')} /> : null}
       {p && !changing ? (
         <Attempt order={order} payment={p} kind={card?.kind ?? 'PUSH'} channelName={card?.name ?? p.channel} redirectUrl={intent.redirectUrl ?? null}
-          busy={busy} onAgain={() => void start(p.channel, p.msisdn ?? undefined)} onChange={() => setChanging(true)} />
+          testMode={!!channels.data?.testMode} busy={busy} onAgain={() => void start(p.channel, p.msisdn ?? undefined)} onChange={() => setChanging(true)} />
       ) : busy && !changing ? (
         <View style={[styles.center, { gap: space.sm }]}>
           <Spinner />
@@ -219,12 +230,14 @@ function useSecondsLeft(iso: string | null | undefined): number | null {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function Attempt({ order, payment, kind, channelName, redirectUrl, busy, onAgain, onChange }: {
+function Attempt({ order, payment, kind, channelName, redirectUrl, testMode, busy, onAgain, onChange }: {
   order: Order;
   payment: Payment;
   kind: string;
   channelName: string;
   redirectUrl: string | null;
+  /** The fake provider: nothing is sent to any phone. */
+  testMode: boolean;
   busy: boolean;
   onAgain: () => void;
   onChange: () => void;
@@ -272,8 +285,9 @@ function Attempt({ order, payment, kind, channelName, redirectUrl, busy, onAgain
     const expired = payment.status === 'EXPIRED';
     return (
       <View style={{ gap: space.md }}>
-        <Result icon="close" tone={colors.danger} title={expired ? t('pay.expiredTitle') : t('pay.failedTitle')} body={t('pay.failedBody')}
-          detail={payment.message ?? undefined} />
+        <Result icon="close" tone={colors.danger} title={expired ? t('pay.expiredTitle') : t('pay.failedTitle')} body={t(expired ? 'pay.expiredBody' : 'pay.failedBody')}
+          detail={expired ? undefined : payment.message ?? undefined} />
+        {expired ? <Button kind="soft" label={t('pay.checkNow')} onPress={() => void check()} loading={checking} testID="pay-check" /> : null}
         <Button label={t('pay.tryAgain')} onPress={onAgain} loading={busy} testID="pay-again" />
         <Button kind="secondary" label={t('pay.change')} onPress={onChange} disabled={busy} testID="pay-change" />
       </View>
@@ -316,9 +330,10 @@ function Attempt({ order, payment, kind, channelName, redirectUrl, busy, onAgain
   return (
     <View style={{ gap: space.md }}>
       <Result icon="phone" tone={colors.primary} waiting
-        title={confirming ? t('pay.pushConfirming') : t('pay.pushTitle')}
-        body={t('pay.pushBody', { network: channelName, phone: payment.msisdn ? localPhone(payment.msisdn) : '', amount: formatTzs(payment.amountTzs) })}
+        title={confirming ? t('pay.pushConfirming') : testMode ? t('pay.pushTestTitle') : t('pay.pushTitle')}
+        body={t(testMode ? 'pay.pushTestBody' : 'pay.pushBody', { network: channelName, phone: payment.msisdn ? localPhone(payment.msisdn) : '', amount: formatTzs(payment.amountTzs) })}
         detail={left !== null && !confirming ? (left > 0 ? t('pay.pushLeft', { time: clock(left) }) : t('pay.pushNoAnswer')) : undefined} />
+      <Button kind="soft" label={t('pay.checkNow')} onPress={() => void check()} loading={checking} testID="pay-check" />
       <Button kind="secondary" label={sinceSent ? t('pay.sendAgainIn', { count: sinceSent }) : t('pay.sendAgain')} onPress={onAgain}
         loading={busy} disabled={!!sinceSent} testID="pay-again" />
       <Button kind="tertiary" label={t('pay.otherNumber')} onPress={onChange} testID="pay-change" />

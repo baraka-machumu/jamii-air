@@ -203,7 +203,7 @@ HTTPS request (Q-G10).
 
 ### 6.1 Before the real gateway is used on UAT
 
-- [ ] Kidili's own gateway credentials and keys received; none of the ordering platform's reused
+- [x] Credentials and keys in place. UAT: the ordering platform's, accepted by the owner (D-25, 2026-12-02; the risk is in 13 §4.2). **Before production: Kidili's own**, none of the ordering platform's
 - [ ] Our callback public key given to the gateway team with its `kid`; the private key only on the host, 0400
 - [x] Envelope tests pass against PHP-made packets both ways (2026-11-23, tracker P2.1)
 - [x] The gateway stand-in e2e suite passes, including forged, replayed, duplicate and mismatched callbacks (2026-11-23, `payments-gateway.e2e-spec.ts`)

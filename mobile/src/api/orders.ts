@@ -14,6 +14,7 @@ export type Order = components['schemas']['Order'];
 export type OrderCard = components['schemas']['OrderCard'];
 export type OrderEvent = components['schemas']['OrderEvent'];
 export type Payment = components['schemas']['Payment'];
+export type PaymentCard = components['schemas']['PaymentCard'];
 export type PaymentChannel = components['schemas']['PaymentChannel'];
 export type ChannelCode = PaymentChannel['code'];
 export type CheckoutBody = components['schemas']['CheckoutDto'];
@@ -46,6 +47,7 @@ export const handoverKey = (id: string) => ['orders', 'handover', id] as const;
 export const locationKey = (id: string) => ['orders', 'location', id] as const;
 export const paymentKey = (id: string) => ['payments', id] as const;
 export const channelsKey = ['payments', 'channels'] as const;
+export const paymentListKey = ['payments', 'list'] as const;
 
 /** A key for a retry-safe POST (TRD API-08): the same key returns the same result. */
 export function newKey(prefix: string): string {
@@ -105,6 +107,7 @@ export async function startPayment(queryClient: QueryClient, orderId: string, ch
     params: { path: { id: orderId } }, body: { channel, ...(msisdn && { msisdn }) }, headers: { 'Idempotency-Key': key },
   }));
   queryClient.setQueryData(paymentKey(payment.id), payment);
+  void queryClient.invalidateQueries({ queryKey: paymentListKey });
   return payment;
 }
 
@@ -115,6 +118,30 @@ export function usePayment(id: string | null | undefined) {
     queryFn: ({ signal }) => call(api.GET('/api/v1/payments/{id}', { params: { path: { id: id! } }, signal })),
     enabled: !!id,
     refetchInterval: (query) => (query.state.data && !OPEN_ATTEMPT.has(query.state.data.status) ? false : PAYMENT_POLL_MS),
+  });
+}
+
+/** Payment history: my payments, or the money my shop received; `status` is a comma-separated filter. */
+export function usePayments(role: 'buyer' | 'seller', { status = null, orderId }: { status?: string | null; orderId?: string } = {}) {
+  return useInfiniteQuery({
+    queryKey: [...paymentListKey, role, status, orderId ?? null],
+    queryFn: ({ pageParam, signal }) => call(api.GET('/api/v1/payments', {
+      params: { query: { role, status: status ?? undefined, orderId, cursor: pageParam, limit: 20 } }, signal,
+    })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
+
+/** The newest attempt of an order, so the pay screen carries on with it after the app was closed. */
+export function useLatestPayment(orderId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...paymentListKey, 'latest', orderId],
+    queryFn: ({ signal }) => call(api.GET('/api/v1/payments', { params: { query: { role: 'buyer', orderId, limit: 1 } }, signal })),
+    select: (page) => page.items[0] ?? null,
+    enabled,
+    gcTime: 0,
+    retry: 1,
   });
 }
 
@@ -183,6 +210,7 @@ export function refreshOrder(queryClient: QueryClient, id: string): void {
   void queryClient.invalidateQueries({ queryKey: orderEventsKey(id) });
   void queryClient.invalidateQueries({ queryKey: handoverKey(id) });
   void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] });
+  void queryClient.invalidateQueries({ queryKey: paymentListKey });
 }
 
 function saveOrder(queryClient: QueryClient, order: Order): Order {

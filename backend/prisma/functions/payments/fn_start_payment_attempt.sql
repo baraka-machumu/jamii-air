@@ -5,6 +5,8 @@
 -- the answer (fn_record_attempt_sent / _failed). Refusals:
 --   JA404 ORDER_NOT_FOUND (not theirs); JA409 ALREADY_PAID; JA409 ORDER_NOT_AWAITING_PAYMENT
 --   (cancelled, or past its deadline); JA409 PAYMENT_NOT_READY (the bill is not ISSUED);
+--   JA409 PAYMENT_BEING_CHECKED — money already moved for this order and Kidili is checking it (HELD):
+--   paying again could charge the buyer twice;
 --   JA409 PAYMENT_IN_PROGRESS — one live push or card attempt at a time: one younger than
 --   p_wait_seconds makes the new one wait (DETAIL: the seconds left); an older one is SUPERSEDED,
 --   and a success that still arrives for it settles the order (fn__settle_success);
@@ -65,6 +67,9 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'ALREADY_PAID';
   ELSIF o.status <> 'AWAITING_PAYMENT' OR o.payment_due_at <= now() THEN
     RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'ORDER_NOT_AWAITING_PAYMENT';
+  END IF;
+  IF fn__payment_held(o.id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'PAYMENT_BEING_CHECKED';
   END IF;
   SELECT x.* INTO b FROM payment_bills x WHERE x.order_id = o.id;
   IF b.status <> 'ISSUED' OR (p_channel = 'QR' AND b.qr_payload IS NULL) THEN

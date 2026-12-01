@@ -3,11 +3,18 @@
 // sealed G1, paying sends a real G3, and callbacks come in encrypted and signed over HTTP. Push
 // success, failure and duplicate; forged, replayed, wrong-address and broken callbacks; wrong amount
 // and wrong merchant held for the portal, which resolves one; an unknown bill; card settled by G5.
+// Mixx by Yas from the prompt to the WebSocket: the callback pays the order and both people's apps hear
+// it live. A push the gateway did not answer stays waiting. A card page left for another channel and
+// paid anyway is found. The payment history (GET /payments) for the buyer and the seller.
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
+import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { gatewayCallback, type StandIn, standInEnv, startGatewayStandIn } from './gateway-stand-in.js';
-import { adminSession, approvedSeller, as, createApp, listProduct, phone, registerUser, type TestUser } from './support.js';
+import { PaymentEngine } from '../src/modules/payments/payment-engine.js';
+import { adminSession, approvedSeller, as, backdate, createApp, expectConforms, listProduct, openApiDocument, phone, registerUser, type TestUser, waitFor } from './support.js';
 
 describe('Payments through the real adapter and the gateway stand-in (e2e)', () => {
   let app: INestApplication<App>;
@@ -21,12 +28,29 @@ describe('Payments through the real adapter and the gateway stand-in (e2e)', () 
     gw = await startGatewayStandIn();
     Object.assign(process.env, standInEnv(gw.url));
     app = await createApp();
+    await app.listen(0);
     admin = await adminSession(app, 'MODERATOR');
     seller = await approvedSeller(app, admin);
     optionId = (await listProduct(app, seller, { priceTzs: 21000, options: [{ label: 'One size', stock: 50 }] })).optionIds[0];
   });
 
+  const sockets: Socket[] = [];
+  /** A socket for the user that keeps every event it receives. */
+  async function listen(user: TestUser): Promise<{ name: string; payload: Record<string, unknown> }[]> {
+    const base = `http://127.0.0.1:${((app.getHttpServer() as unknown as Server).address() as AddressInfo).port}`;
+    const socket = io(base, { path: '/api/v1/socket', transports: ['websocket'], auth: { token: user.accessToken }, reconnection: false, forceNew: true });
+    sockets.push(socket);
+    const events: { name: string; payload: Record<string, unknown> }[] = [];
+    socket.onAny((name: string, payload: Record<string, unknown>) => events.push({ name, payload }));
+    await new Promise<void>((resolve, reject) => {
+      socket.on('connect', () => setTimeout(resolve, 150));
+      socket.on('connect_error', reject);
+    });
+    return events;
+  }
+
   afterAll(async () => {
+    for (const s of sockets) s.disconnect();
     await app.close();
     await gw.close();
   });
@@ -68,6 +92,61 @@ describe('Payments through the real adapter and the gateway stand-in (e2e)', () 
     expect((await callback(again.packet, again.signature).expect(200)).body).toEqual({ success: true, status: 'duplicate' });
     expect((await as(app, buyer).get(`/api/v1/payments/${pay.id}`).expect(200)).body.status).toBe('SUCCEEDED');
     expect((await as(app, buyer).get(`/api/v1/orders/${order.id}`).expect(200)).body.status).toBe('PAID');
+  });
+
+  it('Mixx by Yas: the prompt goes out, the signed callback pays the order, and both apps hear it on the WebSocket; then the history', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const buyerEvents = await listen(buyer);
+    const sellerEvents = await listen(seller);
+    const pay = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MIXX', msisdn: '0714123456' }).expect(201)).body;
+    expect(gw.received.at(-1)).toMatchObject({ path: '/bills/push-request-other-fsp', signatureOk: true, checksumOk: true,
+      body: { push_type: 1, psp: 'Tigo', msisdn: '255714123456', jamii_srv_bill_ref: gatewayRef } });
+    // The prompt is on the phone: the order cannot be cancelled under it.
+    expect((await as(app, buyer).post(`/api/v1/orders/${order.id}/cancel`).expect(409)).body.error.code).toBe('PAYMENT_IN_PROGRESS');
+
+    const data = success(order, gatewayRef);
+    const cb = gatewayCallback(data);
+    await callback(cb.packet, cb.signature).expect(200);
+    const heard = (events: { name: string; payload: Record<string, unknown> }[], name: string, match: object) =>
+      waitFor(async () => events.find((e) => e.name === name && Object.entries(match).every(([k, v]) => e.payload[k] === v)) ?? null);
+    await heard(buyerEvents, 'payment.updated', { attemptId: pay.id, status: 'SUCCEEDED' });
+    await heard(buyerEvents, 'order.updated', { orderId: order.id, status: 'PAID' });
+    await heard(sellerEvents, 'order.updated', { orderId: order.id, status: 'PAID' });
+
+    const doc = await openApiDocument(app);
+    const mine = (await as(app, buyer).get('/api/v1/payments?role=buyer').expect(200)).body;
+    expectConforms(doc, 'PaymentPage', mine);
+    expect(mine.items).toHaveLength(1);
+    expect(mine.items[0]).toMatchObject({ id: pay.id, channel: 'MIXX', channelName: 'Mixx by Yas', kind: 'PUSH', status: 'SUCCEEDED', amountTzs: 21000,
+      msisdn: '255714123456', receipt: data.paymentRefNno, billReference: order.bill.reference, orderStatus: 'PAID' });
+    expect((await as(app, buyer).get(`/api/v1/payments?role=buyer&status=FAILED&orderId=${order.id}`).expect(200)).body.items).toEqual([]);
+    const received = (await as(app, seller).get('/api/v1/payments?role=seller').expect(200)).body;
+    expectConforms(doc, 'PaymentPage', received);
+    expect(received.items[0]).toMatchObject({ id: pay.id, msisdn: null, buyer: { id: buyer.id } });
+    expect((await as(app, buyer).get('/api/v1/payments?role=seller').expect(403)).body.error.code).toBe('NOT_A_SELLER');
+    expect((await as(app, buyer).get('/api/v1/payments?role=buyer&status=NOPE').expect(400)).body.error.code).toBe('INVALID_FILTER');
+  });
+
+  it('a push the gateway did not answer is waited for, not failed, so no second prompt can double charge; its callback pays', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    gw.queue('/bills/push-request-other-fsp', { status: 504, body: 'Gateway timeout' });
+    const pay = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MIXX' }).expect(201)).body;
+    expect(pay).toMatchObject({ status: 'SENT', message: expect.stringContaining('PIN prompt') });
+    expect((await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MPESA' }).expect(409)).body.error.code).toBe('PAYMENT_IN_PROGRESS');
+    const cb = gatewayCallback(success(order, gatewayRef));
+    await callback(cb.packet, cb.signature).expect(200);
+    expect((await as(app, buyer).get(`/api/v1/payments/${pay.id}`).expect(200)).body).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });
+  });
+
+  it('a card page left for another channel and paid anyway is found by the sweep', async () => {
+    const { buyer, order, gatewayRef } = await orderFor();
+    const card = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'CARD' }).expect(201)).body;
+    await backdate(`UPDATE payment_attempts SET created_at = now() - interval '2 minutes' WHERE id = $1`, [card.id]);
+    await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MIXX' }).expect(201);
+    expect((await as(app, buyer).get(`/api/v1/payments/${card.id}`).expect(200)).body.status).toBe('SUPERSEDED');
+    gw.pay(gatewayRef);
+    await app.get(PaymentEngine, { strict: false }).sweepAttempts(500);
+    expect((await as(app, buyer).get(`/api/v1/payments/${card.id}`).expect(200)).body).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });
   });
 
   it('a failure callback fails the attempt; a refused push shows the gateway’s words', async () => {
@@ -124,7 +203,7 @@ describe('Payments through the real adapter and the gateway stand-in (e2e)', () 
     const { buyer, order, gatewayRef } = await orderFor();
     const card = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'CARD' }).expect(201)).body;
     expect(card).toMatchObject({ status: 'SENT', redirectUrl: `https://card.example.test/pay/${gatewayRef}` });
-    expect(String(gw.received.find((r) => r.path === '/ecom/payments/card_network')!.body.eco_returnUrl).endsWith(`/api/v1/pay/return?a=${card.id}`)).toBe(true);
+    expect(String(gw.received.findLast((r) => r.path === '/ecom/payments/card_network')!.body.eco_returnUrl).endsWith(`/api/v1/pay/return?a=${card.id}`)).toBe(true);
     expect((await as(app, buyer).post(`/api/v1/payments/${card.id}/check`).expect(200)).body.status).toBe('SENT');
     gw.pay(gatewayRef);
     expect((await as(app, buyer).post(`/api/v1/payments/${card.id}/check`).expect(200)).body).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });

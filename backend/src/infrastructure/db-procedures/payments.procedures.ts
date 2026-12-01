@@ -4,6 +4,7 @@ import { expirePaymentAttempt } from '../../generated/prisma/sql/expirePaymentAt
 import { expireUnpaidOrder } from '../../generated/prisma/sql/expireUnpaidOrder.js';
 import { getAttemptContext } from '../../generated/prisma/sql/getAttemptContext.js';
 import { getBillToIssue } from '../../generated/prisma/sql/getBillToIssue.js';
+import { getPayments } from '../../generated/prisma/sql/getPayments.js';
 import { getPaymentAttempt } from '../../generated/prisma/sql/getPaymentAttempt.js';
 import { listPaymentWork } from '../../generated/prisma/sql/listPaymentWork.js';
 import { recordAttemptFailed } from '../../generated/prisma/sql/recordAttemptFailed.js';
@@ -12,9 +13,11 @@ import { recordBillFailed } from '../../generated/prisma/sql/recordBillFailed.js
 import { recordBillIssued } from '../../generated/prisma/sql/recordBillIssued.js';
 import { retryBill } from '../../generated/prisma/sql/retryBill.js';
 import { startPaymentAttempt } from '../../generated/prisma/sql/startPaymentAttempt.js';
+import type { Cursor } from '../../common/pagination/cursor.js';
 import { ProcedureRunner } from './procedure-runner.js';
 
 export type PaymentAttemptRow = getPaymentAttempt.Result;
+export type PaymentListRow = getPayments.Result;
 export type AttemptContextRow = getAttemptContext.Result;
 export type BillToIssueRow = getBillToIssue.Result;
 export type PaymentResultRow = applyPaymentResult.Result;
@@ -100,6 +103,12 @@ export class PaymentsProcedures {
 
   attempt(viewerId: string, attemptId: string) {
     return this.db.one('fn_get_payment_attempt', getPaymentAttempt(viewerId, attemptId));
+  }
+
+  /** Payment history: the buyer's own, or the money a shop received. */
+  list(viewerId: string, role: 'BUYER' | 'SELLER', statuses: string[] | null, orderId: string | null, cursor: Cursor | undefined, limit: number) {
+    return this.db.rows('fn_get_payments', getPayments(viewerId, role, statuses ? JSON.stringify(statuses) : null, orderId,
+      cursor?.time ?? null, cursor?.id ?? null, limit));
   }
 
   /** For the API and worker only (no viewer): what calling the gateway about an attempt needs. */

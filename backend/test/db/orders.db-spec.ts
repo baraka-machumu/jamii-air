@@ -265,6 +265,75 @@ describe('payments (design §5.3, §6.3, §6.4; SP-04, SP-05, SP-07)', () => {
     expect(await one('SELECT action FROM moderation_actions WHERE target_order_id = $1', [p.orderId], owner)).toEqual({ action: 'RESOLVE_PAYMENT' });
   });
 
+  it('a HELD payment stops a second charge, a cancel, the deadline and a G5 that would go round the admin', async () => {
+    const p = await placed();
+    const a = await startPay(p.buyer.id, p.orderId);
+    await sent(a.attempt_id);
+    await result({ billRef: p.bill.reference, amount: 1, merchant: p.seller.lipa });
+    await expectJa(startPay(p.buyer.id, p.orderId, 'AIRTEL'), 'JA409', 'PAYMENT_BEING_CHECKED');
+    await expectJa(startPay(p.buyer.id, p.orderId, 'QR'), 'JA409', 'PAYMENT_BEING_CHECKED');
+    await expectJa(one('SELECT * FROM fn_cancel_unpaid_order($1, $2)', [p.buyer.id, p.orderId]), 'JA409', 'PAYMENT_BEING_CHECKED');
+    await expectJa(place(p.buyer.id, p.seller.id), 'JA409', 'PAYMENT_BEING_CHECKED');
+
+    const g5 = await result({ source: 'STATUS_QUERY', ref: `G5-${randomBytes(4).toString('hex')}`, billRef: p.bill.reference, amount: null, merchant: null });
+    expect(g5).toMatchObject({ processing: 'NO_CHANGE', order_status: 'AWAITING_PAYMENT' });
+
+    await backdate(`UPDATE orders SET payment_due_at = now() - interval '1 minute' WHERE id = $1`, [p.orderId]);
+    expect((await q(`SELECT * FROM fn_list_payment_work('ORDERS', 500)`)).map((r) => r.id)).not.toContain(p.orderId);
+    expect(await one('SELECT * FROM fn_expire_unpaid_order($1)', [p.orderId])).toMatchObject({ cancelled: false });
+    const admin = await createAdmin();
+    await one('SELECT * FROM fn_admin_resolve_payment($1, $2, false, $3, $4, $5)', [admin, a.attempt_id, 'Nothing on the statement', codeHash('1'), SEAL]);
+    expect(await one('SELECT * FROM fn_expire_unpaid_order($1)', [p.orderId])).toMatchObject({ cancelled: true });
+  });
+
+  it('a prompt on the phone stops the cancel; an attempt the API never finished expires; an abandoned card page is still asked about', async () => {
+    const p = await placed();
+    const push = await startPay(p.buyer.id, p.orderId);
+    await expectJa(one('SELECT * FROM fn_cancel_unpaid_order($1, $2)', [p.buyer.id, p.orderId]), 'JA409', 'PAYMENT_IN_PROGRESS');
+    await backdate(`UPDATE payment_attempts SET created_at = now() - interval '3 minutes' WHERE id = $1`, [push.attempt_id]);
+    expect((await q(`SELECT * FROM fn_list_payment_work('ATTEMPTS', 500)`)).map((r) => r.id)).toContain(push.attempt_id);
+    expect(await one('SELECT * FROM fn_expire_payment_attempt($1)', [push.attempt_id])).toMatchObject({ changed: true, status: 'EXPIRED' });
+
+    const card = await startPay(p.buyer.id, p.orderId, 'CARD');
+    await sent(card.attempt_id, 1800);
+    await backdate(`UPDATE payment_attempts SET created_at = now() - interval '2 minutes' WHERE id = $1`, [card.attempt_id]);
+    await startPay(p.buyer.id, p.orderId, 'QR');
+    const again = await startPay(p.buyer.id, p.orderId, 'MIXX');
+    expect((await one('SELECT status FROM payment_attempts WHERE id = $1', [card.attempt_id], owner)).status).toBe('SUPERSEDED');
+    const work = (await q(`SELECT * FROM fn_list_payment_work('ATTEMPTS', 500)`)).find((r) => r.id === card.attempt_id);
+    expect(work).toMatchObject({ channel: 'CARD', due_at: null });
+    await backdate(`UPDATE orders SET payment_due_at = now() - interval '1 minute' WHERE id = $1`, [p.orderId]);
+    expect((await q(`SELECT * FROM fn_list_payment_work('ORDERS', 500)`)).find((r) => r.id === p.orderId)).toMatchObject({ channel: 'CARD' });
+    expect(await result({ source: 'STATUS_QUERY', ref: `G5-${randomBytes(4).toString('hex')}`, billRef: p.bill.reference, attempt: card.attempt_id,
+      amount: null, merchant: null })).toMatchObject({ processing: 'APPLIED', order_status: 'PAID' });
+    expect((await one('SELECT status FROM payment_attempts WHERE id = $1', [again.attempt_id], owner)).status).toBe('SUPERSEDED');
+  });
+
+  it('payment history: the buyer sees every attempt, the seller the money received, nobody else anything', async () => {
+    const p = await placed();
+    const failed = await startPay(p.buyer.id, p.orderId, 'AIRTEL');
+    await one(`SELECT * FROM fn_record_attempt_failed($1, 'Invalid MSISDN format', NULL)`, [failed.attempt_id]);
+    const paid = await startPay(p.buyer.id, p.orderId, 'MIXX');
+    await sent(paid.attempt_id);
+    expect(await q(`SELECT * FROM fn_get_payments($1, 'SELLER')`, [p.seller.id])).toEqual([]);
+    const ref = `cb-${randomBytes(4).toString('hex')}`;
+    await result({ ref, billRef: p.bill.reference, amount: Number(p.bill.amount_tzs), merchant: p.seller.lipa });
+
+    const mine = await q(`SELECT * FROM fn_get_payments($1, 'BUYER')`, [p.buyer.id]);
+    expect(mine.map((r) => [r.channel, r.status])).toEqual([['MIXX', 'SUCCEEDED'], ['AIRTEL', 'FAILED']]);
+    expect(mine[0]).toMatchObject({ order_id: p.orderId, receipt: ref, bill_reference: p.bill.reference, msisdn: MSISDN, order_status: 'PAID', buyer: null });
+    expect(mine[1]).toMatchObject({ gateway_message: 'Invalid MSISDN format', receipt: null });
+    expect(await q(`SELECT * FROM fn_get_payments($1, 'BUYER', ARRAY['FAILED']::payment_attempt_status[], $2)`, [p.buyer.id, p.orderId])).toHaveLength(1);
+
+    const received = await q(`SELECT * FROM fn_get_payments($1, 'SELLER')`, [p.seller.id]);
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({ attempt_id: paid.attempt_id, msisdn: null, gateway_message: null, receipt: ref });
+    expect(received[0].buyer).toMatchObject({ id: p.buyer.id });
+    expect(await q(`SELECT * FROM fn_get_payments($1, 'BUYER')`, [p.seller.id])).toEqual([]);
+    await expectJa(q(`SELECT * FROM fn_get_payments($1, 'SELLER')`, [p.buyer.id]), 'JA403', 'NOT_A_SELLER');
+    await expectJa(q(`SELECT * FROM fn_get_payments($1, 'ADMIN')`, [p.buyer.id]), 'JA400', 'VALIDATION_FAILED');
+  });
+
   it('a failure fails the attempt and keeps the order open; an unknown bill is recorded unmatched', async () => {
     const p = await placed();
     const a = await startPay(p.buyer.id, p.orderId);

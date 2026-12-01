@@ -36,7 +36,9 @@ export class PaymentCallbackController {
   ) {}
 
   @Post('payments/callback')
-  @Throttle({ default: { limit: 60, ttl: MINUTE } }) // its own limit per source address (SP-03)
+  // Its own limit per source address (SP-03). Every buyer's callback comes from the gateway's one or two
+  // addresses, so it is sized for all payments together: a 429 here is a paid order nobody hears of.
+  @Throttle({ default: { limit: 1200, ttl: MINUTE } })
   async callback(@Req() req: Request, @Res() res: Response): Promise<void> {
     const ip = req.ip ?? req.socket.remoteAddress ?? '';
     try {

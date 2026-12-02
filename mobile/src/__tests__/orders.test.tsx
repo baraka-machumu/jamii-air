@@ -8,7 +8,7 @@
 // agent's invitations and a delivery closed with the buyer's code; adding a delivery agent.
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Share } from 'react-native';
 import { notificationPath } from '@/api/notifications';
 import { tokenStore } from '@/auth/tokenStore';
 import { closeSheet } from '@/components/Sheet';
@@ -109,6 +109,7 @@ let state: {
   agentShops: object[];
   history: ReturnType<typeof paymentCard>[];
   testMode: boolean;
+  sales: object;
 };
 
 function api() {
@@ -136,8 +137,11 @@ function api() {
     if (p === '/api/v1/orders' && req.method === 'GET') {
       return json(200, { items: [{ id: 'or1', number: 1001, status: state.order.status, fulfilment: state.order.fulfilment, flags: state.order.flags,
         totalTzs: 48000, itemCount: 1, firstItem: { name: 'Kitenge dress', optionLabel: 'S', cover: null, quantity: 1 }, shop: state.order.shop,
-        buyer: state.order.buyer, deliveryStatus: state.order.delivery.status, createdAt: AT }], nextCursor: null });
+        buyer: state.order.buyer, deliveryStatus: state.order.delivery.status, createdAt: AT, paidAt: state.order.paidAt,
+        paidChannel: state.order.paidAt ? 'MIXX' : null, paidChannelName: state.order.paidAt ? 'Mixx by Yas' : null }], nextCursor: null });
     }
+    if (p === '/api/v1/orders/or1/receipt-link') return json(200, { path: '/api/v1/receipts/abc.def', expiresAt: inMinutes(10) });
+    if (p === '/api/v1/me/sales') return json(200, state.sales);
     if (p === '/api/v1/orders/or1') return json(200, state.order);
     if (p === '/api/v1/orders/or1/events') {
       const after = Number(/after=(\d+)/.exec(req.url)?.[1] ?? 0);
@@ -170,7 +174,7 @@ beforeEach(async () => {
   state = {
     lines: [], order: order(), payments: [payment()], events: [event(1, 'ORDER', 'AWAITING_PAYMENT', { actor: 'BUYER' })],
     seller: { isSeller: false, shop: null, application: null }, handover: () => ({ result: 'DELIVERED', triesLeft: null }), agentShops: [],
-    history: [], testMode: false,
+    history: [], testMode: false, sales: {},
   };
   api();
   await tokenStore.set('refresh-0-xxxxxxxxxxxxxxxx');
@@ -226,7 +230,7 @@ describe('Payments (§16.13)', () => {
     state.history = [paymentCard({ status: 'SUCCEEDED', receipt: 'PAY-77XK', msisdn: null, buyer: juma })];
     renderRouter(routes, { initialUrl: '/my-shop' });
     fireEvent.press(await screen.findByTestId('shop-payments'));
-    expect(await screen.findByText('Mixx by Yas · #1001 · @juma')).toBeTruthy();
+    expect(await screen.findByText('Mixx by Yas · #1001 · Juma')).toBeTruthy();
     expect(sent('GET', '/api/v1/payments')[0]!.url).toContain('role=seller');
   });
 });
@@ -552,5 +556,107 @@ describe('Links, notifications and the QR code', () => {
     const { d, side } = qrPath('KDL-1001');
     expect(side).toBe(21 + 8);
     expect(d.startsWith('M4 4h1v1h-1z')).toBe(true); // the finder pattern's corner
+  });
+});
+
+describe('Receipts, sales and transactions (K6 P8)', () => {
+  const paidOrder = () => order({ status: 'PAID', paidAt: AT, bill: { status: 'PAID', reference: 'KDL-1001', qrPayload: null, amountTzs: 48000 } });
+
+  it('a paid order opens its receipt; Download asks for a link and opens it; Share sends the text', async () => {
+    state.order = paidOrder();
+    state.history = [paymentCard({ status: 'SUCCEEDED', receipt: 'AZM77', orderStatus: 'PAID', settledAt: AT })];
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    renderRouter(routes, { initialUrl: '/order/or1' });
+    fireEvent.press(await screen.findByTestId('order-receipt'));
+    expect(await screen.findByTestId('receipt')).toBeTruthy();
+    expect(screen.getByText('KDL-1001')).toBeTruthy();
+    expect(screen.getByText('Amina (@amina)')).toBeTruthy();
+    expect(screen.getByText('AZM77')).toBeTruthy();
+    expect(screen.getByText('0714 •••456')).toBeTruthy();
+    expect(screen.getByTestId('receipt-total')).toHaveTextContent('TSh 48,000');
+    expect(sent('GET', '/api/v1/payments')[0]!.url).toContain('status=SUCCEEDED');
+
+    fireEvent.press(screen.getByTestId('receipt-download'));
+    await waitFor(() => expect(Linking.openURL).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/receipts\/abc\.def$/)));
+    expect(sent('POST', '/api/v1/orders/or1/receipt-link')[0]!.body).toEqual({ lang: 'en' });
+
+    fireEvent.press(screen.getByTestId('receipt-share'));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Kidili receipt KDL-1001') }));
+    const message = (share.mock.calls[0]![0] as { message: string }).message;
+    expect(message).toContain('1 × Kitenge dress (S): TSh 45,000');
+    expect(message).toContain('Total: TSh 48,000');
+  });
+
+  it('an unpaid order has no receipt yet', async () => {
+    renderRouter(routes, { initialUrl: '/order/or1/receipt' });
+    expect(await screen.findByText('The receipt is ready once the order is paid.')).toBeTruthy();
+    expect(sent('POST', '/api/v1/orders/or1/receipt-link')).toHaveLength(0);
+  });
+
+  it('a paid payment opens its receipt', async () => {
+    state.order = paidOrder();
+    state.history = [paymentCard({ status: 'SUCCEEDED', receipt: 'AZM77', orderStatus: 'PAID', settledAt: AT })];
+    renderRouter(routes, { initialUrl: '/payments' });
+    fireEvent.press(await screen.findByTestId('payment-pa1'));
+    fireEvent.press(await screen.findByTestId('payment-receipt'));
+    expect(await screen.findByTestId('receipt')).toBeTruthy();
+  });
+
+  it('My orders shows where the delivery is', async () => {
+    state.order = order({ status: 'SENT', paidAt: AT, delivery: { ...order().delivery, status: 'COLLECTED' } });
+    renderRouter(routes, { initialUrl: '/orders' });
+    expect(await screen.findByText('On the way · Collected from the shop')).toBeTruthy();
+  });
+
+  it('Transactions: an unpaid order shows at once with the buyer name; filters go to the API', async () => {
+    state.seller = approved;
+    state.order = order({ myRole: 'SELLER', bill: null, buyer: juma });
+    renderRouter(routes, { initialUrl: '/my-shop' });
+    fireEvent.press(await screen.findByTestId('shop-transactions'));
+    expect(await screen.findByText('#1001 · Juma')).toBeTruthy();
+    expect(within(screen.getByTestId('order-or1')).getByText('Waiting for payment')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('transactions-waiting'));
+    await waitFor(() => expect(sent('GET', '/api/v1/orders').some((r) => r.url.includes('status=AWAITING_PAYMENT'))).toBe(true));
+
+    // The seller's order page says not to send anything yet.
+    fireEvent.press(await screen.findByTestId('order-or1'));
+    expect(await screen.findByTestId('order-seller-unpaid')).toBeTruthy();
+  });
+
+  it('Transactions for one day, and paid ones say how', async () => {
+    state.seller = approved;
+    state.order = order({ myRole: 'SELLER', status: 'PAID', paidAt: AT, bill: null, buyer: juma });
+    renderRouter(routes, { initialUrl: '/shop-transactions?from=2026-11-23&to=2026-11-23' });
+    expect(await screen.findByText('Paid · Paid with Mixx by Yas')).toBeTruthy();
+    const url = sent('GET', '/api/v1/orders')[0]!.url;
+    expect(url).toContain('role=seller');
+    expect(url).toContain('from=2026-11-23');
+    expect(url).toContain('to=2026-11-23');
+    fireEvent.press(screen.getByTestId('transactions-all-days'));
+    await waitFor(() => expect(sent('GET', '/api/v1/orders').some((r) => !r.url.includes('from='))).toBe(true));
+  });
+
+  it('Sales summary: the money and orders for 7 days; Today asks again; a day opens its transactions', async () => {
+    state.seller = approved;
+    const day = (d: string, receivedTzs: number, ordersPaid: number, ordersPlaced: number) =>
+      ({ day: d, receivedTzs, ordersPaid, ordersPlaced, payments: ordersPaid, ordersCancelled: 0, ordersDelivered: 0 });
+    state.sales = { from: '2026-11-17', to: '2026-11-23',
+      totals: { receivedTzs: 96000, ordersPaid: 2, ordersPlaced: 3, payments: 2, ordersCancelled: 1, ordersDelivered: 1 },
+      days: [day('2026-11-23', 48000, 1, 2), day('2026-11-22', 0, 0, 0), day('2026-11-21', 48000, 1, 1)] };
+    renderRouter(routes, { initialUrl: '/my-shop' });
+    fireEvent.press(await screen.findByTestId('shop-sales'));
+    expect(await screen.findByTestId('sales-received')).toHaveTextContent('TSh 96,000');
+    expect(within(screen.getByTestId('sales-placed')).getByText('3')).toBeTruthy();
+    expect(screen.getByText('1 paid · 2 placed')).toBeTruthy();
+    expect(screen.getByText('No orders')).toBeTruthy();
+    expect(sent('GET', '/api/v1/me/sales')[0]!.url).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+
+    fireEvent.press(screen.getByTestId('sales-range-today'));
+    await waitFor(() => expect(sent('GET', '/api/v1/me/sales').length).toBeGreaterThan(1));
+    const today = /from=([\d-]+)&to=([\d-]+)/.exec(sent('GET', '/api/v1/me/sales').at(-1)!.url)!;
+    expect(today[1]).toBe(today[2]);
+
+    fireEvent.press(await screen.findByTestId('sales-day-2026-11-23'));
+    await waitFor(() => expect(sent('GET', '/api/v1/orders').some((r) => r.url.includes('from=2026-11-23') && r.url.includes('to=2026-11-23'))).toBe(true));
   });
 });

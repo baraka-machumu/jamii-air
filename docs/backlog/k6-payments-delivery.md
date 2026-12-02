@@ -135,6 +135,21 @@ The owner ordered on UAT with Mixx by Yas and got no prompt, and could not see a
 | P7.10 | Buyers stuck on *A payment is already waiting on your phone* (owner, 2026-12-02): the same checkout again returns the unpaid order so the prompt can be sent again; **Send again** after 15 s, not 60 s | S | db · api · mobile | UAT | P7.7 | Design §5.2, §5.3. Migration `k_payment_resend` (functions only); db orders 24, e2e 13, app orders 28. On UAT 2026-12-02 (`16e5046`, EAS Update 2551e3bc) |
 | P7.9 | Payment settings in the portal (owner, 2026-12-02): callback addresses, refused-callback list with Allow, gateway and PIN waits; G7 reads production's camelCase (F16) | M | db · api · portal | Review | P7.7 | Schema §33, App Flow §15.10, doc 13 §6. db 24 (admin, authz), e2e 9 (payments), portal 136 |
 
+## P8 — Receipts, sales summary and transactions (owner, 2026-12-02)
+
+The owner: *a buyer should have a page for payment history and delivery status, and print a receipt
+from an order or payment; a merchant should have a summary per day and by date, and a transaction list
+showing every payment or order as it is placed, their own only, with the buyer's name.* Answers the
+same day: the receipt is a page in the app with **Share** and **Download** (a PDF); unpaid orders show
+to the seller as *Waiting for payment*; build now. Payments and My orders already existed (P3, P7).
+
+| # | Task | Size | Layer | State | Depends | Notes |
+|---|---|---|---|---|---|---|
+| P8.1 | `fn_get_orders` takes days and returns how each order was paid; `fn_get_shop_summary` | S | db | Review | — | Schema §34, migration `k_shop_sales` (functions only); db orders 28 |
+| P8.2 | `GET /me/sales`; `/orders?from=&to=`; receipt PDF behind a signed 10-minute link; the seller hears a new order | M | api | Review | P8.1 | TRD §19.4. PDF drawn in-house (no new dependency). Unit 8 (receipts), e2e orders 5, unit 125, db 265 |
+| P8.3 | Receipt page (Download PDF, Share); delivery state on My orders; buyer names for sellers; My shop → **Sales summary** and **Transactions** | M | mobile | Review | P8.2 | App Flow §16.14. Ships over EAS Update (no native module); app 442. Swahili drafts for E8 |
+| P8.4 | Deploy to UAT (migration `k_shop_sales`, delta image), then the EAS Update | S | deploy | To do | P8.1–P8.3 | Waits for the owner's go. The EAS Update must follow the API: the new screens call new routes |
+
 **Exit P6 (and K6):** device checks below done on UAT; production still waits for the owner (D-13).
 
 ## Device checks
@@ -153,3 +168,7 @@ These replace K6.c–K6.f in [kidili.md](kidili.md#device-checks).
 - [ ] K6.m Close the app while a payment waits, open the order, **Pay**: it carries on with that payment
 - [ ] K6.n Test mode says nothing is sent to the phone
 - [ ] K6.k An unpaid order is cancelled after 30 minutes and its stock comes back
+- [ ] K6.o A paid order → **Receipt**: the facts match the order; **Download PDF** saves the PDF from the browser and it opens; **Share** sends readable text to WhatsApp; the same for the seller, without the payer's number
+- [ ] K6.p My orders shows where a delivery is (*Paid · No delivery agent yet*, *On the way · Collected from the shop*)
+- [ ] K6.q The seller's **Transactions** shows a new order before it is paid, with the buyer's name, and it turns *Paid · Paid with …* without refreshing; one day, and back to all days
+- [ ] K6.r **Sales summary**: Today, 7 days, This month and Pick dates agree with Transactions; a day opens that day's transactions

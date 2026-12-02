@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName = 'home' | 'search' | 'create' | 'heart' | 'comment' | 'share' | 'more' | 'back'
   | 'close' | 'send' | 'camera' | 'check' | 'checks' | 'settings' | 'play' | 'video' | 'sound' | 'muted' | 'carousel' | 'reply' | 'lock'
   | 'bell' | 'udaku' | 'ocean' | 'bag' | 'story' | 'tag' | 'image' | 'plus' | 'bookmark' | 'menu' | 'crop' | 'poll' | 'eye'
-  | 'cart' | 'minus' | 'trash' | 'phone' | 'pin' | 'truck' | 'box' | 'receipt';
+  | 'cart' | 'minus' | 'trash' | 'phone' | 'pin' | 'truck' | 'box' | 'receipt' | 'chart' | 'calendar';
 
 export function Icon({ name, size = 24, color, filled = false, fillColor, strokeWidth = 2, testID }: {
   name: IconName;
@@ -63,6 +63,8 @@ export function Icon({ name, size = 24, color, filled = false, fillColor, stroke
       {name === 'phone' && <Path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" {...common} />}
       {name === 'pin' && (<><Path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" {...common} /><Circle cx={12} cy={10} r={3} {...common} /></>)}
       {name === 'truck' && (<><Path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" {...common} /><Circle cx={17} cy={18} r={2} {...common} /><Circle cx={7} cy={18} r={2} {...common} /></>)}
+      {name === 'chart' && <Path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8" {...common} />}
+      {name === 'calendar' && (<><Path d="M8 2v4M16 2v4M3 10h18" {...common} /><Path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" {...common} /></>)}
       {name === 'box' && <Path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.3 7l8.7 5 8.7-5M12 22V12" {...common} />}
     </Svg>
   );

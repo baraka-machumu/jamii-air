@@ -63,7 +63,7 @@ export function PaymentList({ role, status, orderId, empty }: {
   );
 }
 
-const whoOf = (p: PaymentCard, role: 'buyer' | 'seller') => (role === 'seller' ? (p.buyer ? `@${p.buyer.username}` : '') : p.shop?.shopName ?? '');
+const whoOf = (p: PaymentCard, role: 'buyer' | 'seller') => (role === 'seller' ? (p.buyer ? p.buyer.displayName || `@${p.buyer.username}` : '') : p.shop?.shopName ?? '');
 
 function PaymentRow({ payment, role }: { payment: PaymentCard; role: 'buyer' | 'seller' }) {
   const { t, i18n } = useTranslation();
@@ -119,6 +119,10 @@ function PaymentDetails({ payment: p, role }: { payment: PaymentCard; role: 'buy
           <Text selectable style={styles.value}>{value}</Text>
         </View>
       ))}
+      {p.status === 'SUCCEEDED' ? (
+        <Button label={t('receipt.open')} onPress={() => { closeSheet(); router.push({ pathname: '/order/[id]/receipt', params: { id: p.orderId } }); }}
+          testID="payment-receipt" />
+      ) : null}
       {role === 'buyer' && p.orderStatus === 'AWAITING_PAYMENT' && p.status !== 'HELD' ? (
         <Button label={t('payments.continue')} onPress={() => go('/order/[id]/pay')} testID="payment-continue" />
       ) : null}

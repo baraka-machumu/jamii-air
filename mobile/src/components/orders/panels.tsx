@@ -117,7 +117,7 @@ function HandoverCodeCard({ order }: { order: Order }) {
 // ── Seller ──
 
 export function SellerPanel({ order }: { order: Order }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { space } = useTheme();
@@ -161,6 +161,10 @@ export function SellerPanel({ order }: { order: Order }) {
 
   return (
     <View style={{ gap: space.sm }}>
+      {order.status === 'AWAITING_PAYMENT' ? (
+        <Notice title={t('orders.sellerUnpaidTitle')} testID="order-seller-unpaid"
+          body={order.paymentDueAt ? t('orders.sellerUnpaidBody', { time: formatTime(order.paymentDueAt, i18n.language) }) : undefined} />
+      ) : null}
       {order.flags.includes('REFUND_OWED') ? <Notice tone="danger" title={t('orders.flag.REFUND_OWED')} body={t('orders.owedBySeller', { amount: owed })} testID="order-refund-owed" /> : null}
       {order.flags.includes('DOUBLE_PAID') ? <Notice tone="danger" title={t('orders.flag.DOUBLE_PAID')} body={t('orders.doublePaidSeller')} /> : null}
       {order.status === 'PROBLEM_RAISED' ? <Notice tone="danger" title={t('orders.problemRaisedSeller')} body={order.problemDetails ?? undefined} /> : null}

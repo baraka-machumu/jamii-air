@@ -102,6 +102,10 @@ function OrderPage({ order, refreshing }: { order: Order; refreshing: boolean })
 
       {buyer ? null : <Address order={order} />}
       <Items order={order} />
+      {order.paidAt && order.myRole !== 'AGENT' ? (
+        <Button kind="secondary" label={t('receipt.open')} testID="order-receipt"
+          onPress={() => router.push({ pathname: '/order/[id]/receipt', params: { id: order.id } })} />
+      ) : null}
       {buyer ? (
         <Button kind="tertiary" label={t('payments.forOrder')} testID="order-payments"
           onPress={() => router.push({ pathname: '/payments', params: { orderId: order.id } } as unknown as Href)} />

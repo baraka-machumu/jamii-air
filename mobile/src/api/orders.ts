@@ -4,7 +4,7 @@
 // payment (ready, sent, received, a problem, a cancellation). The rules and refusals are the
 // API's; the app shows them (src/api/errors.ts).
 import { type QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { api, call } from './client';
+import { api, apiBaseUrl, call } from './client';
 import type { components } from './schema';
 
 export type Cart = components['schemas']['Cart'];
@@ -20,6 +20,8 @@ export type ChannelCode = PaymentChannel['code'];
 export type CheckoutBody = components['schemas']['CheckoutDto'];
 export type HandoverCode = components['schemas']['HandoverCode'];
 export type DeliveryLocation = components['schemas']['DeliveryLocation'];
+export type Sales = components['schemas']['Sales'];
+export type SalesDay = components['schemas']['SalesDay'];
 
 export const MAX_QUANTITY = 99;
 export const MAX_NOTE = 300;
@@ -42,7 +44,9 @@ export const ordersKey = ['orders'] as const;
 export const cartKey = ['cart'] as const;
 export const orderKey = (id: string) => ['orders', 'one', id] as const;
 export const orderEventsKey = (id: string) => ['orders', 'events', id] as const;
-export const orderListKey = (role: 'buyer' | 'seller', status: string | null) => ['orders', 'list', role, status] as const;
+export const orderListKey = (role: 'buyer' | 'seller', status: string | null, range: DayRange | null = null) =>
+  ['orders', 'list', role, status, range?.from ?? null, range?.to ?? null] as const;
+export const salesKey = (range: DayRange) => ['orders', 'sales', range.from, range.to] as const;
 export const handoverKey = (id: string) => ['orders', 'handover', id] as const;
 export const locationKey = (id: string) => ['orders', 'location', id] as const;
 export const paymentKey = (id: string) => ['payments', id] as const;
@@ -159,12 +163,15 @@ export async function retryBill(queryClient: QueryClient, orderId: string): Prom
 
 // ── Orders ──
 
-/** My orders (buyer) or My shop → Orders (seller); `status` is a comma-separated filter. */
-export function useOrders(role: 'buyer' | 'seller', status: string | null = null) {
+/** Calendar days in Tanzania, YYYY-MM-DD, both included. */
+export interface DayRange { from: string; to: string }
+
+/** My orders (buyer), My shop → Orders or Transactions (seller); `status` is a comma-separated filter, `range` the days placed. */
+export function useOrders(role: 'buyer' | 'seller', status: string | null = null, range: DayRange | null = null) {
   return useInfiniteQuery({
-    queryKey: orderListKey(role, status),
+    queryKey: orderListKey(role, status, range),
     queryFn: ({ pageParam, signal }) => call(api.GET('/api/v1/orders', {
-      params: { query: { role, status: status ?? undefined, cursor: pageParam, limit: 20 } }, signal,
+      params: { query: { role, status: status ?? undefined, from: range?.from, to: range?.to, cursor: pageParam, limit: 20 } }, signal,
     })),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
@@ -204,12 +211,13 @@ export function useHandoverCode(id: string, enabled: boolean) {
   });
 }
 
-/** After any change to an order: it, its timeline and the lists are read again. */
+/** After any change to an order: it, its timeline, the lists and the shop's sales are read again. */
 export function refreshOrder(queryClient: QueryClient, id: string): void {
   void queryClient.invalidateQueries({ queryKey: orderKey(id) });
   void queryClient.invalidateQueries({ queryKey: orderEventsKey(id) });
   void queryClient.invalidateQueries({ queryKey: handoverKey(id) });
   void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] });
+  void queryClient.invalidateQueries({ queryKey: ['orders', 'sales'] });
   void queryClient.invalidateQueries({ queryKey: paymentListKey });
 }
 
@@ -261,3 +269,36 @@ export async function unlockHandover(queryClient: QueryClient, id: string): Prom
 
 /** "Order #2051". */
 export const orderTitle = (number: number) => `#${number}`;
+
+// ── Receipts and the shop's sales (K6 P8) ──
+
+/** A paid order's receipt as a PDF: a link the phone's browser downloads, good for 10 minutes. */
+export async function receiptUrl(orderId: string, lang: string): Promise<string> {
+  const link = await call(api.POST('/api/v1/orders/{id}/receipt-link', {
+    params: { path: { id: orderId } }, body: { lang: lang === 'sw' ? 'sw' : 'en' },
+  }));
+  return `${apiBaseUrl()}${link.path}`;
+}
+
+/** My shop → Sales summary: totals per day and for the range. */
+export function useSales(range: DayRange) {
+  return useQuery({
+    queryKey: salesKey(range),
+    queryFn: ({ signal }) => call(api.GET('/api/v1/me/sales', { params: { query: range }, signal })),
+  });
+}
+
+/** Today in Tanzania (UTC+3 all year), YYYY-MM-DD. */
+export function tzToday(now = Date.now()): string {
+  return new Date(now + 3 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** The day `days` after (or before) a YYYY-MM-DD day. */
+export function addDays(day: string, days: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The longest range the summary takes (the API refuses more). */
+export const MAX_SALES_DAYS = 93;

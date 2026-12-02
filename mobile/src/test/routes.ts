@@ -49,10 +49,13 @@ import Cart from '@/app/cart';
 import Checkout from '@/app/checkout/[sellerId]';
 import OrderScreen from '@/app/order/[id]/index';
 import PayScreen from '@/app/order/[id]/pay';
+import ReceiptScreen from '@/app/order/[id]/receipt';
 import PaymentReturn from '@/app/pay/[id]';
 import MyOrders from '@/app/orders';
 import Payments from '@/app/payments';
 import ShopPayments from '@/app/shop-payments';
+import ShopSales from '@/app/shop-sales';
+import ShopTransactions from '@/app/shop-transactions';
 import ShopOrders from '@/app/shop-orders';
 import ShopAgents from '@/app/shop-agents';
 import Deliveries from '@/app/deliveries';
@@ -108,10 +111,13 @@ export const routes = {
   'checkout/[sellerId]': Checkout,
   'order/[id]/index': OrderScreen,
   'order/[id]/pay': PayScreen,
+  'order/[id]/receipt': ReceiptScreen,
   'pay/[id]': PaymentReturn,
   orders: MyOrders,
   payments: Payments,
   'shop-payments': ShopPayments,
+  'shop-sales': ShopSales,
+  'shop-transactions': ShopTransactions,
   'shop-orders': ShopOrders,
   'shop-agents': ShopAgents,
   deliveries: Deliveries,

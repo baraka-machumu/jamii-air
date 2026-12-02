@@ -278,7 +278,8 @@
     "SHOP_CANNOT_TAKE_PAYMENT": "This shop can't take payments yet.",
     "SHOP_SUSPENDED": "This shop isn't selling right now.",
     "TOO_MANY_PAYMENT_REQUESTS": "Too many payment requests. Please wait a while and try again.",
-    "MERCHANT_IN_USE": "This Lipa account already belongs to another Kidili shop."
+    "MERCHANT_IN_USE": "This Lipa account already belongs to another Kidili shop.",
+    "RECEIPT_NOT_AVAILABLE": "This order isn't paid yet, so it has no receipt."
   },
   "profile": {
     "posts": "Posts",
@@ -1207,6 +1208,76 @@
     "continue": "Pay this order",
     "seeOrder": "See the order"
   },
+  "receipt": {
+    "title": "Receipt",
+    "open": "Receipt",
+    "download": "Download PDF",
+    "share": "Share",
+    "number": "Receipt no.",
+    "paid": "Paid",
+    "how": "How it comes",
+    "DELIVERY": "Delivery",
+    "PICKUP": "Pick-up at the shop",
+    "status": "Status",
+    "items": "Items",
+    "delivery": "Delivery",
+    "total": "Total",
+    "amount": "Amount",
+    "payment": "Payment",
+    "reference": "Reference",
+    "note": "Paid straight into the shop's Lipa account. Keep this receipt, and quote its number if you need help with this order.",
+    "notPaid": "The receipt is ready once the order is paid.",
+    "downloading": "Your browser saves the PDF",
+    "shareHeading": "Kidili receipt {{number}}",
+    "shareLine": "{{quantity}} × {{name}}: {{amount}}",
+    "erased": "Account deleted"
+  },
+  "shopSales": {
+    "title": "Sales summary",
+    "menuBody": "Money in and orders, day by day",
+    "range": {
+      "today": "Today",
+      "week": "7 days",
+      "month": "30 days",
+      "thisMonth": "This month",
+      "custom": "Pick dates"
+    },
+    "received": "Money received",
+    "ordersPaid": "Orders paid",
+    "ordersPlaced": "Orders placed",
+    "cancelled": "Cancelled",
+    "delivered": "Delivered",
+    "dayLine": "{{paid}} paid · {{placed}} placed",
+    "nothing": "No orders",
+    "pickTitle": "Pick dates",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "tooLong": "Pick up to 93 days.",
+    "backwards": "The last day comes before the first.",
+    "seeTransactions": "See the transactions",
+    "days": "Day by day",
+    "rangeLabel": "{{from}} – {{to}}"
+  },
+  "shopTransactions": {
+    "title": "Transactions",
+    "menuBody": "Every order as it comes in, with the buyer",
+    "filter": {
+      "all": "All",
+      "paid": "Paid",
+      "waiting": "Waiting for payment",
+      "closed": "Cancelled"
+    },
+    "allDays": "All days",
+    "pickDay": "Pick a day",
+    "paidWith": "Paid with {{channel}}",
+    "empty": {
+      "all": "No orders yet. When someone orders from your shop, it shows here at once.",
+      "paid": "No paid orders here.",
+      "waiting": "No orders waiting for payment.",
+      "closed": "No cancelled orders."
+    }
+  },
   "orders": {
     "mine": "My orders",
     "menuBody": "What you bought, and where it is",
@@ -1355,7 +1426,9 @@
     "failedBody": "Say what happened. The shop decides whether to try again.",
     "failedLabel": "What happened",
     "failedPlaceholder": "e.g. The buyer didn't answer the phone",
-    "failedSend": "Couldn't deliver"
+    "failedSend": "Couldn't deliver",
+    "sellerUnpaidTitle": "Waiting for the buyer to pay",
+    "sellerUnpaidBody": "Don't send anything yet. If it isn't paid by {{time}}, it is cancelled."
   },
   "shopOrders": {
     "title": "Orders",

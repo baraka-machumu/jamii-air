@@ -278,7 +278,8 @@
     "SHOP_CANNOT_TAKE_PAYMENT": "Duka hili bado haliwezi kupokea malipo.",
     "SHOP_SUSPENDED": "Duka hili haliuzi kwa sasa.",
     "TOO_MANY_PAYMENT_REQUESTS": "Maombi mengi mno ya malipo. Tafadhali subiri kidogo kisha ujaribu tena.",
-    "MERCHANT_IN_USE": "Akaunti hii ya Lipa tayari ni ya duka lingine la Kidili."
+    "MERCHANT_IN_USE": "Akaunti hii ya Lipa tayari ni ya duka lingine la Kidili.",
+    "RECEIPT_NOT_AVAILABLE": "Oda hii bado haijalipwa, kwa hiyo haina risiti."
   },
   "profile": {
     "posts": "Machapisho",
@@ -1207,6 +1208,76 @@
     "continue": "Lipia oda hii",
     "seeOrder": "Ona oda"
   },
+  "receipt": {
+    "title": "Risiti",
+    "open": "Risiti",
+    "download": "Pakua PDF",
+    "share": "Shiriki",
+    "number": "Namba ya risiti",
+    "paid": "Ililipwa",
+    "how": "Jinsi ya kupokea",
+    "DELIVERY": "Kuletewa",
+    "PICKUP": "Kuchukua dukani",
+    "status": "Hali",
+    "items": "Bidhaa",
+    "delivery": "Gharama ya kuletewa",
+    "total": "Jumla",
+    "amount": "Kiasi",
+    "payment": "Malipo",
+    "reference": "Kumbukumbu",
+    "note": "Imelipwa moja kwa moja kwenye akaunti ya Lipa ya duka. Hifadhi risiti hii, na taja namba yake ukihitaji msaada kuhusu oda hii.",
+    "notPaid": "Risiti itakuwa tayari oda ikishalipwa.",
+    "downloading": "Kivinjari chako kinahifadhi PDF",
+    "shareHeading": "Risiti ya Kidili {{number}}",
+    "shareLine": "{{quantity}} × {{name}}: {{amount}}",
+    "erased": "Akaunti imefutwa"
+  },
+  "shopSales": {
+    "title": "Muhtasari wa mauzo",
+    "menuBody": "Pesa zilizoingia na oda, siku kwa siku",
+    "range": {
+      "today": "Leo",
+      "week": "Siku 7",
+      "month": "Siku 30",
+      "thisMonth": "Mwezi huu",
+      "custom": "Chagua tarehe"
+    },
+    "received": "Pesa zilizopokelewa",
+    "ordersPaid": "Oda zilizolipwa",
+    "ordersPlaced": "Oda zilizowekwa",
+    "cancelled": "Zilizositishwa",
+    "delivered": "Zilizofikishwa",
+    "dayLine": "{{paid}} zimelipwa · {{placed}} zimewekwa",
+    "nothing": "Hakuna oda",
+    "pickTitle": "Chagua tarehe",
+    "from": "Kuanzia",
+    "to": "Hadi",
+    "show": "Onyesha",
+    "tooLong": "Chagua hadi siku 93.",
+    "backwards": "Siku ya mwisho iko kabla ya ya kwanza.",
+    "seeTransactions": "Ona miamala",
+    "days": "Siku kwa siku",
+    "rangeLabel": "{{from}} – {{to}}"
+  },
+  "shopTransactions": {
+    "title": "Miamala",
+    "menuBody": "Kila oda inapoingia, na mnunuzi wake",
+    "filter": {
+      "all": "Zote",
+      "paid": "Zilizolipwa",
+      "waiting": "Zinasubiri malipo",
+      "closed": "Zilizositishwa"
+    },
+    "allDays": "Siku zote",
+    "pickDay": "Chagua siku",
+    "paidWith": "Imelipwa kwa {{channel}}",
+    "empty": {
+      "all": "Bado hakuna oda. Mtu akiagiza kutoka dukani kwako, inaonekana hapa papo hapo.",
+      "paid": "Hakuna oda zilizolipwa hapa.",
+      "waiting": "Hakuna oda zinazosubiri malipo.",
+      "closed": "Hakuna oda zilizositishwa."
+    }
+  },
   "orders": {
     "mine": "Oda zangu",
     "menuBody": "Ulichonunua, na kilipo",
@@ -1355,7 +1426,9 @@
     "failedBody": "Sema kilichotokea. Duka linaamua kama ijaribiwe tena.",
     "failedLabel": "Kilichotokea",
     "failedPlaceholder": "mf. Mnunuzi hakupokea simu",
-    "failedSend": "Sikuweza kuifikisha"
+    "failedSend": "Sikuweza kuifikisha",
+    "sellerUnpaidTitle": "Inasubiri mnunuzi alipe",
+    "sellerUnpaidBody": "Usitume chochote bado. Isipolipwa kufikia {{time}}, itasitishwa."
   },
   "shopOrders": {
     "title": "Oda",

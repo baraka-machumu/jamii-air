@@ -278,6 +278,8 @@ describe('Checkout and Pay (§16.8 steps 4–5)', () => {
     fireEvent.changeText(await screen.findByTestId('checkout-address'), 'Mtaa wa Uhuru 12, Kariakoo');
     fireEvent.changeText(screen.getByTestId('checkout-phone'), '0754 123 456');
     expect(screen.queryByTestId('pay-channel-MPESA')).toBeNull(); // how to pay is chosen on the bill
+    // Said where it is typed: who gets the name, phone and address (design §17).
+    expect(screen.getByTestId('checkout-shared')).toHaveTextContent('Your name, phone number and address go to the shop and its delivery agent, only for this order.');
     expect(screen.getByText('Continue to pay')).toBeTruthy();
     fireEvent.press(screen.getByTestId('checkout-pay'));
 

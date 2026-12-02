@@ -1104,6 +1104,8 @@
     "phoneHelperPickup": "The shop calls this number.",
     "note": "Note for the shop (optional)",
     "holdNote": "We keep these for you for 30 minutes while you pay. If it isn't paid by then, the order is cancelled.",
+    "sharedDelivery": "Your name, phone number and address go to the shop and its delivery agent, only for this order.",
+    "sharedPickup": "Your name and phone number go to the shop, only for this order.",
     "pay": "Pay {{total}}",
     "continue": "Continue to pay"
   },

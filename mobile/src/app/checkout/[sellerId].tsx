@@ -163,6 +163,8 @@ function CheckoutForm({ shop, canPay }: { shop: CartShop; canPay: boolean }) {
           <Row label={t('cart.total')} value={formatTzs(total)} strong />
         </View>
         <Text variant="caption" muted>{t('checkout.holdNote')}</Text>
+        {/* Who sees what the buyer typed (design §17, SP-15), said where it is typed. */}
+        <Text variant="caption" muted testID="checkout-shared">{delivery ? t('checkout.sharedDelivery') : t('checkout.sharedPickup')}</Text>
 
         {shop.canCheckout ? null : <FormMessage text={t('cart.checkChanges')} />}
         {canPay ? null : <FormMessage text={t('pay.noChannels')} />}

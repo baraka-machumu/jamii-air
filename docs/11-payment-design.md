@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.6 (2026-12-01: §5.3, §5.5, §7.4, §8.3 from 13 Payment review) · 1.5 (2026-11-24: §13 the pay screen shows the bill and waits for **Pay**; Checkout no longer chooses the channel) · 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
+| **Version** | 1.7 (2026-12-02: §17 approved by the owner, the notice in Swahili, where each part is shown) · 1.6 (2026-12-01: §5.3, §5.5, §7.4, §8.3 from 13 Payment review) · 1.5 (2026-11-24: §13 the pay screen shows the bill and waits for **Pay**; Checkout no longer chooses the channel) · 1.4 (2026-11-24: the portal built (tracker P4): §14 *As built*) · 1.3 (2026-11-23: the app built (tracker P3): §13 *As built*) · 1.2 (2026-11-23: the API built (tracker P2): §5.3 return page path, §7.2 `delivery.updated` carries the agent's id, §7.4 the jobs as one sweep, §8.3 the endpoints as built) · 1.1 (2026-11-20: P-1…P-7 and D-23 confirmed by the owner; §17 privacy notice and seller rules) · 1.0 (2026-11-20: first version; nothing built yet) |
 | **Status** | Agreed with the owner 2026-11-20; being built (tracker P1 onwards). |
 | **Covers** | K6c cart and orders, K6d payments (now unblocked), the new K6f delivery tracking, and the portal part of K6e |
 | **Reads with** | [10 Payment gateway integration](10-payment-integration.md) · [12 Payment security](12-payment-security.md) · [Tracker](backlog/k6-payments-delivery.md) · BRS §8.14 (BR-SH) · TRD §19.2, §19.4 · Schema §20, §28, §29 · App Flow §16.8, §16.9 |
@@ -663,3 +663,30 @@ when the policy is written):
 | `send` (unchanged meaning) | Send a paid order, or have it ready for pick-up, without delay. | Tuma oda iliyolipwa, au iandae ichukuliwe, bila kuchelewa. |
 
 The Swahili wording is a draft for the owner's Swahili review (Release tracker E8).
+
+**The same, in Swahili** (draft for the owner's Swahili review, E8):
+
+> **Unaponunua.** Anwani ya kuletewa, namba ya simu unayotoa unapolipia na jina lako vinatumwa kwa
+> duka na kwa msafirishaji ambaye duka linamchagua, kwa oda hiyo tu. Malipo yako yanapita kwenye mfumo
+> wa malipo wa Jamii hadi akaunti ya Lipa ya duka; Kidili inahifadhi kumbukumbu ya malipo, kiasi,
+> hali yake na mtandao, kamwe si PIN yako wala namba ya kadi yako (kadi inaandikwa kwenye ukurasa wa
+> mfumo wa malipo wenyewe).
+>
+> **Unaposafirisha oda za duka.** Oda ikiwa njiani na skrini ya usafirishaji ikiwa wazi, mahali simu
+> yako ilipo panatumwa kwa Kidili na kuonyeshwa kwa mnunuzi wa oda hiyo na kwa duka: ulionekana lini
+> mara ya mwisho na uko umbali gani takriban. Hapakusanywi wakati mwingine wowote, hapaonyeshwi kwa mtu
+> mwingine, na hufutwa siku 7 baada ya usafirishaji kumalizika. Wafanyakazi wa Kidili hupaona tu
+> tatizo linapoibuliwa kuhusu oda hiyo.
+>
+> **Namba yako ya makabidhiano** inaonyeshwa kwako tu, na hufutwa oda ikishafikishwa.
+
+**Approved by the owner, 2026-12-02** (*proceed*): the notice and the seller rules as above. Where
+they are used:
+
+| Where | What | State |
+|---|---|---|
+| Checkout, under the total | `checkout.sharedDelivery` / `checkout.sharedPickup`: *Your name, phone number and address go to the shop and its delivery agent, only for this order.* (pick-up: the shop only) | In the app, 2026-12-02 |
+| Apply to sell, the rules | `sellers.rules.paid`, `sellers.rules.refund`, `sellers.rules.send` | In the app since P3.8 |
+| A seller cancelling a paid order | `orders.sellerCancelBody`: *you must refund them through Lipa* | In the app since P3 |
+| Agent's delivery screen | The location sentence, when live location is built | With P5.1 |
+| The Privacy Policy | The three paragraphs above | Waits for the policy page itself (Release tracker E12) |

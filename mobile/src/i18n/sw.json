@@ -1104,6 +1104,8 @@
     "phoneHelperPickup": "Duka litapiga namba hii.",
     "note": "Ujumbe kwa duka (si lazima)",
     "holdNote": "Tunakuwekea bidhaa hizi kwa dakika 30 ukilipa. Zisipolipwa kufikia hapo, oda inasitishwa.",
+    "sharedDelivery": "Jina lako, namba ya simu na anwani vinatumwa kwa duka na msafirishaji wake, kwa oda hii tu.",
+    "sharedPickup": "Jina lako na namba ya simu vinatumwa kwa duka, kwa oda hii tu.",
     "pay": "Lipa {{total}}",
     "continue": "Endelea kulipa"
   },
@@ -1122,7 +1124,7 @@
     },
     "payFrom": "Namba yako ya {{network}}",
     "payFromHelper": "Ombi la malipo linaenda kwenye namba hii.",
-    "testMode": "Hali ya majaribio: hakuna ombi la malipo linalotumwa kwenye simu yoyote na hakuna pesa inayohama. Matokeo ni ya kubuni.",
+    "testMode": "Hali ya majaribio: hakuna ombi la malipo linalotumwa kwenye simu yoyote na hakuna pesa inayolipwa. Matokeo ni ya kubuni.",
     "noChannels": "Kulipa kwenye programu hakupatikani kwa sasa. Tafadhali jaribu tena baadaye.",
     "starting": "Tunaanzisha malipo yako…",
     "gettingReady": "Tunaandaa malipo yako…",
@@ -1164,7 +1166,7 @@
     "cancelledBody": "Oda hii imesitishwa.",
     "closedBody": "Oda hii haiwezi kulipwa tena.",
     "pushTestTitle": "Malipo ya majaribio",
-    "pushTestBody": "Kwenye majaribio hakuna kinachotumwa kwa {{phone}}. Kwa malipo halisi, {{network}} ingekuomba PIN ili kulipa {{amount}}.",
+    "pushTestBody": "Katika hali ya majaribio hakuna kinachotumwa kwa {{phone}}. Kwa malipo halisi, {{network}} ingekuomba PIN ili kulipa {{amount}}.",
     "expiredBody": "Mtandao haujatujibu. Kama uliweka PIN yako, angalia sasa kabla ya kujaribu tena, ili usilipe mara mbili."
   },
   "payments": {
@@ -1174,9 +1176,9 @@
     "receivedTitle": "Malipo yaliyopokelewa",
     "receivedMenuBody": "Wanunuzi walicholipa kwenye akaunti yako ya Lipa",
     "receivedEmptyTitle": "Bado hakuna malipo",
-    "receivedEmptyBody": "Mnunuzi akilipia oda, itaonekana hapa.",
+    "receivedEmptyBody": "Mnunuzi akilipia oda, malipo yataonekana hapa.",
     "emptyTitle": "Hakuna malipo hapa",
-    "emptyBody": "Ukilipia kitu Maduka, utakiona hapa.",
+    "emptyBody": "Ukilipia kitu kwenye Maduka, malipo yataonekana hapa.",
     "filter": {
       "all": "Yote",
       "paid": "Yaliyolipwa",
@@ -1193,15 +1195,15 @@
       "SUPERSEDED": "Yamebadilishwa na malipo mengine",
       "HELD": "Yanakaguliwa na Kidili"
     },
-    "method": "Njia",
-    "number": "Namba",
+    "method": "Njia ya malipo",
+    "number": "Namba ya simu",
     "order": "Oda",
     "bill": "Namba ya bili",
     "receipt": "Risiti",
     "started": "Yalianza",
     "paidAt": "Yalilipwa",
     "endedAt": "Yaliisha",
-    "message": "Kutoka kwenye mtandao",
+    "message": "Ujumbe wa mtandao",
     "continue": "Lipia oda hii",
     "seeOrder": "Ona oda"
   },

@@ -9,7 +9,7 @@
 //   payment chosen at checkout by itself, so the buyer never saw the bill).
 // - The payment started:
 //   - **Push:** *Check your phone* with the number, the amount and the 3-minute countdown; **Send
-//     again** (a minute after the last one), **Use another number or network**.
+//     again** (15 s after the last one), **Use another number or network**.
 //   - **Card:** the gateway's page opens in the phone's browser; back in Kidili *Confirming your
 //     payment*, which asks the gateway at once (and the server asks every 20 s anyway).
 //   - **QR:** the code to scan with any banking or wallet app, and *Waiting for your payment*.

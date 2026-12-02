@@ -23,7 +23,7 @@ CREATE OR REPLACE FUNCTION fn_start_payment_attempt(
   p_idempotency_key text,
   p_request_hash    text,
   p_max_pushes      int DEFAULT 5,
-  p_wait_seconds    int DEFAULT 60)
+  p_wait_seconds    int DEFAULT 15)
 RETURNS TABLE (
   attempt_id uuid, status payment_attempt_status, channel payment_channel, msisdn varchar,
   replayed boolean, order_number bigint, bill_reference varchar, gateway_ref varchar,

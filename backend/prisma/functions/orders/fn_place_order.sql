@@ -7,8 +7,10 @@
 --   2. JA400 CHECKOUT_INVALID: phone not +255 and 9 digits, note over 300, a delivery without an
 --      address text of 5–300 (region ≤ 40, landmark ≤ 200, lat / lng in range when given);
 --      JA400 PICKUP_NOT_AVAILABLE when the shop or a product does not allow pick-up;
---   3. an earlier unpaid order of the same shop is cancelled first (REPLACED) unless a payment for it
---      is in progress (JA409 PAYMENT_IN_PROGRESS) or HELD for an admin (JA409 PAYMENT_BEING_CHECKED);
+--   3. an earlier unpaid order of the same shop is cancelled first (REPLACED), unless it is HELD for
+--      an admin (JA409 PAYMENT_BEING_CHECKED). While a prompt for it may still be on the phone, the
+--      same checkout (items, prices, how, phone, address, note) returns that order (replayed = true)
+--      so the buyer can send the prompt again; a different checkout still replaces it;
 --   4. the cart lines (locked): none → JA409 CART_EMPTY; any flag (fn__cart_lines) → JA409
 --      CART_CHANGED, so the app shows the change first;
 --   5. the stock is reserved (product_options.reserved), the order written AWAITING_PAYMENT with
@@ -100,7 +102,10 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'JA400', MESSAGE = 'CHECKOUT_INVALID';
   END IF;
 
-  -- 3. An earlier unpaid order of this shop gives way, unless its payment is under way.
+  -- 3. An earlier unpaid order of this shop gives way. While its payment is under way (a prompt may
+  --    still reach the phone: networks are slow), the same checkout again returns that order, so the
+  --    buyer can send the prompt again from its pay screen; a different one replaces it (a late
+  --    approval of the old prompt is still settled: fn__settle_success).
   FOR v_prev IN
     SELECT o.id FROM orders o
     WHERE o.buyer_id = p_viewer_id AND o.seller_id = p_seller_id AND o.status = 'AWAITING_PAYMENT'
@@ -112,8 +117,26 @@ BEGIN
     IF EXISTS (SELECT 1 FROM payment_attempts a
                WHERE a.order_id = v_prev AND a.channel <> 'QR'
                  AND a.status IN ('CREATED', 'SENT', 'PENDING_CONFIRMATION')
-                 AND (a.expires_at IS NULL OR a.expires_at > now())) THEN
-      RAISE EXCEPTION USING ERRCODE = 'JA409', MESSAGE = 'PAYMENT_IN_PROGRESS';
+                 AND (a.expires_at IS NULL OR a.expires_at > now()))
+       AND EXISTS (SELECT 1 FROM orders o
+                   WHERE o.id = v_prev AND o.fulfilment = p_fulfilment AND o.phone = p_phone
+                     AND o.note IS NOT DISTINCT FROM v_note AND o.address IS NOT DISTINCT FROM v_addr
+                     AND o.delivery_tzs = CASE WHEN p_fulfilment = 'DELIVERY' THEN s.delivery_fee_tzs ELSE 0 END)
+       AND NOT EXISTS (
+         (SELECT i.product_option_id, i.price_tzs, i.quantity FROM order_items i WHERE i.order_id = v_prev)
+         EXCEPT
+         (SELECT l.product_option_id, l.price_tzs, l.quantity FROM fn__cart_lines(p_viewer_id, p_seller_id) l))
+       AND NOT EXISTS (
+         (SELECT l.product_option_id, l.price_tzs, l.quantity FROM fn__cart_lines(p_viewer_id, p_seller_id) l)
+         EXCEPT
+         (SELECT i.product_option_id, i.price_tzs, i.quantity FROM order_items i WHERE i.order_id = v_prev)) THEN
+      IF p_idempotency_key IS NOT NULL THEN
+        UPDATE idempotency_keys k SET response_body = jsonb_build_object('orderId', v_prev)
+        WHERE k.user_id = p_viewer_id AND k.key = p_idempotency_key;
+      END IF;
+      RETURN QUERY SELECT o.id, o.number, b.id, true
+                   FROM orders o JOIN payment_bills b ON b.order_id = o.id WHERE o.id = v_prev;
+      RETURN;
     END IF;
     PERFORM fn__cancel_unpaid(v_prev, 'BUYER', p_viewer_id, 'REPLACED');
   END LOOP;

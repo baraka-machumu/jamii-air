@@ -2,7 +2,7 @@
 // seller's Lipa account through the Jamii gateway (D-23, D-24), and delivery tracking. Every state
 // move and refusal, stock held / taken / released, callbacks applied once, late and double payments,
 // held payments, the handover code and its lock, and who may see what (SP-08).
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { inject } from 'vitest';
 import {
@@ -186,7 +186,7 @@ describe('fn_place_order (BR-SH-08, design §5.2)', () => {
     await expectJa(place(buyer.id, seller.id), 'JA409', 'SHOP_CANNOT_TAKE_PAYMENT');
   });
 
-  it('a second checkout of the same shop replaces the unpaid one, unless a payment is under way', async () => {
+  it('a second checkout of the same shop replaces the unpaid one; while a prompt waits, the same checkout returns it', async () => {
     const p = await placed({ stock: 3, qty: 1 });
     const again = await place(p.buyer.id, p.seller.id);
     expect((await orderRow(p.orderId))).toMatchObject({ status: 'CANCELLED', cancel_reason: 'REPLACED' });
@@ -194,7 +194,18 @@ describe('fn_place_order (BR-SH-08, design §5.2)', () => {
     const bill = await one('SELECT id FROM payment_bills WHERE order_id = $1', [again.order_id], owner);
     await issue(bill.id);
     await startPay(p.buyer.id, again.order_id);
-    await expectJa(place(p.buyer.id, p.seller.id), 'JA409', 'PAYMENT_IN_PROGRESS');
+
+    // The prompt may still reach the phone: the same checkout gives back that order to pay again.
+    expect(await place(p.buyer.id, p.seller.id, { key: randomUUID() }))
+      .toMatchObject({ order_id: again.order_id, number: again.number, replayed: true });
+    expect(await orderRow(again.order_id)).toMatchObject({ status: 'AWAITING_PAYMENT' });
+    expect(await optionRow(p.optionId)).toEqual({ stock: 3, reserved: 1 });
+
+    // A different checkout (another phone) replaces it; the waiting attempt is closed.
+    const other = await place(p.buyer.id, p.seller.id, { phone: '+255754000111' });
+    expect(other.order_id).not.toBe(again.order_id);
+    expect(await orderRow(again.order_id)).toMatchObject({ status: 'CANCELLED', cancel_reason: 'REPLACED' });
+    expect(await optionRow(p.optionId)).toEqual({ stock: 3, reserved: 1 });
   });
 
   it('the buyer cancels an unpaid order; the deadline cancels it too, and the stock comes back', async () => {

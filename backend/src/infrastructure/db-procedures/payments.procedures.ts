@@ -28,7 +28,7 @@ export type PaymentWorkRow = listPaymentWork.Result;
 /** Settings the procedures take as parameters (design §5.3–§5.5; SP-07). */
 export const PAYMENT_SETTINGS = {
   maxPushesPerOrder: 5,
-  waitSeconds: 60,
+  waitSeconds: 15,
   cardExpiresSeconds: 30 * 60,
 } as const;
 

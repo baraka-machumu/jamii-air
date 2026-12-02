@@ -31,7 +31,7 @@ export const MAX_PROBLEM = 1000;
 /** The pay screen asks for the attempt this often as well as listening (design §7.3). */
 export const PAYMENT_POLL_MS = 5_000;
 /** A push still waiting this long can be replaced by a new one (design §5.3). */
-export const PUSH_RESEND_AFTER_MS = 60_000;
+export const PUSH_RESEND_AFTER_MS = 15_000;
 
 /** States an attempt is still moving in. */
 export const OPEN_ATTEMPT: ReadonlySet<string> = new Set(['CREATED', 'SENT', 'PENDING_CONFIRMATION']);

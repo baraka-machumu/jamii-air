@@ -138,6 +138,13 @@ landmark, optional pin), `phone` (for the agent to call), optional `note`. Heade
 4. Writes `payment_bills` (PENDING, reference `KDL-<number>`, amount = total, merchant code = the
    seller's Lipa code; refuses with `SHOP_CANNOT_TAKE_PAYMENT` if the seller has no Lipa code).
 
+**Checking out the same shop again.** An earlier unpaid order of that shop is cancelled
+(`REPLACED`). While a push for it may still be on the phone, the *same* checkout (items, prices,
+delivery or pick-up, phone, address, note) returns that order instead (`replayed`), and the app opens
+its pay screen to **Send again**; a different checkout still replaces it, and a late approval of the
+old prompt is settled (§6.3). Until 2026-12-02 this was refused with `PAYMENT_IN_PROGRESS`, which
+left buyers stuck when the prompt never arrived.
+
 After commit the API calls **G1**. On success `fn_record_bill_issued` stores the gateway reference,
 QR and ISSUED. On failure the bill stays PENDING with the error; a worker job retries with backoff
 until the deadline, and the buyer sees *Getting your payment ready…* (the app receives
@@ -155,9 +162,11 @@ Body: `channel` (integration §5), `msisdn` for push (defaults to the order's ph
 
 - Refuses unless the order is AWAITING_PAYMENT and the bill ISSUED (`PAYMENT_NOT_READY`).
 - Refuses when a SUCCEEDED attempt exists (`ALREADY_PAID`).
-- **One live attempt at a time:** an attempt still SENT and less than 60 s old makes the new one
+- **One live attempt at a time:** an attempt still SENT and less than 15 s old makes the new one
   wait (`PAYMENT_IN_PROGRESS`, with the seconds left). An older SENT one is marked SUPERSEDED (it can
-  still be settled by a late callback, §6.3).
+  still be settled by a late callback, §6.3). 15 s, not 60 s (2026-12-02): on Tanzanian networks a
+  prompt often never reaches the phone, so the buyer must be able to send it again quickly; a
+  second approval is not lost money (`DOUBLE_PAID` + `REFUND_OWED`, §6.4).
 - Push limits: at most 5 pushes per order and 10 per phone number per hour (security doc SP-07).
 - Writes the attempt (CREATED) with its idempotency key **before** the gateway is called.
 
@@ -195,7 +204,7 @@ once.
 
 ### 5.5 No double charge
 
-- One live attempt per order; a new push only after the last one is answered or 60 s old.
+- One live attempt per order; a new push only after the last one is answered or 15 s old.
 - Before a new push, and before cancelling, the API asks G5 when Q-G4 allows: a bill already paid
   is applied instead of pushed again.
 - A second success for the same bill (two different callback references) is recorded as

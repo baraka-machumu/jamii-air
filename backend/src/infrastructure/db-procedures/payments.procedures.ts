@@ -5,6 +5,7 @@ import { expireUnpaidOrder } from '../../generated/prisma/sql/expireUnpaidOrder.
 import { getAttemptContext } from '../../generated/prisma/sql/getAttemptContext.js';
 import { getBillToIssue } from '../../generated/prisma/sql/getBillToIssue.js';
 import { getPayments } from '../../generated/prisma/sql/getPayments.js';
+import { getPaymentSettings } from '../../generated/prisma/sql/getPaymentSettings.js';
 import { getPaymentAttempt } from '../../generated/prisma/sql/getPaymentAttempt.js';
 import { listPaymentWork } from '../../generated/prisma/sql/listPaymentWork.js';
 import { recordAttemptFailed } from '../../generated/prisma/sql/recordAttemptFailed.js';
@@ -18,6 +19,7 @@ import { ProcedureRunner } from './procedure-runner.js';
 
 export type PaymentAttemptRow = getPaymentAttempt.Result;
 export type PaymentListRow = getPayments.Result;
+export type PaymentSettingsRow = getPaymentSettings.Result;
 export type AttemptContextRow = getAttemptContext.Result;
 export type BillToIssueRow = getBillToIssue.Result;
 export type PaymentResultRow = applyPaymentResult.Result;
@@ -27,7 +29,6 @@ export type PaymentWorkRow = listPaymentWork.Result;
 export const PAYMENT_SETTINGS = {
   maxPushesPerOrder: 5,
   waitSeconds: 60,
-  pushExpiresSeconds: 180,
   cardExpiresSeconds: 30 * 60,
 } as const;
 
@@ -118,5 +119,10 @@ export class PaymentsProcedures {
 
   work(kind: 'BILLS' | 'ATTEMPTS' | 'ORDERS' | 'RECENT', limit: number) {
     return this.db.rows('fn_list_payment_work', listPaymentWork(kind, limit));
+  }
+
+  /** Schema §33: the portal's payment settings (one row). */
+  paymentSettings() {
+    return this.db.one('fn_get_payment_settings', getPaymentSettings());
   }
 }

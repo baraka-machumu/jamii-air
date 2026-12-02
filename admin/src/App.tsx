@@ -19,6 +19,7 @@ import Products from '@/routes/Products';
 import Order from '@/routes/Order';
 import Orders from '@/routes/Orders';
 import Payments from '@/routes/Payments';
+import PaymentSettings from '@/routes/PaymentSettings';
 import Rooms from '@/routes/Rooms';
 import SellerApplication from '@/routes/SellerApplication';
 import SellerApplications from '@/routes/SellerApplications';
@@ -67,6 +68,7 @@ export function App() {
         <Route path="orders" element={<Orders />} />
         <Route path="orders/:id" element={<Order />} />
         <Route path="payments" element={<Payments />} />
+        <Route path="payment-settings" element={<PaymentSettings />} />
         <Route path="invites" element={<Invites />} />
         <Route path="audit-log" element={<AuditLog />} />
         <Route path="admins" element={<Admins />} />

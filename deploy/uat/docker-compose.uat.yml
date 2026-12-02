@@ -53,8 +53,8 @@ x-app-env: &app-env
   # Apply to sell signs in to the applicant's Lipa merchant account (K6a.2). Unset: that step
   # answers 503 MERCHANT_UNAVAILABLE. The host must reach it (a private 10.x address).
   LIPA_MERCHANT_SHOP_AUTH: ${LIPA_MERCHANT_SHOP_AUTH:-}
-  # Shops payments (K6; docs/10-payment-integration.md §6). UAT uses the fake until Kidili's own
-  # gateway credentials arrive (tracker P0.2–P0.4): no money moves; numbers ending 0000 are refused,
+  # Shops payments (K6; docs/10-payment-integration.md §6). UAT runs the real gateway since
+  # 2026-12-02 (PAYMENTS_PROVIDER=jamii in the host .env, D-25). The default here is the fake: no money moves; numbers ending 0000 are refused,
   # 0001 fail, 0002 get no answer, 0003 pay the wrong amount, and any other number is paid. Set
   # PAYMENTS_PROVIDER=off in the host .env to switch paying off.
   PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-fake}

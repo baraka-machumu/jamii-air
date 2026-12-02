@@ -149,6 +149,35 @@ describe('Payments through the real adapter and the gateway stand-in (e2e)', () 
     expect((await as(app, buyer).get(`/api/v1/payments/${card.id}`).expect(200)).body).toMatchObject({ status: 'SUCCEEDED', orderStatus: 'PAID' });
   });
 
+  it('payment settings (Schema §33): a callback from an address not allowed is listed for the portal; allowed there, it is accepted', async () => {
+    const root = await adminSession(app, 'SUPER_ADMIN');
+    const portal = () => request(app.getHttpServer()).get('/api/v1/admin/payment-settings').set('Authorization', `Bearer ${root.accessToken}`);
+    const put = (body: object) => request(app.getHttpServer()).put('/api/v1/admin/payment-settings')
+      .set('Authorization', `Bearer ${root.accessToken}`).send(body);
+    await request(app.getHttpServer()).get('/api/v1/admin/payment-settings').set('Authorization', `Bearer ${admin.accessToken}`).expect(403);
+    const before = (await portal().expect(200)).body;
+    expect(before).toMatchObject({ provider: 'jamii', portal: { callbackAllowedIps: [], gatewayTimeoutMs: null, pushWaitSeconds: null },
+      serverDefaults: { callbackAllowedIps: ['127.0.0.1', '::1'], gatewayTimeoutMs: 15000, pushWaitSeconds: 180 } });
+    expectConforms(await openApiDocument(app), 'AdminPaymentSettings', before);
+
+    // The portal's list replaces the server's: the stand-in's address is no longer allowed.
+    await put({ callbackAllowedIps: ['not-an-ip'], note: 'typo' }).expect(400);
+    await put({ callbackAllowedIps: ['10.9.9.9'], note: 'no note' }).expect(200);
+    const { order, gatewayRef } = await orderFor();
+    const cb = gatewayCallback(success(order, gatewayRef));
+    expect((await callback(cb.packet, cb.signature).expect(401)).body).toEqual({ success: false, error: 'invalid_signature' });
+    const refused = (await portal().expect(200)).body;
+    expect(refused.refusedCallbackSources[0]).toMatchObject({ ip: expect.stringMatching(/^(127\.0\.0\.1|::1)$/), at: expect.any(String) });
+
+    // Allowed in the portal (with a longer prompt wait): the same callback now pays the order.
+    const changed = (await put({ callbackAllowedIps: ['127.0.0.1', '::1'], gatewayTimeoutMs: 30000, pushWaitSeconds: 240, note: 'the gateway’s address' })
+      .expect(200)).body;
+    expect(changed).toMatchObject({ effective: { callbackAllowedIps: ['127.0.0.1', '::1'], gatewayTimeoutMs: 30000, pushWaitSeconds: 240 },
+      updatedByName: expect.any(String), updatedAt: expect.any(String) });
+    expect((await callback(cb.packet, cb.signature).expect(200)).body).toEqual({ success: true, status: 'processed' });
+    await put({ callbackAllowedIps: [], gatewayTimeoutMs: null, pushWaitSeconds: null, note: 'back to the server' }).expect(200);
+  });
+
   it('a failure callback fails the attempt; a refused push shows the gateway’s words', async () => {
     const { buyer, order, gatewayRef } = await orderFor();
     const refused = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'AIRTEL', msisdn: phone(0) }).expect(201)).body;

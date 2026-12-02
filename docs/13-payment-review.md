@@ -12,7 +12,7 @@ written; since 2026-12-02 it has been asked read-only questions (§4.2).
 
 ## 1. Why no prompt came
 
-UAT runs `PAYMENTS_PROVIDER=fake`. The fake never contacts a network: it waits 3 seconds and reports
+UAT ran `PAYMENTS_PROVIDER=fake` until 2026-12-02. The fake never contacts a network: it waits 3 seconds and reports
 *paid*. No choice of network or number can produce a prompt. The app said *Check your phone* anyway, so
 the test looked like a fault.
 
@@ -45,6 +45,7 @@ The fake hides all of these: it never times out, never half-answers and settles 
 | F13 | High | The callback parser ignored `result_status`, `boq_ref_no`, `salesRefNo`, `result_desc`, which the ordering platform accepts | A flat `result_status: FAILED` with `result_code: 0` would read as **paid**; one naming only `boq_ref_no` would be refused | Read, with tests |
 | F14 | Medium | `requestChannelID` was sent as text; the ordering platform sends a number, and this gateway refuses unexpected bodies | Every bill could be refused | Sent as a number |
 | F15 | Medium | Status queries used only the card host, so they needed card credentials | Push could not be asked about at all | `/bills/status` on the bill gateway (G7), the card host as fallback |
+| F16 | High | G7 read PascalCase (`IsPaid`, as the ordering platform's unreleased code); production answers camelCase (`isPaid`, `paymentRefNo`), found 2026-12-02 | Every status check refused: a paid push whose callback was lost would be cancelled | Both read, with production's answer as a test |
 | F12 | Low | Test mode said *Check your phone* | What misled the owner | The bill and the waiting screen say nothing is sent to any phone |
 
 ## 3. What was added
@@ -99,7 +100,7 @@ orders first: their bills do not exist on the real gateway.
 
 The owner, 2026-12-02: use the ordering platform's production credentials, *it is the same for now*. The
 values needed (bill, callback and card; nothing else) are copied to a folder outside git that only the
-owner's account can read. They are not on UAT yet.
+owner's account can read. On UAT, which runs `jamii`, since 2026-12-02 (`deploy/uat/README.md`).
 
 | Checked 2026-12-02, read only | Result |
 |---|---|
@@ -120,9 +121,26 @@ the gateway encrypts callbacks with the key we copied.
 
 | # | What | Why it matters |
 |---|---|---|
-| O1 | `/bills/status` answers in production (§4.2); confirm with one paid push that its `PaymentRefNo` equals the callback's reference (otherwise one payment could look like two). Then set `JAMII_STATUS_QUERY_ALL_CHANNELS=true` | Until then a push whose callback is lost is not found by itself: *I've paid* cannot ask, and the order is cancelled after 30 minutes |
+| O1 | **Answered 2026-12-02:** G7 answers for push in production and found the payment whose callback was refused; `JAMII_STATUS_QUERY_ALL_CHANNELS=true` on UAT. Still to see: whether `paymentRefNo` equals a callback's own reference (one payment shown as two if not) | Watch the first payment that has both |
 | O2 | Does the gateway retry callbacks (Q-G5)? | With O1 unanswered it is the only safety net |
 | O3 | Plain HTTP to the gateway (Q-G10) | Bodies are encrypted and signed, but not the headers; production gate |
 | O4 | No refund call (Q-G8) | Refunds stay the seller's to make; the portal records them |
 | O5 | One day reconciled with the gateway's statement (P6.5) | Production gate |
 | O6 | The API e2e run ends with *Connection is closed* (exit code 1, every test passing) | Not from this change: the same on the commit before it (`openapi.e2e-spec.ts`). Worth fixing: it can turn CI red |
+
+## 6. The first real payments (2026-12-02)
+
+| Time (UTC) | What | Result |
+|---|---|---|
+| 07:34 | #1005, Mixx, twice | G1 *Bill created*. G3 HTTP 400 *timeout of 5000ms exceeded*, the gateway's own limit to Tigo; no prompt; failed, as the ordering platform also treats it. Order cancelled by the owner |
+| 07:36 | #1006 (TSh 150), Mixx | G3 *received and is being processed*; the prompt came and was approved |
+| 07:37 | The callback | From `41.59.225.34`, refused: only `10.26.203.99` was allowed. The gateway did not send it again (`isPaymentNoficationSent: false`) |
+| 07:40 | One more Mixx push | *timeout of 5000ms exceeded* again |
+| 07:43 | G7 by hand | Paid: TSh 150, Tigo, receipt `AZM…`, our Lipa code. The order's deadline moved an hour by hand so it could not be cancelled |
+| 07:47 | `41.59.225.34` allowed; G7 fix (F16) and `JAMII_STATUS_QUERY_ALL_CHANNELS=true` deployed | — |
+| 08:05 | The hourly check | #1006 **paid** from G7 (`STATUS_QUERY`, applied) |
+
+Learned: the gateway calls back from `41.59.225.34` (public), so the public callback URL works; the
+gateway does not retry a refused callback; G7 answers for push in production (O1). Mixx timed out at the
+gateway two times in three; only the gateway team can change that. Payment settings in the portal
+followed (Schema §33).

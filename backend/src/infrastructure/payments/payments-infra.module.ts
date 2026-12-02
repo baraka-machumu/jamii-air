@@ -9,21 +9,25 @@ import { FakePaymentProvider } from './fake-payment.provider.js';
 import { OrderEvents } from '../realtime/order-events.js';
 import { JamiiGatewayProvider } from './jamii-gateway.provider.js';
 import { NoPaymentProvider, PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
+import { PaymentSettings } from './payment-settings.js';
 
 @Global()
 @Module({
   providers: [
     OrderEvents,
+    PaymentSettings,
     {
       provide: PAYMENT_PROVIDER,
-      inject: [AppConfig, REDIS],
-      useFactory: (config: AppConfig, redis: Redis): PaymentProvider => {
-        if (config.payments.provider === 'jamii' && config.payments.jamii) return new JamiiGatewayProvider(config.payments.jamii, redis);
+      inject: [AppConfig, REDIS, PaymentSettings],
+      useFactory: (config: AppConfig, redis: Redis, settings: PaymentSettings): PaymentProvider => {
+        if (config.payments.provider === 'jamii' && config.payments.jamii) {
+          return new JamiiGatewayProvider(config.payments.jamii, redis, Date.now, settings);
+        }
         if (config.payments.provider === 'fake') return new FakePaymentProvider(config, redis);
         return new NoPaymentProvider();
       },
     },
   ],
-  exports: [PAYMENT_PROVIDER, OrderEvents],
+  exports: [PAYMENT_PROVIDER, OrderEvents, PaymentSettings],
 })
 export class PaymentsInfraModule {}

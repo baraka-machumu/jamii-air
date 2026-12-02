@@ -129,6 +129,13 @@ describe('JamiiGatewayProvider against the gateway stand-in', () => {
     await expect(p.queryStatus(gatewayRef)).rejects.toMatchObject({ gatewayMessage: 'The gateway answered about another bill' });
     gw.queue('/bills/status', plain({}));
     await expect(p.queryStatus(gatewayRef)).rejects.toBeInstanceOf(ProviderRefused);
+    // Production's own answer (2026-12-02): camelCase, no `Error` before `Data`, the payer's details beside it.
+    gw.queue('/bills/status', { status: 200, body: { Status: 0, Message: 'Bill retrieved successfully', Data: { srvBillID: '2348', requestChannelID: 1,
+      jamiiSrvBillRef: gatewayRef, requestRefNo: 'KDL-2051', requestBillAmount: 21000, isPaid: true, paidDate: '2026-12-02T10:11:10.153Z',
+      paymentRefNo: 'AZM01TEST', paidChannel: 'Tigo', isPaymentNoficationSent: false, merchantCode: '55667788', payerName: 'X', payerAccnt: 'Y' }, Error: false } });
+    expect(await p.queryStatus(gatewayRef)).toMatchObject({ paid: true, paymentRef: 'AZM01TEST', channel: 'Tigo', amountTzs: 21000 });
+    gw.queue('/bills/status', plain({ jamiiSrvBillRef: gatewayRef, isPaid: null }));
+    await expect(p.queryStatus(gatewayRef)).rejects.toBeInstanceOf(ProviderRefused);
   });
 
   it('one host down does not pause the other: the card host failing leaves bills and pushes working', async () => {

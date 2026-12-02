@@ -3030,6 +3030,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payment-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Super admin only: the payment settings in force, what was set here, and callbacks refused for their address */
+        get: operations["AdminPaymentSettingsController_get"];
+        /** Super admin only: change the payment settings (reason required, audit-logged); in force within 30 seconds */
+        put: operations["AdminPaymentSettingsController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5500,6 +5518,51 @@ export interface components {
             /** @enum {string|null} */
             orderStatus: "AWAITING_PAYMENT" | "PAID" | "READY_FOR_PICKUP" | "SENT" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "PROBLEM_RAISED" | "REFUNDED" | null;
             flags: ("REFUND_OWED" | "DOUBLE_PAID" | "HANDOVER_LOCKED")[];
+        };
+        PaymentSettingValues: {
+            /** @description Addresses the gateway’s callbacks may come from */
+            callbackAllowedIps: string[];
+            /** @description How long Kidili waits for the gateway to answer a call, in milliseconds */
+            gatewayTimeoutMs: number;
+            /** @description How long a PIN prompt is waited for, in seconds */
+            pushWaitSeconds: number;
+        };
+        PortalPaymentSettingValues: {
+            /** @description Empty: the server’s list */
+            callbackAllowedIps: string[];
+            /** @description Null: the server’s 15 000 */
+            gatewayTimeoutMs: number | null;
+            /** @description Null: the server’s 180 */
+            pushWaitSeconds: number | null;
+        };
+        RefusedCallbackSource: {
+            ip: string;
+            /** @description The latest refusal from this address */
+            at: string;
+        };
+        AdminPaymentSettings: {
+            /** @enum {string} */
+            provider: "fake" | "jamii" | "off";
+            /** @description What is in force now */
+            effective: components["schemas"]["PaymentSettingValues"];
+            /** @description What was set here */
+            portal: components["schemas"]["PortalPaymentSettingValues"];
+            /** @description The server’s own, used where nothing is set here */
+            serverDefaults: components["schemas"]["PaymentSettingValues"];
+            updatedAt: string | null;
+            updatedByName: string | null;
+            /** @description Callbacks refused in the last week for coming from an address not allowed */
+            refusedCallbackSources: components["schemas"]["RefusedCallbackSource"][];
+        };
+        UpdatePaymentSettingsDto: {
+            /** @description Why (audit log) */
+            note: string;
+            /** @description Empty: use the server’s list */
+            callbackAllowedIps: string[];
+            /** @description Null: the server’s 15 000 ms */
+            gatewayTimeoutMs?: number | null;
+            /** @description Null: the server’s 180 s */
+            pushWaitSeconds?: number | null;
         };
         ApiErrorDetail: {
             /**
@@ -10207,6 +10270,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminPaymentResolution"];
+                };
+            };
+        };
+    };
+    AdminPaymentSettingsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentSettings"];
+                };
+            };
+        };
+    };
+    AdminPaymentSettingsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePaymentSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentSettings"];
                 };
             };
         };

@@ -1390,6 +1390,22 @@ model PaymentAttempt {
   @@map("payment_attempts")
 }
 
+// Payment settings a super-admin changes in the portal (owner, 2026-12-02). One row (id = true). A null
+// or empty value means "the server's own" (JAMII_CALLBACK_ALLOWED_IPS, 15 s, 3 minutes). The API and the
+// worker read it every 30 seconds.
+model PaymentSettings {
+  id                 Boolean  @id @default(true)
+  callbackAllowedIps String[] @map("callback_allowed_ips") @db.VarChar(45) // empty = the server's list
+  gatewayTimeoutMs   Int?     @map("gateway_timeout_ms") // Kidili's wait for the gateway's answer
+  pushWaitSeconds    Int?     @map("push_wait_seconds") // how long a PIN prompt is waited for
+  updatedBy          String?  @map("updated_by") @db.Uuid
+  updatedAt          DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  updatedByAdmin AdminUser? @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("payment_settings")
+}
+
 // Every callback (G6) and every status answer (G5) Kidili applied or refused, by its reference.
 model PaymentResult {
   id                String                  @id @default(dbgenerated("uuidv7()")) @db.Uuid
@@ -1590,14 +1606,15 @@ model AdminUser {
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime    @default(now()) @map("updated_at") @db.Timestamptz
 
-  createdBy     AdminUser?          @relation("AdminCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  created       AdminUser[]         @relation("AdminCreatedBy")
-  sessions      AdminSession[]
-  invites       InviteCode[]
-  modActions    ModerationAction[]
-  auditLog      AdminAuditLog[]
-  resolved      Report[]
-  sellerReviews SellerApplication[]
+  createdBy       AdminUser?          @relation("AdminCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  created         AdminUser[]         @relation("AdminCreatedBy")
+  sessions        AdminSession[]
+  invites         InviteCode[]
+  modActions      ModerationAction[]
+  auditLog        AdminAuditLog[]
+  paymentSettings PaymentSettings[]
+  resolved        Report[]
+  sellerReviews   SellerApplication[]
 
   @@map("admin_users")
 }

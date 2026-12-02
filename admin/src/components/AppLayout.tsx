@@ -18,7 +18,7 @@
 import { useState } from 'react';
 import {
   ChevronLeft, FileWarning, Gauge, KeyRound, LogOut, Megaphone, Menu, Monitor, Moon, Package, Receipt, ScrollText,
-  Shield, Store, Sun, Users, Wallet, X,
+  Shield, SlidersHorizontal, Store, Sun, Users, Wallet, X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { SessionExpiryWarning } from '@/components/SessionExpiryWarning';
@@ -73,6 +73,7 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
       { to: '/invites', label: 'Invite codes', icon: KeyRound },
       { to: '/audit-log', label: 'Audit log', icon: ScrollText },
       { to: '/admins', label: 'Admins', icon: Shield, superAdminOnly: true },
+      { to: '/payment-settings', label: 'Payment settings', icon: SlidersHorizontal, superAdminOnly: true },
     ],
   },
 ];

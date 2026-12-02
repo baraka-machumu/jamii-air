@@ -364,3 +364,35 @@ describe('admin management (SUPER_ADMIN)', () => {
       .toEqual([{ action: 'PASSWORD_SET', details: { note: 'forgot it' } }]);
   });
 });
+
+describe('fn_admin_update_payment_settings (Schema §33)', () => {
+  const update = (by: string, ips: string[] | null, timeoutMs: number | null, waitS: number | null, note = 'the gateway moved') =>
+    app.query('SELECT * FROM fn_admin_update_payment_settings($1, $2, $3, $4, $5)', [by, ips, timeoutMs, waitS, note]);
+
+  afterAll(async () => {
+    await owner.query(`UPDATE payment_settings SET callback_allowed_ips = '{}', gateway_timeout_ms = NULL, push_wait_seconds = NULL, updated_by = NULL`);
+  });
+
+  it('a super-admin sets the addresses and waits; written as Postgres writes them, without repeats, and audit-logged', async () => {
+    const root = await createAdmin('SUPER_ADMIN');
+    await expectJa(update(await createAdmin('MODERATOR'), ['41.59.225.34'], null, null), 'JA403', 'ADMIN_FORBIDDEN');
+    await expectJa(update(root, ['41.59.225.34'], null, null, ' '), 'JA422', 'NOTE_REQUIRED');
+    await expectJa(update(root, ['not an address'], null, null), 'JA422', 'VALIDATION_FAILED');
+    await expectJa(update(root, ['10.0.0.0/8'], null, null), 'JA422', 'VALIDATION_FAILED');
+    await expectJa(update(root, [], 4999, null), 'JA422', 'VALIDATION_FAILED');
+    await expectJa(update(root, [], null, 601), 'JA422', 'VALIDATION_FAILED');
+    await expectJa(update(root, Array.from({ length: 21 }, (_, i) => `10.0.0.${i + 1}`), null, null), 'JA422', 'VALIDATION_FAILED');
+
+    const [row] = (await update(root, [' 41.59.225.34 ', '10.26.203.99', '41.59.225.34', '', '2001:DB8::1'], 30000, 240)).rows;
+    expect(row).toMatchObject({ callback_allowed_ips: ['41.59.225.34', '10.26.203.99', '2001:db8::1'], gateway_timeout_ms: 30000,
+      push_wait_seconds: 240, updated_at: expect.any(Date), updated_by_name: expect.any(String) });
+    expect((await app.query('SELECT * FROM fn_get_payment_settings()')).rows[0]).toEqual(row);
+    const [audit] = await q(`SELECT action, target_type, details FROM admin_audit_log WHERE admin_id = $1 AND action = 'PAYMENT_SETTINGS_CHANGED'`, [root], owner);
+    expect(audit).toMatchObject({ target_type: 'PAYMENT_SETTINGS', details: { note: 'the gateway moved',
+      after: { callbackAllowedIps: ['41.59.225.34', '10.26.203.99', '2001:db8::1'], gatewayTimeoutMs: 30000, pushWaitSeconds: 240 } } });
+
+    // Back to the server's own: empty and null.
+    expect((await update(root, null, null, null, 'use the server')).rows[0])
+      .toMatchObject({ callback_allowed_ips: [], gateway_timeout_ms: null, push_wait_seconds: null });
+  });
+});

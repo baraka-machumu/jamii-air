@@ -125,13 +125,14 @@ The owner ordered on UAT with Mixx by Yas and got no prompt, and could not see a
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
 | P7.1 | Review payments end to end; record the faults, the blockers and the go-live steps | M | docs | Done | — | 2026-12-01. Doc 13: 15 faults (7 high), all fixed below |
-| P7.2 | HELD guards, cancel guard, stuck attempts, abandoned card pages; `fn_get_payments` | M | db | Review | — | Migration `k_payments_review` (functions only), local only. db 260, drift 254 |
-| P7.3 | Unanswered pushes are waited for, a breaker per host, callback limit, `GET /payments`, production base URLs as defaults | M | api | Review | P7.2 | Unit 117, e2e 137; Mixx callback → WebSocket proved through the real adapter |
-| P7.4 | Payments and Payments received; the pay screen resumes; *I've paid* on push; honest test mode | M | mobile | Review | P7.3 | `/payments`, `/shop-payments`; app 435. Swahili is a draft (E8). Needs P7.3 on UAT before the EAS Update |
-| P7.5 | Compose passes every gateway setting and mounts `/home/jamii-air/secrets`; `.env.example` | S | deploy | Review | — | Not deployed. Harmless with the fake |
-| P7.8 | From the ordering project (owner, 2026-12-01): `/bills/status` (G7), the callback fields it also reads, a numeric channel id | M | api | Review | — | Integration §4.5a, doc 13 F13–F15 and §4.1. Credentials: P7.7, D-25 |
-| P7.6 | Deploy P7 to UAT (still the fake), then device checks K6.l–K6.n | S | deploy | To do | P7.2–P7.5 | Waits for the owner's go |
-| P7.7 | Real prompts on UAT with the ordering platform's credentials (D-25): put them on the host, `PAYMENTS_PROVIDER=jamii`, cancel unpaid fake orders, one small real payment (P6.2) | M | owner · ops | To do | P7.6 | Doc 13 §4.2. Credentials staged and accepted by the gateway (read only, 2026-12-02); not on the host. Real money: waits for the owner's go |
+| P7.2 | HELD guards, cancel guard, stuck attempts, abandoned card pages; `fn_get_payments` | M | db | UAT | — | Migration `k_payments_review` (functions only), db 260, drift 254 |
+| P7.3 | Unanswered pushes are waited for, a breaker per host, callback limit, `GET /payments`, production base URLs as defaults | M | api | UAT | P7.2 | Unit 117, e2e 137; Mixx callback → WebSocket proved through the real adapter |
+| P7.4 | Payments and Payments received; the pay screen resumes; *I've paid* on push; honest test mode | M | mobile | UAT | P7.3 | `/payments`, `/shop-payments`; app 435. Swahili is a draft (E8). Needs P7.3 on UAT before the EAS Update |
+| P7.5 | Compose passes every gateway setting and mounts `/home/jamii-air/secrets`; `.env.example` | S | deploy | UAT | — | On UAT 2026-12-02 |
+| P7.8 | From the ordering project (owner, 2026-12-01): `/bills/status` (G7), the callback fields it also reads, a numeric channel id | M | api | UAT | — | Integration §4.5a, doc 13 F13–F15 and §4.1. Credentials: P7.7, D-25 |
+| P7.6 | Deploy P7 to UAT, then device checks K6.l–K6.n | S | deploy | UAT | P7.2–P7.5 | 2026-12-02, `1692be4`, EAS Update 0be93ef9; device checks next (K6.n only applies on the fake) |
+| P7.7 | Real prompts on UAT with the ordering platform's credentials (D-25): `PAYMENTS_PROVIDER=jamii`, one small real payment (P6.2) | M | owner · ops | Done | P7.6 | Switched 2026-12-02; no unpaid fake orders existed. Next: the first real TSh 1,000 order, watching the callback and its source address; then `JAMII_STATUS_QUERY_ALL_CHANNELS` (O1). Doc 13 §4.2 |
+| P7.9 | Payment settings in the portal (owner, 2026-12-02): callback addresses, refused-callback list with Allow, gateway and PIN waits; G7 reads production's camelCase (F16) | M | db · api · portal | Review | P7.7 | Schema §33, App Flow §15.10, doc 13 §6. db 24 (admin, authz), e2e 9 (payments), portal 136 |
 
 **Exit P6 (and K6):** device checks below done on UAT; production still waits for the owner (D-13).
 

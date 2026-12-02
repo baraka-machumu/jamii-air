@@ -8554,6 +8554,68 @@
           "admin"
         ]
       }
+    },
+    "/api/v1/admin/payment-settings": {
+      "get": {
+        "operationId": "AdminPaymentSettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "summary": "Super admin only: the payment settings in force, what was set here, and callbacks refused for their address",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "AdminPaymentSettingsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaymentSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentSettings"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "summary": "Super admin only: change the payment settings (reason required, audit-logged); in force within 30 seconds",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -17944,6 +18006,172 @@
           "orderId",
           "orderStatus",
           "flags"
+        ]
+      },
+      "PaymentSettingValues": {
+        "type": "object",
+        "properties": {
+          "callbackAllowedIps": {
+            "description": "Addresses the gateway’s callbacks may come from",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gatewayTimeoutMs": {
+            "type": "number",
+            "description": "How long Kidili waits for the gateway to answer a call, in milliseconds"
+          },
+          "pushWaitSeconds": {
+            "type": "number",
+            "description": "How long a PIN prompt is waited for, in seconds"
+          }
+        },
+        "required": [
+          "callbackAllowedIps",
+          "gatewayTimeoutMs",
+          "pushWaitSeconds"
+        ]
+      },
+      "PortalPaymentSettingValues": {
+        "type": "object",
+        "properties": {
+          "callbackAllowedIps": {
+            "description": "Empty: the server’s list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gatewayTimeoutMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null: the server’s 15 000"
+          },
+          "pushWaitSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null: the server’s 180"
+          }
+        },
+        "required": [
+          "callbackAllowedIps",
+          "gatewayTimeoutMs",
+          "pushWaitSeconds"
+        ]
+      },
+      "RefusedCallbackSource": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "The latest refusal from this address"
+          }
+        },
+        "required": [
+          "ip",
+          "at"
+        ]
+      },
+      "AdminPaymentSettings": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "fake",
+              "jamii",
+              "off"
+            ]
+          },
+          "effective": {
+            "description": "What is in force now",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentSettingValues"
+              }
+            ]
+          },
+          "portal": {
+            "description": "What was set here",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalPaymentSettingValues"
+              }
+            ]
+          },
+          "serverDefaults": {
+            "description": "The server’s own, used where nothing is set here",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentSettingValues"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "refusedCallbackSources": {
+            "description": "Callbacks refused in the last week for coming from an address not allowed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefusedCallbackSource"
+            }
+          }
+        },
+        "required": [
+          "provider",
+          "effective",
+          "portal",
+          "serverDefaults",
+          "updatedAt",
+          "updatedByName",
+          "refusedCallbackSources"
+        ]
+      },
+      "UpdatePaymentSettingsDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "Why (audit log)"
+          },
+          "callbackAllowedIps": {
+            "maxItems": 20,
+            "description": "Empty: use the server’s list",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gatewayTimeoutMs": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 5000,
+            "maximum": 60000,
+            "description": "Null: the server’s 15 000 ms"
+          },
+          "pushWaitSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 60,
+            "maximum": 600,
+            "description": "Null: the server’s 180 s"
+          }
+        },
+        "required": [
+          "note",
+          "callbackAllowedIps"
         ]
       },
       "ApiErrorDetail": {

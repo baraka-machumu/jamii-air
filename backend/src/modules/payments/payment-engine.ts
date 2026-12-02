@@ -15,6 +15,7 @@ import { FakePaymentProvider } from '../../infrastructure/payments/fake-payment.
 import {
   isPushChannel, type OpenedCallback, PAYMENT_PROVIDER, type PaymentProvider, ProviderRefused, ProviderUnavailable,
 } from '../../infrastructure/payments/payment-provider.js';
+import { PaymentSettings } from '../../infrastructure/payments/payment-settings.js';
 import { REDIS } from '../../infrastructure/queue/queue.module.js';
 import { HandoverCodes } from '../orders/handover-codes.js';
 import { OrderNotifier } from '../orders/order-notifier.js';
@@ -49,6 +50,7 @@ export class PaymentEngine implements OnModuleInit {
     private readonly codes: HandoverCodes,
     private readonly notifier: OrderNotifier,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly settings: PaymentSettings,
   ) {}
 
   onModuleInit(): void {
@@ -141,13 +143,13 @@ export class PaymentEngine implements OnModuleInit {
           attemptId, channel, msisdn: a.msisdn!, amountTzs: a.amount_tzs!, billReference: a.bill_reference!, gatewayRef: a.gateway_ref!,
           merchantCode: a.merchant_code!,
         });
-        await this.recordSent(attemptId, push.providerRef, push.message, push.log, PAYMENT_SETTINGS.pushExpiresSeconds);
+        await this.recordSent(attemptId, push.providerRef, push.message, push.log, this.settings.pushWaitSeconds());
       }
     } catch (error) {
       if (error instanceof ProviderRefused) await this.recordFailed(attemptId, error.gatewayMessage, error.log);
       else if (error instanceof ProviderUnavailable && error.mayHaveActed && isPushChannel(channel)) {
         // Unknown, not failed: failing it would offer a second prompt while the first may still be approved.
-        await this.recordSent(attemptId, null, NO_ANSWER_MESSAGE, error.log, PAYMENT_SETTINGS.pushExpiresSeconds);
+        await this.recordSent(attemptId, null, NO_ANSWER_MESSAGE, error.log, this.settings.pushWaitSeconds());
       } else if (error instanceof ProviderUnavailable) await this.recordFailed(attemptId, BUSY_MESSAGE, error.log);
       else throw error;
     }

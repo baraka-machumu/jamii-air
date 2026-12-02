@@ -17,6 +17,7 @@ import { Public } from '../../common/auth/auth.decorators.js';
 import { AppConfig } from '../../config/app-config.js';
 import { FakePaymentProvider } from '../../infrastructure/payments/fake-payment.provider.js';
 import { CallbackRefused, PAYMENT_PROVIDER, type PaymentProvider } from '../../infrastructure/payments/payment-provider.js';
+import { PaymentSettings } from '../../infrastructure/payments/payment-settings.js';
 import { PaymentEngine } from './payment-engine.js';
 
 const MINUTE = 60_000;
@@ -33,6 +34,7 @@ export class PaymentCallbackController {
     private readonly engine: PaymentEngine,
     private readonly config: AppConfig,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
+    private readonly settings: PaymentSettings,
   ) {}
 
   @Post('payments/callback')
@@ -52,6 +54,8 @@ export class PaymentCallbackController {
     } catch (error) {
       if (error instanceof CallbackRefused) {
         this.logger.warn({ ip, error: error.error, detail: error.detail }, 'callback refused');
+        // Not an allowed address: kept for the portal's payment settings, where an admin can allow it (Schema §33).
+        if (/^source .* not allowed$/.test(error.detail)) await this.settings.noteRefusedSource(ip.replace(/^::ffff:/, ''));
         res.status(error.status).json({ success: false, error: error.error });
         return;
       }

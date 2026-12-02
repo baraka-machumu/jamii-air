@@ -16,7 +16,7 @@ export const ADMIN_ACTIONS = [
   'ADMIN_BOOTSTRAPPED', 'ADMIN_CREATED', 'ADMIN_UPDATED',
   'INVITE_CREATED', 'INVITE_REVOKED',
   'PASSWORD_CHANGED', 'PASSWORD_SET', 'TOTP_ENABLED', 'TOTP_RESET',
-  'SELLER_ID_VIEWED', 'ORDER_LOCATIONS_VIEWED',
+  'SELLER_ID_VIEWED', 'ORDER_LOCATIONS_VIEWED', 'PAYMENT_SETTINGS_CHANGED',
 ] as const;
 
 const ACTIONS: Record<string, string> = {
@@ -61,6 +61,7 @@ const ACTIONS: Record<string, string> = {
   PASSWORD_SET: 'Set another admin’s password',
   TOTP_ENABLED: 'Set up their own 2FA',
   TOTP_RESET: 'Reset an admin’s 2FA',
+  PAYMENT_SETTINGS_CHANGED: 'Changed the payment settings',
 };
 
 /** An action the portal has no words for is shown unpicked rather than hidden. */

@@ -1,6 +1,7 @@
 // The Jamii billing gateway (integration §2–§4; design §8.2; security doc SP-01…05, SP-09, SP-11,
 // SP-20). G1 bill, G2 / G3 push, G4 card checkout, G5 card status, G7 bill status: outbound calls. G6 callback: opened
-// and checked here, applied by the payments module. Every call has a 15 s timeout; five unusable
+// and checked here, applied by the payments module. Every call has a timeout (15 s unless the portal sets
+// another, Schema §33); five unusable
 // answers in a row from a host open that host's circuit breaker for a minute (the bill gateway and the
 // card host are different systems: one being down must not stop the other).
 // A call that may have reached the gateway without an answer says so (mayHaveActed). Logs carry which call, our reference, the
@@ -18,7 +19,12 @@ import {
   type PaymentProvider, type ProviderAccepted, ProviderRefused, type ProviderStatus, ProviderUnavailable, PUSH_ROUTES, type PushRequest,
 } from './payment-provider.js';
 
-const TIMEOUT_MS = 15_000;
+/** What the portal may change while the process runs (Schema §33); the defaults are the server's own. */
+export interface LiveGatewaySettings {
+  callbackAllowedIps(): string[];
+  gatewayTimeoutMs(): number;
+}
+
 const BREAKER_FAILURES = 5;
 const BREAKER_OPEN_MS = 60_000;
 /** The card token lives 10 minutes; ours expires a minute earlier (SP-09). */
@@ -44,6 +50,7 @@ export class JamiiGatewayProvider implements PaymentProvider {
     private readonly gw: JamiiConfig,
     private readonly redis: Redis,
     private readonly now: () => number = Date.now,
+    private readonly live: LiveGatewaySettings = { callbackAllowedIps: () => gw.callbackAllowedIps, gatewayTimeoutMs: () => 15_000 },
   ) {}
 
   // ── G1 ──
@@ -141,13 +148,16 @@ export class JamiiGatewayProvider implements PaymentProvider {
     }
     const { answer, log } = result;
     const data = isObject(answer.Data) ? answer.Data : {};
-    if (Number(answer.Status) !== 0 || answer.Error !== false || !('IsPaid' in data)) {
+    // Production answers in camelCase (isPaid, paymentRefNo; seen 2026-12-02); the ordering platform's code reads PascalCase.
+    const field = (name: string): unknown => data[name] ?? data[name.charAt(0).toLowerCase() + name.slice(1)];
+    const isPaid = field('IsPaid');
+    if (Number(answer.Status) !== 0 || answer.Error === true || isPaid === undefined || isPaid === null) {
       throw new ProviderRefused(str(answer.Message) ?? 'The gateway gave no bill status', log);
     }
-    const about = str(data.JamiiSrvBillRef) ?? str(data.jamiiSrvBillRef);
+    const about = str(field('JamiiSrvBillRef'));
     if (about !== null && about !== gatewayRef) throw new ProviderRefused('The gateway answered about another bill', log);
-    const paid = data.IsPaid === true || data.IsPaid === 1 || ['true', '1'].includes(String(data.IsPaid).toLowerCase());
-    return { paid, paymentRef: str(data.PaymentRefNo), channel: str(data.PaidChannel), amountTzs: wholeShillings(data.RequestBillAmount),
+    const paid = isPaid === true || isPaid === 1 || (typeof isPaid === 'string' && ['true', '1'].includes(isPaid.toLowerCase()));
+    return { paid, paymentRef: str(field('PaymentRefNo')), channel: str(field('PaidChannel')), amountTzs: wholeShillings(field('RequestBillAmount')),
       message: str(answer.Message), log: { ...log, paid } };
   }
 
@@ -161,7 +171,7 @@ export class JamiiGatewayProvider implements PaymentProvider {
 
   // ── G6 (integration §3.2, §4.6; SP-01…03) ──
   openCallback(body: unknown, headers: IncomingHttpHeaders, sourceIp: string): OpenedCallback {
-    if (!this.gw.callbackAllowedIps.includes(normaliseIp(sourceIp))) {
+    if (!this.live.callbackAllowedIps().map(normaliseIp).includes(normaliseIp(sourceIp))) {
       throw new CallbackRefused(401, 'invalid_signature', `source ${sourceIp} not allowed`);
     }
     let data: Record<string, unknown>;
@@ -253,7 +263,7 @@ export class JamiiGatewayProvider implements PaymentProvider {
     const started = this.now();
     let res: Response;
     try {
-      res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
+      res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(this.live.gatewayTimeoutMs()) });
     } catch (error) {
       const code = connectionCode(error);
       const log = { call, path, reference, ...extra, error: code ?? (error instanceof Error ? error.name : 'error'), ms: this.now() - started };

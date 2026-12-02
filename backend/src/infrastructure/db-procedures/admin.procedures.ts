@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { adminCreateAdmin } from '../../generated/prisma/sql/adminCreateAdmin.js';
+import { adminUpdatePaymentSettings } from '../../generated/prisma/sql/adminUpdatePaymentSettings.js';
 import { adminCreateInvite } from '../../generated/prisma/sql/adminCreateInvite.js';
 import { adminDashboard } from '../../generated/prisma/sql/adminDashboard.js';
 import { adminGetPost } from '../../generated/prisma/sql/adminGetPost.js';
@@ -158,6 +159,13 @@ export class AdminProcedures {
 
   updateAdmin(adminId: string, targetId: string, role: string | null, status: string | null, note: string) {
     return this.db.one('fn_admin_update_admin', adminUpdateAdmin(adminId, targetId, role, status, note));
+  }
+
+  /** Schema §33 (SUPER_ADMIN): empty addresses and null numbers mean the server's own. */
+  updatePaymentSettings(adminId: string, callbackAllowedIps: string[], gatewayTimeoutMs: number | null, pushWaitSeconds: number | null,
+    note: string) {
+    return this.db.one('fn_admin_update_payment_settings',
+      adminUpdatePaymentSettings(adminId, JSON.stringify(callbackAllowedIps), gatewayTimeoutMs, pushWaitSeconds, note));
   }
 
   async setAdminPassword(adminId: string, targetId: string, newPasswordHash: string, note: string): Promise<void> {

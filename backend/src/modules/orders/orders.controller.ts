@@ -1,15 +1,17 @@
 // /api/v1/cart, /checkout and /orders (design §4, §5.2, §6, §8.3, §10; Kidili K6c). User token required.
 // Who may do what is the procedures' (SP-08): not yours and not found answer the same 404.
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiExcludeController, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { type AuthUser, CurrentUser } from '../../common/auth/auth.decorators.js';
+import type { Response } from 'express';
+import { type AuthUser, CurrentUser, Public } from '../../common/auth/auth.decorators.js';
 import { IdempotencyKey } from '../../common/http/request-headers.js';
 import {
   Cart, CartItemDto, CartItemState, CheckoutDto, ClearCartQuery, ClearedCart, EventsQuery, HandoverCode, Order, OrderEvents, OrderPage,
-  OrdersQuery, ProblemDto, ReasonDto,
+  OrdersQuery, ProblemDto, ReasonDto, ReceiptLink, ReceiptLinkDto, Sales, SalesQuery,
 } from './orders.dto.js';
 import { OrdersService } from './orders.service.js';
+import { Receipts } from './receipts.js';
 
 const HOUR = 3_600_000;
 
@@ -53,7 +55,10 @@ export class CartController {
 @ApiBearerAuth()
 @Controller()
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly receipts: Receipts,
+  ) {}
 
   @Post('checkout')
   @HttpCode(201)
@@ -77,6 +82,22 @@ export class OrdersController {
   @ApiResponse({ status: 200, type: Order })
   get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string): Promise<Order> {
     return this.orders.get(user.id, id);
+  }
+
+  @Get('me/sales')
+  @ApiOperation({ summary: 'My shop → Sales summary: orders and money received per day, Tanzania time (K6 P8)' })
+  @ApiResponse({ status: 200, type: Sales })
+  sales(@CurrentUser() user: AuthUser, @Query() q: SalesQuery): Promise<Sales> {
+    return this.orders.sales(user.id, q);
+  }
+
+  @Post('orders/:id/receipt-link')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 60, ttl: HOUR } })
+  @ApiOperation({ summary: 'A paid order’s receipt as a PDF, for its buyer or seller: a link the phone’s browser opens for 10 minutes (K6 P8)' })
+  @ApiResponse({ status: 200, type: ReceiptLink })
+  receiptLink(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReceiptLinkDto): Promise<ReceiptLink> {
+    return this.receipts.link(user.id, id, dto.lang ?? 'en');
   }
 
   @Get('orders/:id/events')
@@ -141,5 +162,32 @@ export class OrdersController {
   @ApiResponse({ status: 200, type: Order })
   problem(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ProblemDto): Promise<Order> {
     return this.orders.raiseProblem(user.id, id, dto.details);
+  }
+}
+
+/**
+ * The receipt PDF behind a signed link (Receipts): opened by the phone's browser, so no token. Not in
+ * the OpenAPI spec, like the payment callback and the share pages: no typed client calls it, and it
+ * answers a PDF, not JSON.
+ */
+@ApiExcludeController()
+@Controller('receipts')
+export class ReceiptsController {
+  constructor(private readonly receipts: Receipts) {}
+
+  @Public()
+  @Get(':token')
+  @Throttle({ default: { limit: 60, ttl: HOUR } })
+  async pdf(@Param('token') token: string, @Res() res: Response): Promise<void> {
+    const found = token.length <= 600 ? await this.receipts.pdf(token) : null;
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (!found) {
+      res.status(404).type('text/plain; charset=utf-8')
+        .send('This receipt link has expired. Open the order in Kidili and tap Download again.\n'
+          + 'Kiungo hiki cha risiti kimeisha muda. Fungua oda kwenye Kidili na ubonyeze Pakua tena.\n');
+      return;
+    }
+    res.status(200).type('application/pdf').setHeader('Content-Disposition', `attachment; filename="${found.filename}"`);
+    res.send(found.file);
   }
 }

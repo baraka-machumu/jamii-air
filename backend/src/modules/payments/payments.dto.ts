@@ -7,6 +7,12 @@ import { PageQuery } from '../users/users.dto.js';
 
 const S = { nullable: true, type: String } as const;
 
+/** How each channel is named to people (the app, receipts). */
+export const CHANNEL_NAMES: Record<string, string> = {
+  MPESA: 'M-Pesa', MIXX: 'Mixx by Yas', AIRTEL: 'Airtel Money', HALOPESA: 'HaloPesa', AZAMPESA: 'Azam Pesa', TPESA: 'T-Pesa',
+  JAMII_WALLET: 'Jamii Wallet', CARD: 'Visa / Mastercard', QR: 'Scan to pay',
+};
+
 export const ATTEMPT_STATUSES = ['CREATED', 'SENT', 'PENDING_CONFIRMATION', 'SUCCEEDED', 'FAILED', 'EXPIRED', 'SUPERSEDED', 'HELD'] as const;
 
 export class PaymentChannel {

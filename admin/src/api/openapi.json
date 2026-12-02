@@ -4452,6 +4452,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Only orders placed on or after this day (Tanzania time)",
+            "schema": {
+              "example": "2026-12-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Only orders placed on or before this day (Tanzania time)",
+            "schema": {
+              "example": "2026-12-02",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4508,6 +4528,100 @@
           }
         ],
         "summary": "An order: for its buyer, its seller, or the agent delivering it",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/me/sales": {
+      "get": {
+        "operationId": "OrdersController_sales",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "First day, Tanzania time",
+            "schema": {
+              "example": "2026-11-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Last day, included; at most 93 days in all",
+            "schema": {
+              "example": "2026-12-02",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sales"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My shop → Sales summary: orders and money received per day, Tanzania time (K6 P8)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/receipt-link": {
+      "post": {
+        "operationId": "OrdersController_receiptLink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptLink"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A paid order’s receipt as a PDF, for its buyer or seller: a link the phone’s browser opens for 10 minutes (K6 P8)",
         "tags": [
           "orders"
         ]
@@ -13701,6 +13815,20 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidChannel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The channel of the payment that paid it, e.g. MIXX"
+          },
+          "paidChannelName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mixx by Yas"
           }
         },
         "required": [
@@ -13715,7 +13843,10 @@
           "shop",
           "buyer",
           "deliveryStatus",
-          "createdAt"
+          "createdAt",
+          "paidAt",
+          "paidChannel",
+          "paidChannelName"
         ]
       },
       "OrderPage": {
@@ -13735,6 +13866,147 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "SalesFigures": {
+        "type": "object",
+        "properties": {
+          "ordersPlaced": {
+            "type": "number",
+            "description": "Orders placed (unpaid ones too)"
+          },
+          "ordersPaid": {
+            "type": "number",
+            "description": "Orders whose payment came"
+          },
+          "payments": {
+            "type": "number",
+            "description": "Payments received (a second payment of a paid-twice order counts)"
+          },
+          "receivedTzs": {
+            "type": "number",
+            "description": "Money received into the shop’s Lipa account, TSh"
+          },
+          "ordersCancelled": {
+            "type": "number"
+          },
+          "ordersDelivered": {
+            "type": "number",
+            "description": "Delivered or collected"
+          }
+        },
+        "required": [
+          "ordersPlaced",
+          "ordersPaid",
+          "payments",
+          "receivedTzs",
+          "ordersCancelled",
+          "ordersDelivered"
+        ]
+      },
+      "SalesDay": {
+        "type": "object",
+        "properties": {
+          "ordersPlaced": {
+            "type": "number",
+            "description": "Orders placed (unpaid ones too)"
+          },
+          "ordersPaid": {
+            "type": "number",
+            "description": "Orders whose payment came"
+          },
+          "payments": {
+            "type": "number",
+            "description": "Payments received (a second payment of a paid-twice order counts)"
+          },
+          "receivedTzs": {
+            "type": "number",
+            "description": "Money received into the shop’s Lipa account, TSh"
+          },
+          "ordersCancelled": {
+            "type": "number"
+          },
+          "ordersDelivered": {
+            "type": "number",
+            "description": "Delivered or collected"
+          },
+          "day": {
+            "type": "string",
+            "example": "2026-12-02"
+          }
+        },
+        "required": [
+          "ordersPlaced",
+          "ordersPaid",
+          "payments",
+          "receivedTzs",
+          "ordersCancelled",
+          "ordersDelivered",
+          "day"
+        ]
+      },
+      "Sales": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "totals": {
+            "description": "The whole range",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SalesFigures"
+              }
+            ]
+          },
+          "days": {
+            "description": "Every day in the range, newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesDay"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "totals",
+          "days"
+        ]
+      },
+      "ReceiptLinkDto": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sw"
+            ],
+            "default": "en",
+            "description": "The receipt’s language"
+          }
+        }
+      },
+      "ReceiptLink": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "example": "/api/v1/receipts/eyJv….abc",
+            "description": "Open it (after the API’s base URL) in a browser: the PDF downloads. No token needed"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "The link stops working then (10 minutes)"
+          }
+        },
+        "required": [
+          "path",
+          "expiresAt"
         ]
       },
       "OrderEvent": {
@@ -18313,6 +18585,7 @@
               "PROBLEM_ALREADY_RAISED",
               "PROBLEM_INVALID",
               "REASON_REQUIRED",
+              "RECEIPT_NOT_AVAILABLE",
               "SHOP_CANNOT_TAKE_PAYMENT",
               "SHOP_SUSPENDED",
               "TOO_MANY_PAYMENT_REQUESTS"

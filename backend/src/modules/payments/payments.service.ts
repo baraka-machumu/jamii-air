@@ -10,12 +10,7 @@ import { normaliseMsisdn } from '../../infrastructure/payments/callback-fields.j
 import { isPushChannel } from '../../infrastructure/payments/payment-provider.js';
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
 import { PaymentEngine, type PaymentView } from './payment-engine.js';
-import { ATTEMPT_STATUSES, type Payment, type PaymentCard, type PaymentChannels, type PaymentsQuery, type StartPaymentDto } from './payments.dto.js';
-
-const CHANNEL_NAMES: Record<string, string> = {
-  MPESA: 'M-Pesa', MIXX: 'Mixx by Yas', AIRTEL: 'Airtel Money', HALOPESA: 'HaloPesa', AZAMPESA: 'Azam Pesa', TPESA: 'T-Pesa',
-  JAMII_WALLET: 'Jamii Wallet', CARD: 'Visa / Mastercard', QR: 'Scan to pay',
-};
+import { ATTEMPT_STATUSES, CHANNEL_NAMES, type Payment, type PaymentCard, type PaymentChannels, type PaymentsQuery, type StartPaymentDto } from './payments.dto.js';
 
 @Injectable()
 export class PaymentsService {

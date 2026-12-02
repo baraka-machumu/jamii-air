@@ -182,6 +182,61 @@ describe('Cart, orders, payments and delivery (e2e, fake provider)', () => {
     expect(activity.items.find((n: { type: string }) => n.type === 'ORDER_PAID')).toMatchObject({ orderId: order.id, orderNumber: order.number });
   });
 
+  it('the seller sees an order as it is placed; receipts for buyer and seller; the day’s sales (K6 P8)', async () => {
+    const seller = await approvedSeller(app, admin, { deliveryFeeTzs: 2000 });
+    const [buyer, stranger] = [await registerUser(app, 'buyer'), await registerUser(app, 'other')];
+    const shirt = await listProduct(app, seller, { priceTzs: 15000, options: [{ label: 'One size', stock: 5 }] });
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Dar_es_Salaam' }).format(new Date());
+    const sellerLive = await listen(seller);
+
+    await as(app, buyer).put(`/api/v1/cart/items/${shirt.optionIds[0]}`).send({ quantity: 2 }).expect(200);
+    const order = (await as(app, buyer).post('/api/v1/checkout')
+      .send({ sellerId: seller.id, fulfilment: 'DELIVERY', address: { text: 'Sinza Mori, Plot 4' }, phone: phone(7) }).expect(201)).body;
+    await waitFor(async () => sellerLive.events.some((e) => e.name === 'order.updated' && e.payload.orderId === order.id
+      && e.payload.status === 'AWAITING_PAYMENT'));
+    const waiting = (await as(app, seller).get(`/api/v1/orders?role=seller&from=${today}&to=${today}`).expect(200)).body;
+    expectConforms(doc, 'OrderPage', waiting);
+    expect(waiting.items[0]).toMatchObject({ id: order.id, status: 'AWAITING_PAYMENT', paidAt: null, paidChannel: null,
+      buyer: { id: buyer.id, username: buyer.username } });
+    expect((await as(app, seller).get('/api/v1/orders?role=seller&from=2020-01-01&to=2020-01-02').expect(200)).body.items).toEqual([]);
+    await as(app, seller).get('/api/v1/orders?role=seller&from=12-01-2026').expect(400);
+
+    // No receipt before it is paid.
+    expect((await as(app, buyer).post(`/api/v1/orders/${order.id}/receipt-link`).send({}).expect(409)).body.error.code).toBe('RECEIPT_NOT_AVAILABLE');
+    const pay = (await as(app, buyer).post(`/api/v1/orders/${order.id}/payments`).send({ channel: 'MIXX' }).expect(201)).body;
+    expect((await settled(buyer, pay.id)).status).toBe('SUCCEEDED');
+    const paidRow = (await as(app, seller).get('/api/v1/orders?role=seller').expect(200)).body.items[0];
+    expect(paidRow).toMatchObject({ id: order.id, status: 'PAID', paidChannel: 'MIXX', paidChannelName: 'Mixx by Yas' });
+
+    // Receipts: a link each for the buyer and the seller, opened without a token; nobody else.
+    const link = (await as(app, buyer).post(`/api/v1/orders/${order.id}/receipt-link`).send({ lang: 'sw' }).expect(200)).body;
+    expectConforms(doc, 'ReceiptLink', link);
+    expect(link.path).toMatch(/^\/api\/v1\/receipts\/[\w-]+\.[\w-]+$/);
+    const file = await request(app.getHttpServer()).get(link.path).buffer(true).parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (c: Buffer) => chunks.push(c));
+      res.on('end', () => done(null, Buffer.concat(chunks)));
+    }).expect(200);
+    expect(file.headers['content-type']).toContain('application/pdf');
+    expect(file.headers['content-disposition']).toBe(`attachment; filename="Kidili-receipt-${order.number}.pdf"`);
+    expect((file.body as Buffer).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4');
+    await as(app, seller).post(`/api/v1/orders/${order.id}/receipt-link`).send({ lang: 'en' }).expect(200);
+    await as(app, stranger).post(`/api/v1/orders/${order.id}/receipt-link`).send({}).expect(404);
+    await as(app, buyer).post(`/api/v1/orders/${order.id}/receipt-link`).send({ lang: 'fr' }).expect(400);
+    const forged = `${link.path.slice(0, -3)}${link.path.endsWith('AAA') ? 'BBB' : 'AAA'}`;
+    expect((await request(app.getHttpServer()).get(forged).expect(404)).text).toContain('expired');
+
+    // The day's sales.
+    const sales = (await as(app, seller).get(`/api/v1/me/sales?from=${today}&to=${today}`).expect(200)).body;
+    expectConforms(doc, 'Sales', sales);
+    expect(sales.days).toHaveLength(1);
+    expect(sales.totals).toEqual({ ordersPlaced: 1, ordersPaid: 1, payments: 1, receivedTzs: 32000, ordersCancelled: 0, ordersDelivered: 0 });
+    expect(sales.days[0]).toMatchObject({ day: today, receivedTzs: 32000 });
+    expect((await as(app, buyer).get(`/api/v1/me/sales?from=${today}&to=${today}`).expect(403)).body.error.code).toBe('NOT_A_SELLER');
+    await as(app, seller).get(`/api/v1/me/sales?from=${today}`).expect(400);
+    await as(app, seller).get('/api/v1/me/sales?from=2026-01-01&to=2026-12-01').expect(400);
+  });
+
   it('a failed push keeps the cart; a refused one says why; a card paid on the test page is found by check; pick-up with the code at the shop', async () => {
     const seller = await approvedSeller(app, admin, { offersPickup: true });
     const buyer = await registerUser(app, 'buyer');

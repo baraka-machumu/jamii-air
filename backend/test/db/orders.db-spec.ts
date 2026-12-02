@@ -625,3 +625,67 @@ describe('after payment: cancel, problems, refunds, completion (BR-SH-11…14, d
     await expectJa(q('SELECT * FROM fn_get_order_events($1, $2, 0, 10)', [stranger.id, p.orderId]), 'JA404', 'ORDER_NOT_FOUND');
   });
 });
+
+describe('seller transactions and sales summary (K6 P8)', () => {
+  /** Today in Tanzania, as the summary counts days. */
+  const today = async () => (await one(`SELECT (now() AT TIME ZONE 'Africa/Dar_es_Salaam')::date::text AS d`)).d as string;
+
+  it('lists an order to its seller from the moment it is placed, then says how it was paid', async () => {
+    const p = await placed();
+    const waiting = await q(`SELECT * FROM fn_get_orders($1, 'SELLER', ARRAY['AWAITING_PAYMENT']::order_status[])`, [p.seller.id]);
+    expect(waiting[0]).toMatchObject({ order_id: p.orderId, status: 'AWAITING_PAYMENT', paid_at: null, paid_channel: null });
+    expect(waiting[0].buyer).toMatchObject({ username: p.buyer.username });
+
+    const attempt = await startPay(p.buyer.id, p.orderId, 'MIXX');
+    await sent(attempt.attempt_id);
+    await result({ billRef: p.bill.reference, amount: Number(p.bill.amount_tzs), merchant: p.seller.lipa });
+    const [row] = await q(`SELECT * FROM fn_get_orders($1, 'SELLER')`, [p.seller.id]);
+    expect(row).toMatchObject({ order_id: p.orderId, status: 'PAID', paid_channel: 'MIXX' });
+    expect(row.paid_at).not.toBeNull();
+  });
+
+  it('filters by the day an order was placed', async () => {
+    const p = await placed();
+    await backdate(`UPDATE orders SET created_at = now() - interval '3 days' WHERE id = $1`, [p.orderId]);
+    const all = (from: string | null, to: string | null) =>
+      q(`SELECT * FROM fn_get_orders($1, 'SELLER', NULL, NULL, NULL, 20, $2, $3)`, [p.seller.id, from, to]);
+    expect(await all(null, null)).toHaveLength(1);
+    expect(await all(new Date(Date.now() - 86_400_000).toISOString(), null)).toHaveLength(0);
+    expect(await all(new Date(Date.now() - 4 * 86_400_000).toISOString(), new Date(Date.now() - 2 * 86_400_000).toISOString())).toHaveLength(1);
+  });
+
+  it('adds up each day: placed, paid, money received, cancelled, delivered', async () => {
+    const p = await paid({ price: 20000, fee: 2000 });
+    const other = await placed({ price: 5000, fee: 0 });
+    // A second, unpaid order to the same shop, cancelled by its buyer.
+    const { optionId } = await product(p.seller, { price: 1000 });
+    const buyer2 = await createUser();
+    await setCart(buyer2.id, optionId, 1);
+    const unpaid = await place(buyer2.id, p.seller.id);
+    await one('SELECT * FROM fn_cancel_unpaid_order($1, $2)', [buyer2.id, unpaid.order_id]);
+
+    const d = await today();
+    const days = await q('SELECT *, day::text AS d FROM fn_get_shop_summary($1, $2::date - 2, $2::date)', [p.seller.id, d]);
+    expect(days.map((x) => x.d)).toEqual([d, expect.any(String), expect.any(String)]);
+    expect(days[0]).toMatchObject({ orders_placed: 2, orders_paid: 1, payments: 1, received_tzs: '22000', orders_cancelled: 1, orders_delivered: 0 });
+    expect(days[1]).toMatchObject({ orders_placed: 0, orders_paid: 0, payments: 0, received_tzs: '0' });
+
+    // Yesterday's payment lands on yesterday; another shop's orders never count.
+    await backdate(`UPDATE payment_attempts SET settled_at = now() - interval '1 day' WHERE order_id = $1 AND status = 'SUCCEEDED'`, [p.orderId]);
+    const again = await q('SELECT * FROM fn_get_shop_summary($1, $2::date - 2, $2::date)', [p.seller.id, d]);
+    expect(again[0]).toMatchObject({ payments: 0, received_tzs: '0' });
+    expect(again[1]).toMatchObject({ payments: 1, received_tzs: '22000' });
+    expect((await q('SELECT * FROM fn_get_shop_summary($1, $2::date, $2::date)', [other.seller.id, d]))[0])
+      .toMatchObject({ orders_placed: 1, payments: 0 });
+  });
+
+  it('refuses a buyer, a missing date, a backwards range and more than 93 days', async () => {
+    const p = await placed();
+    const d = await today();
+    await expectJa(q('SELECT * FROM fn_get_shop_summary($1, $2::date, $2::date)', [p.buyer.id, d]), 'JA403', 'NOT_A_SELLER');
+    await expectJa(q('SELECT * FROM fn_get_shop_summary($1, NULL, $2::date)', [p.seller.id, d]), 'JA400', 'VALIDATION_FAILED');
+    await expectJa(q('SELECT * FROM fn_get_shop_summary($1, $2::date, $2::date - 1)', [p.seller.id, d]), 'JA400', 'VALIDATION_FAILED');
+    await expectJa(q('SELECT * FROM fn_get_shop_summary($1, $2::date - 93, $2::date)', [p.seller.id, d]), 'JA400', 'VALIDATION_FAILED');
+    expect(await q('SELECT * FROM fn_get_shop_summary($1, $2::date - 92, $2::date)', [p.seller.id, d])).toHaveLength(93);
+  });
+});

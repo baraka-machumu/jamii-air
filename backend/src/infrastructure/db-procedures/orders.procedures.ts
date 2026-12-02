@@ -7,6 +7,7 @@ import { getHandoverCode } from '../../generated/prisma/sql/getHandoverCode.js';
 import { getOrder } from '../../generated/prisma/sql/getOrder.js';
 import { getOrderEvents } from '../../generated/prisma/sql/getOrderEvents.js';
 import { getOrders } from '../../generated/prisma/sql/getOrders.js';
+import { getShopSummary } from '../../generated/prisma/sql/getShopSummary.js';
 import { maintAutoCompleteOrders } from '../../generated/prisma/sql/maintAutoCompleteOrders.js';
 import { placeOrder } from '../../generated/prisma/sql/placeOrder.js';
 import { raiseOrderProblem } from '../../generated/prisma/sql/raiseOrderProblem.js';
@@ -63,9 +64,16 @@ export class OrdersProcedures {
     return this.db.one('fn_get_order', getOrder(viewerId, orderId));
   }
 
-  list(viewerId: string, role: 'BUYER' | 'SELLER', statuses: string[] | null, cursor: Cursor | undefined, limit: number) {
+  /** `from` / `to`: only orders placed in [from, to). */
+  list(viewerId: string, role: 'BUYER' | 'SELLER', statuses: string[] | null, cursor: Cursor | undefined, limit: number,
+    from: Date | null = null, to: Date | null = null) {
     return this.db.rows('fn_get_orders', getOrders(viewerId, role, statuses ? JSON.stringify(statuses) : null,
-      cursor?.time ?? null, cursor?.id ?? null, limit));
+      cursor?.time ?? null, cursor?.id ?? null, limit, from, to));
+  }
+
+  /** The shop's totals per Tanzanian day, `from` to `to` (YYYY-MM-DD, both included). */
+  sales(viewerId: string, from: string, to: string) {
+    return this.db.rows('fn_get_shop_summary', getShopSummary(viewerId, from, to));
   }
 
   events(viewerId: string, orderId: string, after: number, limit: number) {

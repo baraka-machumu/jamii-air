@@ -12,12 +12,20 @@ import { normaliseMsisdn } from '../../infrastructure/payments/callback-fields.j
 import { MediaUrls } from '../../infrastructure/storage/media-urls.js';
 import type { ProductCover } from '../shops/shops.dto.js';
 import { PaymentEngine } from '../payments/payment-engine.js';
+import { CHANNEL_NAMES } from '../payments/payments.dto.js';
 import { HandoverCodes } from './handover-codes.js';
 import { OrderNotifier } from './order-notifier.js';
 import {
   type Cart, type CartItemState, type CheckoutDto, type HandoverCode, type Order, type OrderCard, type OrderEvents, type OrderPerson,
-  ORDER_STATUSES, type OrdersQuery,
+  ORDER_STATUSES, type OrdersQuery, type Sales, type SalesFigures, type SalesQuery,
 } from './orders.dto.js';
+
+/** Midnight starting a calendar day in Tanzania (UTC+3 all year), `plusDays` later. */
+export function startOfDay(day: string, plusDays = 0): Date {
+  const d = new Date(`${day}T00:00:00+03:00`);
+  d.setUTCDate(d.getUTCDate() + plusDays);
+  return d;
+}
 
 interface CoverJson { blurhash: string | null; feedKey: string | null; thumbKey: string | null; width: number | null; height: number | null }
 interface PersonJson { id: string; username: string; displayName: string | null; avatarKey: string | null }
@@ -62,7 +70,8 @@ export class OrdersService {
     const { key, requestHash } = idempotency(idempotencyKey, input);
     const placed = await this.procedures.place(viewerId, input, key, requestHash);
     if (!placed.replayed) {
-      this.notifier.order({ orderId: placed.orderId, number: placed.number, status: 'AWAITING_PAYMENT', to: [viewerId] });
+      // The seller too: their Transactions list shows the order from now (K6 P8).
+      this.notifier.order({ orderId: placed.orderId, number: placed.number, status: 'AWAITING_PAYMENT', to: [viewerId, dto.sellerId] });
       // After commit: the bill (G1). A failure leaves it PENDING for the worker; the app shows
       // "Getting your payment ready…" and hears order.updated when it is ready.
       await this.payments.issueBill(placed.billId);
@@ -76,8 +85,27 @@ export class OrdersService {
     const size = clampLimit(q.limit);
     const statuses = q.status ? q.status.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
     if (statuses?.some((s) => !(ORDER_STATUSES as readonly string[]).includes(s))) throw new ApiError(400, 'INVALID_FILTER');
-    const rows = await this.procedures.list(viewerId, q.role === 'seller' ? 'SELLER' : 'BUYER', statuses, decodeCursor(q.cursor), size);
+    const from = q.from ? startOfDay(q.from) : null;
+    const to = q.to ? startOfDay(q.to, 1) : null;
+    const rows = await this.procedures.list(viewerId, q.role === 'seller' ? 'SELLER' : 'BUYER', statuses, decodeCursor(q.cursor), size, from, to);
     return toPage(rows, size, (r) => ({ time: r.created_at!, id: r.order_id! }), (r) => this.toCard(r));
+  }
+
+  /** My shop → Sales summary: totals per day and for the range (K6 P8). */
+  async sales(viewerId: string, q: SalesQuery): Promise<Sales> {
+    const rows = await this.procedures.sales(viewerId, q.from, q.to);
+    const days = rows.map((r) => ({
+      day: r.day!, ordersPlaced: r.orders_placed ?? 0, ordersPaid: r.orders_paid ?? 0, payments: r.payments ?? 0,
+      receivedTzs: r.received_tzs ?? 0, ordersCancelled: r.orders_cancelled ?? 0, ordersDelivered: r.orders_delivered ?? 0,
+    }));
+    const sum = (k: keyof SalesFigures) => days.reduce((n, d) => n + d[k], 0);
+    return {
+      from: q.from, to: q.to, days,
+      totals: {
+        ordersPlaced: sum('ordersPlaced'), ordersPaid: sum('ordersPaid'), payments: sum('payments'), receivedTzs: sum('receivedTzs'),
+        ordersCancelled: sum('ordersCancelled'), ordersDelivered: sum('ordersDelivered'),
+      },
+    };
   }
 
   async get(viewerId: string, orderId: string): Promise<Order> {
@@ -186,6 +214,8 @@ export class OrdersService {
       itemCount: r.item_count ?? 0,
       firstItem: first ? { name: first.name, optionLabel: first.optionLabel, cover: this.cover(first.cover), quantity: first.quantity } : null,
       shop: this.shop(r.shop), buyer: this.person(r.buyer), deliveryStatus: r.delivery_status, createdAt: r.created_at!.toISOString(),
+      paidAt: r.paid_at?.toISOString() ?? null, paidChannel: r.paid_channel,
+      paidChannelName: r.paid_channel ? CHANNEL_NAMES[r.paid_channel] ?? r.paid_channel : null,
     };
   }
 

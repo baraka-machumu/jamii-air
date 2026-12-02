@@ -3,13 +3,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
-  IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength, ValidateNested,
+  IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
 import { ProductCover } from '../shops/shops.dto.js';
 import { PageQuery } from '../users/users.dto.js';
 
 const S = { nullable: true, type: String } as const;
 const N = { nullable: true, type: Number } as const;
+/** A calendar day, YYYY-MM-DD. */
+export const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export const ORDER_STATUSES = ['AWAITING_PAYMENT', 'PAID', 'READY_FOR_PICKUP', 'SENT', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'PROBLEM_RAISED', 'REFUNDED'] as const;
 export const ORDER_FLAGS = ['REFUND_OWED', 'DOUBLE_PAID', 'HANDOVER_LOCKED'] as const;
@@ -199,6 +201,9 @@ export class OrderCard {
   @ApiProperty({ type: OrderPerson, nullable: true, description: 'The seller’s list only' }) buyer!: OrderPerson | null;
   @ApiProperty({ ...S, enum: DELIVERY_STATUSES }) deliveryStatus!: string | null;
   @ApiProperty() createdAt!: string;
+  @ApiProperty(S) paidAt!: string | null;
+  @ApiProperty({ ...S, description: 'The channel of the payment that paid it, e.g. MIXX' }) paidChannel!: string | null;
+  @ApiProperty({ ...S, example: 'Mixx by Yas' }) paidChannelName!: string | null;
 }
 
 export class OrderPage {
@@ -210,6 +215,10 @@ export class OrdersQuery extends PageQuery {
   @ApiProperty({ enum: ['buyer', 'seller'], description: 'My orders, or My shop → Orders' }) @IsIn(['buyer', 'seller']) role!: 'buyer' | 'seller';
   @ApiPropertyOptional({ description: `Comma-separated: ${ORDER_STATUSES.join(', ')}` })
   @IsOptional() @IsString() @MaxLength(200) status?: string;
+  @ApiPropertyOptional({ example: '2026-12-01', description: 'Only orders placed on or after this day (Tanzania time)' })
+  @IsOptional() @Matches(DAY) from?: string;
+  @ApiPropertyOptional({ example: '2026-12-02', description: 'Only orders placed on or before this day (Tanzania time)' })
+  @IsOptional() @Matches(DAY) to?: string;
 }
 
 export class OrderEvent {
@@ -244,4 +253,42 @@ export class ProblemDto {
 export class HandoverCode {
   @ApiProperty({ ...S, example: '4821', description: 'Give it to the agent (or the shop at pick-up) when you have the parcel' }) code!: string | null;
   @ApiProperty({ description: 'Five wrong codes were typed; the shop must unlock it' }) locked!: boolean;
+}
+
+// ── Receipts and the seller's sales (K6 P8) ──
+
+export class ReceiptLinkDto {
+  @ApiPropertyOptional({ enum: ['en', 'sw'], default: 'en', description: 'The receipt’s language' })
+  @IsOptional() @IsIn(['en', 'sw']) lang?: 'en' | 'sw';
+}
+
+export class ReceiptLink {
+  @ApiProperty({ example: '/api/v1/receipts/eyJv….abc', description: 'Open it (after the API’s base URL) in a browser: the PDF downloads. No token needed' })
+  path!: string;
+  @ApiProperty({ description: 'The link stops working then (10 minutes)' }) expiresAt!: string;
+}
+
+export class SalesQuery {
+  @ApiProperty({ example: '2026-11-03', description: 'First day, Tanzania time' }) @Matches(DAY) from!: string;
+  @ApiProperty({ example: '2026-12-02', description: 'Last day, included; at most 93 days in all' }) @Matches(DAY) to!: string;
+}
+
+export class SalesFigures {
+  @ApiProperty({ description: 'Orders placed (unpaid ones too)' }) ordersPlaced!: number;
+  @ApiProperty({ description: 'Orders whose payment came' }) ordersPaid!: number;
+  @ApiProperty({ description: 'Payments received (a second payment of a paid-twice order counts)' }) payments!: number;
+  @ApiProperty({ description: 'Money received into the shop’s Lipa account, TSh' }) receivedTzs!: number;
+  @ApiProperty() ordersCancelled!: number;
+  @ApiProperty({ description: 'Delivered or collected' }) ordersDelivered!: number;
+}
+
+export class SalesDay extends SalesFigures {
+  @ApiProperty({ example: '2026-12-02' }) day!: string;
+}
+
+export class Sales {
+  @ApiProperty() from!: string;
+  @ApiProperty() to!: string;
+  @ApiProperty({ type: SalesFigures, description: 'The whole range' }) totals!: SalesFigures;
+  @ApiProperty({ type: [SalesDay], description: 'Every day in the range, newest first' }) days!: SalesDay[];
 }

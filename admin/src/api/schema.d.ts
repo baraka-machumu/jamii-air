@@ -1547,6 +1547,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My shop → Sales summary: orders and money received per day, Tanzania time (K6 P8) */
+        get: operations["OrdersController_sales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/receipt-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A paid order’s receipt as a PDF, for its buyer or seller: a link the phone’s browser opens for 10 minutes (K6 P8) */
+        post: operations["OrdersController_receiptLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/events": {
         parameters: {
             query?: never;
@@ -4428,10 +4462,68 @@ export interface components {
             /** @enum {string|null} */
             deliveryStatus: "UNASSIGNED" | "ASSIGNED" | "COLLECTED" | "ON_THE_WAY" | "DELIVERED" | "FAILED" | null;
             createdAt: string;
+            paidAt: string | null;
+            /** @description The channel of the payment that paid it, e.g. MIXX */
+            paidChannel: string | null;
+            /** @example Mixx by Yas */
+            paidChannelName: string | null;
         };
         OrderPage: {
             items: components["schemas"]["OrderCard"][];
             nextCursor: string | null;
+        };
+        SalesFigures: {
+            /** @description Orders placed (unpaid ones too) */
+            ordersPlaced: number;
+            /** @description Orders whose payment came */
+            ordersPaid: number;
+            /** @description Payments received (a second payment of a paid-twice order counts) */
+            payments: number;
+            /** @description Money received into the shop’s Lipa account, TSh */
+            receivedTzs: number;
+            ordersCancelled: number;
+            /** @description Delivered or collected */
+            ordersDelivered: number;
+        };
+        SalesDay: {
+            /** @description Orders placed (unpaid ones too) */
+            ordersPlaced: number;
+            /** @description Orders whose payment came */
+            ordersPaid: number;
+            /** @description Payments received (a second payment of a paid-twice order counts) */
+            payments: number;
+            /** @description Money received into the shop’s Lipa account, TSh */
+            receivedTzs: number;
+            ordersCancelled: number;
+            /** @description Delivered or collected */
+            ordersDelivered: number;
+            /** @example 2026-12-02 */
+            day: string;
+        };
+        Sales: {
+            from: string;
+            to: string;
+            /** @description The whole range */
+            totals: components["schemas"]["SalesFigures"];
+            /** @description Every day in the range, newest first */
+            days: components["schemas"]["SalesDay"][];
+        };
+        ReceiptLinkDto: {
+            /**
+             * @description The receipt’s language
+             * @default en
+             * @enum {string}
+             */
+            lang: "en" | "sw";
+        };
+        ReceiptLink: {
+            /**
+             * @description Open it (after the API’s base URL) in a browser: the PDF downloads. No token needed
+             * @example /api/v1/receipts/eyJv….abc
+             */
+            path: string;
+            /** @description The link stops working then (10 minutes) */
+            expiresAt: string;
         };
         OrderEvent: {
             /** @description Increasing per order */
@@ -5569,7 +5661,7 @@ export interface components {
              * @description Stable: translate this, not `message`
              * @enum {string}
              */
-            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED" | "AGENT_IS_YOU" | "AGENT_NOT_FOUND" | "AGENTS_FULL" | "ALREADY_AGENT" | "ALREADY_PAID" | "BILL_INVALID" | "BILL_NOT_FOUND" | "CART_CHANGED" | "CART_EMPTY" | "CART_FULL" | "CART_QUANTITY_INVALID" | "CHECKOUT_INVALID" | "HANDOVER_CODE_NOT_AVAILABLE" | "HANDOVER_CODE_REQUIRED" | "LOCATIONS_INVALID" | "LOCATIONS_NOT_AVAILABLE" | "MSISDN_INVALID" | "NOT_ENOUGH_STOCK" | "ORDER_NOT_AWAITING_PAYMENT" | "ORDER_NOT_FOUND" | "OWN_PRODUCT" | "OWN_SHOP" | "PAYMENT_CHANNEL_INVALID" | "PAYMENT_BEING_CHECKED" | "PAYMENT_IN_PROGRESS" | "PAYMENT_NOT_FOUND" | "PAYMENT_NOT_READY" | "PICKUP_NOT_AVAILABLE" | "PROBLEM_ALREADY_RAISED" | "PROBLEM_INVALID" | "REASON_REQUIRED" | "SHOP_CANNOT_TAKE_PAYMENT" | "SHOP_SUSPENDED" | "TOO_MANY_PAYMENT_REQUESTS";
+            code: "ACCOUNT_NOT_ACTIVE" | "ALREADY_SELLER" | "ALREADY_VOTED" | "APPLICATION_INVALID" | "APPLICATION_NOT_FOUND" | "APPLICATION_PENDING" | "ACCOUNT_PENDING_DELETION" | "ACCOUNT_SUSPENDED" | "ADMIN_FORBIDDEN" | "ADMIN_LOCKED" | "ADMIN_NOT_FOUND" | "APP_VERSION_UNSUPPORTED" | "BLOCKED" | "CANNOT_BLOCK_SELF" | "CANNOT_FOLLOW_SELF" | "CANNOT_MESSAGE_SELF" | "CANNOT_REMOVE_HOST" | "CANNOT_REPORT_SELF" | "CAPTION_TOO_LONG" | "CHALLENGE_EXPIRED" | "COMMENT_NOT_FOUND" | "CONVERSATION_NOT_FOUND" | "CSRF_CHECK_FAILED" | "DELIVERY_FEE_INVALID" | "EMAIL_TAKEN" | "FOLLOW_REQUEST_NOT_FOUND" | "FORBIDDEN" | "HOST_CANNOT_LEAVE" | "ID_PHOTO_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "INTERNAL_ERROR" | "INVALID_ACTION" | "INVALID_CREDENTIALS" | "INVALID_CURSOR" | "INVALID_FILTER" | "INVALID_IDEMPOTENCY_KEY" | "INVALID_PASSWORD" | "INVALID_STATE" | "INVALID_TOTP" | "INVALID_VARIANT_KEY" | "INVITE_INVALID" | "INVITE_NOT_FOUND" | "MEDIA_KINDS_MIXED" | "MEDIA_NOT_ATTACHABLE" | "MEDIA_NOT_FOUND" | "MEDIA_NOT_UPLOADED" | "MEMBER_NOT_FOUND" | "MERCHANT_CHECK_EXPIRED" | "MERCHANT_IN_USE" | "MERCHANT_LOGIN_FAILED" | "MERCHANT_UNAVAILABLE" | "MESSAGE_EMPTY" | "MESSAGE_NOT_FOUND" | "MESSAGE_REQUEST_PENDING" | "MESSAGE_TOO_LONG" | "NOT_A_MEMBER" | "NOT_A_SELLER" | "NOT_FOUND" | "NOT_OWNER" | "NOT_ROOM_HOST" | "NOTE_REQUIRED" | "PASSWORD_TOO_COMMON" | "PASSWORD_TOO_SHORT" | "PAYLOAD_TOO_LARGE" | "POLL_OPTION_INVALID" | "POLL_OPTIONS_INVALID" | "POST_NOT_FOUND" | "PRODUCT_INVALID" | "PRODUCT_NOT_FOUND" | "PRODUCT_OPTIONS_INVALID" | "RATE_LIMITED" | "REPORT_ALREADY_HANDLED" | "REPORT_NOT_FOUND" | "RESET_CODE_EXPIRED" | "RESET_CODE_INVALID" | "RESET_CODE_LOCKED" | "ROOM_ABOUT_TOO_LONG" | "ROOM_CLOSED" | "ROOM_LIMIT" | "ROOM_NAME_INVALID" | "ROOM_NAME_TAKEN" | "ROOM_NOT_FOUND" | "ROOM_POST_INVALID" | "ROOM_POST_NOT_FOUND" | "RULES_NOT_ACCEPTED" | "SELLER_NOT_FOUND" | "SELLER_SUSPENDED" | "SERVICE_UNAVAILABLE" | "SESSION_EXPIRED" | "SESSION_INVALID" | "SESSION_REUSE_DETECTED" | "SHOP_NOT_FOUND" | "STORY_NOT_FOUND" | "STORY_TEXT_TOO_LONG" | "TAG_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "UNDER_MINIMUM_AGE" | "UNSUPPORTED_MEDIA_TYPE" | "USER_NOT_FOUND" | "USERNAME_TAKEN" | "VALIDATION_FAILED" | "AGENT_IS_YOU" | "AGENT_NOT_FOUND" | "AGENTS_FULL" | "ALREADY_AGENT" | "ALREADY_PAID" | "BILL_INVALID" | "BILL_NOT_FOUND" | "CART_CHANGED" | "CART_EMPTY" | "CART_FULL" | "CART_QUANTITY_INVALID" | "CHECKOUT_INVALID" | "HANDOVER_CODE_NOT_AVAILABLE" | "HANDOVER_CODE_REQUIRED" | "LOCATIONS_INVALID" | "LOCATIONS_NOT_AVAILABLE" | "MSISDN_INVALID" | "NOT_ENOUGH_STOCK" | "ORDER_NOT_AWAITING_PAYMENT" | "ORDER_NOT_FOUND" | "OWN_PRODUCT" | "OWN_SHOP" | "PAYMENT_CHANNEL_INVALID" | "PAYMENT_BEING_CHECKED" | "PAYMENT_IN_PROGRESS" | "PAYMENT_NOT_FOUND" | "PAYMENT_NOT_READY" | "PICKUP_NOT_AVAILABLE" | "PROBLEM_ALREADY_RAISED" | "PROBLEM_INVALID" | "REASON_REQUIRED" | "RECEIPT_NOT_AVAILABLE" | "SHOP_CANNOT_TAKE_PAYMENT" | "SHOP_SUSPENDED" | "TOO_MANY_PAYMENT_REQUESTS";
             /** @description English, for developers */
             message: string;
             /** @description e.g. { fields: [...] } for VALIDATION_FAILED, { minVersion } for APP_VERSION_UNSUPPORTED */
@@ -8093,6 +8185,10 @@ export interface operations {
                 role: "buyer" | "seller";
                 /** @description Comma-separated: AWAITING_PAYMENT, PAID, READY_FOR_PICKUP, SENT, DELIVERED, COMPLETED, CANCELLED, PROBLEM_RAISED, REFUNDED */
                 status?: string;
+                /** @description Only orders placed on or after this day (Tanzania time) */
+                from?: string;
+                /** @description Only orders placed on or before this day (Tanzania time) */
+                to?: string;
             };
             header?: never;
             path?: never;
@@ -8127,6 +8223,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
+                };
+            };
+        };
+    };
+    OrdersController_sales: {
+        parameters: {
+            query: {
+                /** @description First day, Tanzania time */
+                from: string;
+                /** @description Last day, included; at most 93 days in all */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sales"];
+                };
+            };
+        };
+    };
+    OrdersController_receiptLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptLink"];
                 };
             };
         };

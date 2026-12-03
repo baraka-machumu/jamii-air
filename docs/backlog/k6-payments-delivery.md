@@ -145,10 +145,10 @@ to the seller as *Waiting for payment*; build now. Payments and My orders alread
 
 | # | Task | Size | Layer | State | Depends | Notes |
 |---|---|---|---|---|---|---|
-| P8.1 | `fn_get_orders` takes days and returns how each order was paid; `fn_get_shop_summary` | S | db | Review | — | Schema §34, migration `k_shop_sales` (functions only); db orders 28 |
-| P8.2 | `GET /me/sales`; `/orders?from=&to=`; receipt PDF behind a signed 10-minute link; the seller hears a new order | M | api | Review | P8.1 | TRD §19.4. PDF drawn in-house (no new dependency). Unit 8 (receipts), e2e orders 5, unit 125, db 265 |
-| P8.3 | Receipt page (Download PDF, Share); delivery state on My orders; buyer names for sellers; My shop → **Sales summary** and **Transactions** | M | mobile | Review | P8.2 | App Flow §16.14. Ships over EAS Update (no native module); app 442. Swahili drafts for E8 |
-| P8.4 | Deploy to UAT (migration `k_shop_sales`, delta image), then the EAS Update | S | deploy | To do | P8.1–P8.3 | Waits for the owner's go. The EAS Update must follow the API: the new screens call new routes |
+| P8.1 | `fn_get_orders` takes days and returns how each order was paid; `fn_get_shop_summary` | S | db | UAT | — | Schema §34, migration `k_shop_sales` (functions only); db orders 28. On UAT 2026-12-03 |
+| P8.2 | `GET /me/sales`; `/orders?from=&to=`; receipt PDF behind a signed 10-minute link; the seller hears a new order | M | api | UAT | P8.1 | TRD §19.4. PDF drawn in-house (no new dependency). Unit 8 (receipts), e2e orders 5, unit 125, db 265 |
+| P8.3 | Receipt page (Download PDF, Share); delivery state on My orders; buyer names for sellers; My shop → **Sales summary** and **Transactions** | M | mobile | UAT | P8.2 | App Flow §16.14. Ships over EAS Update (no native module); app 442. Swahili drafts for E8 |
+| P8.4 | Deploy to UAT (migration `k_shop_sales`, delta image), then the EAS Update | S | deploy | Done | P8.1–P8.3 | 2026-12-03, on the owner's go: dump, migration over the tunnel (drift 257), dist delta (rollback `uat-prev-20261203`), then EAS Update [33e7584c](https://expo.dev/accounts/bmachumu/projects/jamii-air/updates/33e7584c-dfb0-412d-b57a-da678cf75e88). Device checks K6.o–K6.r next |
 
 **Exit P6 (and K6):** device checks below done on UAT; production still waits for the owner (D-13).
 

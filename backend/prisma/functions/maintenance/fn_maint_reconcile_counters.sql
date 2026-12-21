@@ -12,6 +12,9 @@
 --   comments.reply_count                    visible replies to a top-level comment
 -- Rows are locked (posts first, then users, the order the procedures use) before counting, so a
 -- concurrent like or follow is either fully counted or applies its own +1 / -1 afterwards.
+-- FOR NO KEY UPDATE, the lock the counter UPDATEs take anyway: FOR UPDATE also blocks the KEY SHARE
+-- that a like, comment, view or follow takes on its user and post through the foreign key, so one
+-- holding its user while waiting for a post deadlocked with a recount holding that post.
 CREATE OR REPLACE FUNCTION fn_maint_reconcile_counters(p_since timestamptz DEFAULT NULL)
 RETURNS TABLE (drift int)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
@@ -31,7 +34,7 @@ BEGIN
     UNION SELECT v.post_id FROM post_views v WHERE v.viewed_at >= v_since
     UNION SELECT k.post_id FROM comments k WHERE k.created_at >= v_since
   ) c;
-  PERFORM 1 FROM posts p WHERE p.id = ANY (COALESCE(v_posts, '{}')) ORDER BY p.id FOR UPDATE;
+  PERFORM 1 FROM posts p WHERE p.id = ANY (COALESCE(v_posts, '{}')) ORDER BY p.id FOR NO KEY UPDATE;
 
   UPDATE posts p SET like_count = a.likes, comment_count = a.comments, view_count = a.views
   FROM (
@@ -70,7 +73,7 @@ BEGIN
     UNION SELECT f.following_id FROM follows f WHERE f.created_at >= v_since
     UNION SELECT p.author_id FROM posts p WHERE p.updated_at >= v_since
   ) c;
-  PERFORM 1 FROM users u WHERE u.id = ANY (COALESCE(v_users, '{}')) ORDER BY u.id FOR UPDATE;
+  PERFORM 1 FROM users u WHERE u.id = ANY (COALESCE(v_users, '{}')) ORDER BY u.id FOR NO KEY UPDATE;
 
   UPDATE users u SET follower_count = a.followers, following_count = a.following, post_count = a.posts
   FROM (

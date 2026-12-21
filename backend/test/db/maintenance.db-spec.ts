@@ -2,7 +2,7 @@
 // Old rows are made by back-dating with the owner role; batches are called until they return 0,
 // the way the worker loops.
 import {
-  backdate, createPost, createUpload, createUser, follow, hash, one, owner, q, uniq,
+  app, backdate, createPost, createUpload, createUser, follow, hash, one, owner, q, uniq,
 } from './helpers.ts';
 
 async function drain(fn: string): Promise<number> {
@@ -154,6 +154,30 @@ describe('fn_maint_reconcile_counters', () => {
     expect(await one('SELECT follower_count, post_count FROM users WHERE id = $1', [b.id], owner)).toEqual({ follower_count: 1, post_count: 1 });
     expect(await one('SELECT like_count, comment_count FROM posts WHERE id = $1', [post], owner)).toEqual({ like_count: 1, comment_count: 0 });
     expect(await one('SELECT * FROM fn_maint_reconcile_counters($1)', [since])).toEqual({ drift: 0 });
+  });
+
+  // A like, comment, view or follow takes KEY SHARE on its user and post through the foreign key.
+  // With FOR UPDATE the recount waited on it, and one holding its user while waiting on a post the
+  // recount held deadlocked (CI, 2026-12-21). FOR NO KEY UPDATE does not conflict with KEY SHARE.
+  it('does not wait on the foreign-key lock a like or comment holds on its user and post', async () => {
+    const since = (await one('SELECT now() AS t', [], owner)).t;
+    const [a, b] = [await createUser(), await createUser()];
+    const post = await createPost(b.id);
+
+    const holder = await owner.connect();
+    const runner = await app.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM users WHERE id = ANY ($1) FOR KEY SHARE', [[a.id, b.id]]);
+      await holder.query('SELECT 1 FROM posts WHERE id = $1 FOR KEY SHARE', [post]);
+      await runner.query(`SET lock_timeout = '10s'`);
+      expect(await one('SELECT * FROM fn_maint_reconcile_counters($1)', [since], runner)).toHaveProperty('drift');
+    } finally {
+      await holder.query('ROLLBACK');
+      await runner.query('RESET lock_timeout');
+      holder.release();
+      runner.release();
+    }
   });
 });
 
